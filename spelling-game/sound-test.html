@@ -4,91 +4,66 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>בדיקת צלילים</title>
+<title>בדיקת מהירות</title>
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
-body { background: #e6f2f1; color: #173b40; font: 20px/1.45 "Arial Hebrew", Arial, sans-serif; padding: 24px 16px 60px; -webkit-text-size-adjust: 100%; }
+body { background: #e6f2f1; color: #173b40; font: 20px/1.4 "Arial Hebrew", Arial, sans-serif; padding: 20px 16px; -webkit-text-size-adjust: 100%; }
 main { max-width: 720px; margin: 0 auto; }
-h1 { font-size: 32px; margin-bottom: 10px; }
-h2 { font-size: 24px; margin: 30px 0 8px; }
-ol { padding-right: 26px; }
-.row { display: flex; align-items: center; background: #fff; border-radius: 12px; padding: 10px 14px; margin-top: 10px; }
-.row p { flex: 1; font-size: 21px; }
-button { font: inherit; font-weight: bold; color: inherit; width: 58px; height: 54px; margin-right: 8px; border: 0; border-radius: 10px; background: #cfe3e2; -webkit-appearance: none; appearance: none; touch-action: manipulation; }
-button.on { background: #f4b63f; }
-button.none { width: 76px; font-size: 16px; }
-button.none.on { background: #d9475a; color: #fff; }
-#result { background: #fff; border: 3px solid #f4b63f; border-radius: 12px; padding: 14px; margin-top: 10px; font-size: 22px; min-height: 60px; -webkit-user-select: text; user-select: text; }
-#warn { color: #b3263a; font-weight: bold; }
+h1 { font-size: 30px; }
+button { font: inherit; font-size: 26px; font-weight: bold; color: #fff; background: #d9475a; border: 0; border-radius: 14px; padding: 14px 40px; margin: 14px 0; -webkit-appearance: none; appearance: none; }
+button:disabled { background: #93a5a6; }
+table { width: 100%; background: #fff; border-radius: 12px; border-collapse: collapse; }
+td, th { padding: 4px 14px; text-align: right; font-size: 18px; border-bottom: 1px solid #cfe3e2; }
 </style>
 </head>
 <body>
 <main>
-<h1>בדיקת צלילים, סיבוב 3</h1>
-<ol>
-  <li>כל מספר משמיע ניסיון אחר לאותו צליל. חלק מהניסיונות הם בקול אחר.</li>
-  <li>המספר האחרון שנלחץ נצבע בצהוב, וזו הבחירה.</li>
-  <li>אם אף מספר לא נשמע טוב, יש כפתור "אף אחד".</li>
-  <li>אם במקום מספר מופיע "אין", הקול הזה לא נמצא באייפד.</li>
-</ol>
-<p id="warn"></p>
-<div id="rows"></div>
-<h2>התוצאה</h2>
-<p>צילום של המסגרת הזו מספיק.</p>
-<div id="result"></div>
+<h1>בדיקת מהירות</h1>
+<p>לחיצה אחת, ואז להמתין כחצי דקה בלי לגעת במסך. בסוף מופיע "הסתיים", ואפשר לצלם את הטבלה.</p>
+<button id="go" type="button">להתחיל</button>
+<table><thead><tr><th>צליל</th><th>המתנה</th><th>אורך</th></tr></thead><tbody id="rows"></tbody></table>
 </main>
 <script>
-var Q = '\u05B8', P = '\u05B7', S = '\u05B6', T = '\u05B5', V = '\u05B0', D = '\u05BC', SH = '\u05C1';
-// [key, label, tries]; a try is [text, rate, language]
-var VOWELS = [
-  ['אָ', 'א ו-ע עם קמץ: "אה", כמו בתחילת אַבָּא', [['a', 0.8, 'es'], ['a', 0.8, 'it'], ['א' + Q, 0.4, 'he'], ['ה' + Q + 'א', 0.8, 'he'], ['a', 0.8, 'he']]],
-  ['אֶ', 'א ו-ע עם סגול: כמו בתחילת אֶמֶת', [['e', 0.8, 'es'], ['e', 0.8, 'it'], ['א' + S, 0.4, 'he'], ['ה' + S + 'א', 0.8, 'he'], ['e', 0.8, 'he']]],
-  ['בֶּ', 'ב עם סגול: כמו בתחילת בֶּטֶן', [['be', 0.8, 'es'], ['be', 0.8, 'it'], ['ב' + D + S, 0.4, 'he'], ['ב' + D + V, 0.4, 'he'], ['be', 0.8, 'he']]]
+// Measures, in thousandths of a second, how long each sound waits before it starts and how long it lasts.
+// [label, text, language, interrupts a word]
+var LIST = [
+  ['ל', 'לָה', 'he'], ['י', 'יָה', 'he'], ['כ', 'כָּה', 'he'], ['מ', 'מָה', 'he'],
+  ['א', 'a', 'it'], ['א שוב', 'a', 'it'], ['ל אחרי א', 'לָה', 'he'], ['י אחרי ל', 'יֶה', 'he'], ['כ אחרי י', 'כֶּה', 'he'],
+  ['א עם סגול', 'e', 'it'], ['ד', 'de', 'fr'], ['ש', 'שֶׁה', 'he'],
+  ['ל באמצע מילה', 'לָה', 'he', 1], ['י באמצע מילה', 'יָה', 'he', 1], ['כ באמצע מילה', 'כָּה', 'he', 1], ['א באמצע מילה', 'a', 'it', 1]
 ];
-var ENDS = [['ד', 'de'], ['ג', 'gue'], ['ז', 'ze']].map(function (x) {
-  var l = x[0];
-  return [l + V, l, [[x[1], 0.8, 'fr'], [l + V, 0.6, 'he'], [l + V + 'א', 0.4, 'he'], [l + S + 'ה', 0.4, 'he'], [l + D + V, 0.4, 'he']]];
-});
-var pick = {}, synth = window.speechSynthesis, timer = 0, current;
-function voice(lang) {
-  return synth.getVoices().filter(function (v) { var l = v.lang.slice(0, 2).toLowerCase(); return l === lang || (lang === 'he' && l === 'iw'); })[0];
+var synth = window.speechSynthesis, keep = [], go = document.getElementById('go');
+function make(text, lang) {
+  var v = synth.getVoices().filter(function (x) { var l = x.lang.slice(0, 2).toLowerCase(); return l === lang || (lang === 'he' && l === 'iw'); })[0];
+  var u = new SpeechSynthesisUtterance(text);
+  u.lang = v ? v.lang : { he: 'he-IL', it: 'it-IT', fr: 'fr-FR' }[lang]; u.rate = 0.8; if (v) u.voice = v;
+  keep.push(u); // not garbage-collected mid-word
+  return u;
 }
-function speak(p) { // false: this voice is not on the device
-  if (!synth) return false;
-  var v = voice(p[2]);
-  if (!v && synth.getVoices().length) return false;
-  clearTimeout(timer);
-  var u = new SpeechSynthesisUtterance(p[0]);
-  u.lang = v ? v.lang : { he: 'he-IL', es: 'es-ES', it: 'it-IT', fr: 'fr-FR' }[p[2]];
-  u.rate = p[1]; if (v) u.voice = v;
-  current = u;
-  if (synth.speaking || synth.pending) { synth.cancel(); timer = setTimeout(function () { synth.speak(u); }, 80); } else synth.speak(u);
-  return true;
+function row(cells) {
+  var tr = document.createElement('tr');
+  cells.forEach(function (c) { var td = document.createElement('td'); td.textContent = c; tr.appendChild(td); });
+  document.getElementById('rows').appendChild(tr);
 }
-var tries = {};
-function section(title, list) {
-  return '<h2>' + title + '</h2>' + list.map(function (r) {
-    pick[r[0]] = 'לא נבחר'; tries[r[0]] = r[2];
-    return '<div class="row" data-key="' + r[0] + '"><p>' + r[1] + '</p>' + r[2].map(function (t, i) {
-      return '<button type="button" data-n="' + (i + 1) + '">' + (i + 1) + '</button>';
-    }).join('') + '<button type="button" class="none" data-n="0">אף אחד</button></div>';
-  }).join('');
+function run(i) {
+  if (i === LIST.length) { go.textContent = 'הסתיים'; return; }
+  var item = LIST[i], pressed, started, done = false, u = make(item[1], item[2]);
+  function end() {
+    if (done) return; done = true; clearTimeout(limit);
+    row([item[0], started ? Math.round(started - pressed) : 'לא התחיל', started ? Math.round(performance.now() - started) : '-']);
+    setTimeout(function () { run(i + 1); }, 350);
+  }
+  u.onstart = function () { started = performance.now(); };
+  u.onend = end; u.onerror = end;
+  var limit = setTimeout(function () { synth.cancel(); end(); }, 5000);
+  function press() { // the same steps as in the game
+    pressed = performance.now();
+    if (synth.speaking || synth.pending) { synth.cancel(); setTimeout(function () { synth.speak(u); }, 80); } else synth.speak(u);
+  }
+  if (item[3]) { synth.speak(make('גָּמָל', 'he')); setTimeout(press, 450); } else press();
 }
-function show() {
-  document.getElementById('result').textContent = Object.keys(pick).map(function (k) { return k + ' ' + (pick[k] || 'אף אחד'); }).join('  |  ');
-}
-document.getElementById('rows').innerHTML = section('צלילים עם ניקוד', VOWELS) + section('אותיות שנשמעו חלש', ENDS);
-document.getElementById('rows').addEventListener('click', function (e) {
-  var b = e.target.closest('button'); if (!b) return;
-  var row = b.parentNode, key = row.getAttribute('data-key'), n = Number(b.getAttribute('data-n'));
-  if (n && !speak(tries[key][n - 1])) { b.textContent = 'אין'; b.disabled = true; return; }
-  var old = row.querySelector('.on'); if (old) old.classList.remove('on');
-  b.classList.add('on');
-  pick[key] = n;
-  show();
-});
-if (!synth) document.getElementById('warn').textContent = 'אין הקראה במכשיר הזה.';
-show();
+go.addEventListener('click', function () { if (!synth) { go.textContent = 'אין הקראה'; return; } go.disabled = true; go.textContent = 'בודק...'; run(0); });
+if (synth) synth.getVoices();
 </script>
 </body>
 </html>

@@ -519,7 +519,7 @@ function checkVoice() {
 const SLOW = ['רְ', 'וְא', 'מְ', 'נְ']; // hardly heard at the usual speed
 // Sounds the Hebrew voice cannot say alone come from the Italian or French voice of the iPad ('it:a').
 // Without that voice, the letters below use Hebrew and the others stay silent, not wrong.
-const INSTEAD = { 'fr:de': 'דְ', 'fr:ze': 'זְ', 'it:ghe': 'גְ' };
+const INSTEAD = { 'fr:de': 'דְ', 'fr:ze': 'זְ', 'it:ghe': 'גְ', 'fr:be': 'בְּ', 'fr:pe': 'פְּ' };
 let speakTimer = 0;
 function speak(...texts) { // several texts are spoken one after the other
   texts = texts.filter(Boolean);
@@ -561,13 +561,15 @@ function speak(...texts) { // several texts are spoken one after the other
 const FINALS = { 'ך': 'ח', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ' };
 const SHVA = '\u05B0', SEGOL = '\u05B6', TSERE = '\u05B5';
 // spellings chosen by ear on the iPad; an empty one is a silent letter
-const BARE = { 'א': '', 'ה': '', 'ע': '', 'ב': 'וְא', 'ו': 'וְא', 'ל': 'לְא', 'כ': 'כְא', 'ט': 'תְ', 'ד': 'fr:de', 'ז': 'fr:ze', 'ג': 'it:ghe' };
+const BARE = { 'א': '', 'ה': '', 'ע': '', 'ב': 'וְא', 'ו': 'וְא', 'ל': 'לְא', 'כ': 'כְא', 'ט': 'תְ', 'ד': 'fr:de', 'ז': 'fr:ze', 'ג': 'it:ghe', 'בּ': 'fr:be', 'פּ': 'fr:pe' };
 const DAGESH = '\u05BC', SHIN_DOT = '\u05C1', HIRIQ = '\u05B4';
 function syllable(ch, place) {
   const target = letters[place];
   let letter = FINALS[ch] || ch;
+  const own = letters.find(l => l.base === ch); // ב and פ are soft only in a word that has them soft
   if (ch === target.base) letter = FINALS[ch] || target.shown;
-  else if (place === 0 && 'בכפ'.includes(ch)) letter += DAGESH; // hard sound at the start of a word, but never for ך and ף
+  else if (ch === 'ב' || ch === 'פ') letter = own ? own.shown : ch + DAGESH;
+  else if (place === 0 && ch === 'כ') letter += DAGESH; // hard sound at the start of a word
   if (letter === 'ש') letter += SHIN_DOT;
   if (!target.vowel) return letter in BARE ? BARE[letter] : letter + SHVA;
   const e = target.vowel === SEGOL || target.vowel === TSERE;
