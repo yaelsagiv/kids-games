@@ -517,6 +517,9 @@ function checkVoice() {
   return !missing;
 }
 const SLOW = ['רְ', 'וְא', 'מְ', 'נְ']; // hardly heard at the usual speed
+// Sounds the Hebrew voice cannot say alone come from the Italian or French voice of the iPad ('it:a').
+// Without that voice, the letters below use Hebrew and the others stay silent, not wrong.
+const INSTEAD = { 'fr:de': 'דְ', 'fr:ze': 'זְ', 'it:ghe': 'גְ' };
 let speakTimer = 0;
 function speak(...texts) { // several texts are spoken one after the other
   texts = texts.filter(Boolean);
@@ -526,12 +529,23 @@ function speak(...texts) { // several texts are spoken one after the other
     clearTimeout(speakTimer);
     const v = hebrewVoice();
     const list = texts.map(text => {
+      const [, lang, sound] = /^(it|fr):(.+)$/.exec(text) || [];
+      if (lang) {
+        const other = synth.getVoices().find(x => x.lang.slice(0, 2).toLowerCase() === lang);
+        if (other) {
+          const o = new SpeechSynthesisUtterance(sound);
+          o.voice = other; o.lang = other.lang; o.rate = 0.8;
+          return o;
+        }
+        text = INSTEAD[text]; // this voice is not on the device
+        if (!text) return null;
+      }
       const u = new SpeechSynthesisUtterance(text);
       u.lang = 'he-IL';
       u.rate = SLOW.includes(text) ? 0.4 : 0.8;
       if (v) u.voice = v;
       return u;
-    });
+    }).filter(Boolean);
     speak.current = list; // keep a reference so it is not garbage-collected mid-word
     const say = () => list.forEach(u => synth.speak(u));
     if (synth.speaking || synth.pending) {
@@ -545,9 +559,9 @@ function speak(...texts) { // several texts are spoken one after the other
    A silent letter is added after the vowel, so the voice reads a syllable and not a letter name.
    A place without a vowel gives the bare sound, written with shva. */
 const FINALS = { 'ך': 'ח', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ' };
-const SHVA = '\u05B0', QAMATS = '\u05B8', PATAH = '\u05B7', SEGOL = '\u05B6', TSERE = '\u05B5';
+const SHVA = '\u05B0', SEGOL = '\u05B6', TSERE = '\u05B5';
 // spellings chosen by ear on the iPad; an empty one is a silent letter
-const BARE = { 'א': '', 'ה': '', 'ע': '', 'ב': 'וְא', 'ו': 'וְא', 'ל': 'לְא', 'כ': 'כְא', 'ט': 'תְ' };
+const BARE = { 'א': '', 'ה': '', 'ע': '', 'ב': 'וְא', 'ו': 'וְא', 'ל': 'לְא', 'כ': 'כְא', 'ט': 'תְ', 'ד': 'fr:de', 'ז': 'fr:ze', 'ג': 'it:ghe' };
 const DAGESH = '\u05BC', SHIN_DOT = '\u05C1', HIRIQ = '\u05B4';
 function syllable(ch, place) {
   const target = letters[place];
@@ -556,10 +570,9 @@ function syllable(ch, place) {
   else if (place === 0 && 'בכפ'.includes(ch)) letter += DAGESH; // hard sound at the start of a word, but never for ך and ף
   if (letter === 'ש') letter += SHIN_DOT;
   if (!target.vowel) return letter in BARE ? BARE[letter] : letter + SHVA;
-  // the iPad voice mistakes these for other words, so they borrow a vowel that sounds the same
-  if ('אע'.includes(letter) && target.vowel === QAMATS) return 'א' + PATAH + 'ה';
-  if ('אע'.includes(letter) && target.vowel === SEGOL) return 'א' + TSERE + 'ה';
-  if (letter === 'ב' + DAGESH && target.vowel === SEGOL) return letter + TSERE + 'ה';
+  const e = target.vowel === SEGOL || target.vowel === TSERE;
+  if ('אע'.includes(letter) && target.vowel !== HIRIQ) return e ? 'it:e' : 'it:a';
+  if (letter === 'ב' + DAGESH && e) return 'it:be';
   if (target.vowel === HIRIQ) return letter + target.vowel + 'י';
   return letter + target.vowel + (letter === 'צ' ? 'א' : 'ה'); // the iPad voice pronounces the ה after צ
 }
