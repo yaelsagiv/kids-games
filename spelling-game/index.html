@@ -541,13 +541,13 @@ function speak(...texts) { // several texts are spoken one after the other
 /* What a pressed letter sounds like in the current place: the letter with that place's vowel.
    A silent letter is added after the vowel, so the voice reads a syllable and not a letter name.
    A place without a vowel gives the bare sound, written with shva. */
-const FINALS = { 'ך': 'כ', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ' };
+const FINALS = { 'ך': 'ח', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ' };
 const SHVA = '\u05B0', DAGESH = '\u05BC', SHIN_DOT = '\u05C1', HIRIQ = '\u05B4';
 function syllable(ch, place) {
   const target = letters[place];
   let letter = FINALS[ch] || ch;
   if (ch === target.base) letter = FINALS[ch] || target.shown;
-  else if (place === 0 && 'בכפ'.includes(letter)) letter += DAGESH; // hard sound at the start of a word
+  else if (place === 0 && 'בכפ'.includes(ch)) letter += DAGESH; // hard sound at the start of a word, but never for ך and ף
   if (letter === 'ש') letter += SHIN_DOT;
   if (!target.vowel) return letter + SHVA;
   if (target.vowel === HIRIQ) return letter + target.vowel + 'י';
