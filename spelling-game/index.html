@@ -381,13 +381,90 @@ fence: `
   <path d="M8 82h184v18H8zM8 134h184v18H8z" fill="#c98a45"/>
   <g fill="#ffd9a0">${[18, 62, 106, 150].map(x => `<path d="M${x} 60l16-24 16 24v122H${x}z"/>`).join('')}</g>
   <g fill="#8a5a35" stroke="none">${[34, 78, 122, 166].map(x => `<circle cx="${x}" cy="91" r="4"/><circle cx="${x}" cy="143" r="4"/>`).join('')}</g>
-  <path d="M10 188c4-8 6-14 6-22 6 6 8 14 8 22zM172 188c2-8 6-14 14-20 0 8 0 14-2 20z" fill="#a9d8b8" stroke-width="3"/>`
+  <path d="M10 188c4-8 6-14 6-22 6 6 8 14 8 22zM172 188c2-8 6-14 14-20 0 8 0 14-2 20z" fill="#a9d8b8" stroke-width="3"/>`,
+bread: `
+  <path d="M22 96c-14-30 8-52 38-48 24-12 56-12 80 0 30-4 52 18 38 48v52c0 10-6 14-14 14H36c-8 0-14-4-14-14z" fill="#c98a45"/>
+  <path d="M34 98c-12-22 4-40 30-36 22-10 50-10 72 0 26-4 42 14 30 36v44c0 6-4 8-8 8H42c-4 0-8-2-8-8z" fill="#ffd9a0"/>
+  <path d="M70 80l12 14M94 76l12 14M118 80l12 14" fill="none" stroke="#c98a45" stroke-width="7"/>
+  ${eyes(82, 118, 116, 6)}<path d="M90 126q10 9 20 0" fill="none"/>
+  <g fill="#f6b7b0" stroke="none"><circle cx="66" cy="126" r="7"/><circle cx="134" cy="126" r="7"/></g>`,
+soup: `
+  <path d="M70 66c-10-14 10-20 0-36M100 60c-10-14 10-20 0-36M130 66c-10-14 10-20 0-36" fill="none" stroke="#ffffff" stroke-width="7"/>
+  <path d="M134 92l34-54 12 8-32 54z" fill="#93a5a6"/>
+  <path d="M14 96h172c0 46-26 74-52 80v8H66v-8c-26-6-52-34-52-80z" fill="#3f8f95"/>
+  <ellipse cx="100" cy="96" rx="86" ry="20" fill="#ffffff"/><ellipse cx="100" cy="97" rx="74" ry="14" fill="#ee8a3c"/>
+  <g stroke="none"><circle cx="66" cy="95" r="7" fill="#f4b63f"/><circle cx="98" cy="101" r="7" fill="#f4b63f"/><path d="M78 90l12-4 2 6-12 4zM114 94l12-4 2 6-12 4z" fill="#4a9a72"/></g>
+  ${eyes(82, 118, 134, 6)}<path d="M90 146q10 9 20 0" fill="none"/>`,
+date: `
+  <g fill="#8a4a26" transform="translate(100 102) scale(1.1) translate(-84 -82)">
+  <g fill="#8a4a26" transform="rotate(-24 78 84)">
+    <path d="M4 84c0-26 32-42 76-42s74 16 74 42-30 42-74 42S4 110 4 84z" fill="#8a4a26"/>
+    <path d="M144 66c10 4 16 10 16 18s-6 14-16 18c-6-10-6-26 0-36z" fill="#e0b070"/><path d="M158 80h16v8h-16z" fill="#8a5a35"/>
+    <path d="M22 66c22-14 58-18 92-12M18 96c10 10 24 16 40 19M84 118c18 0 34-4 46-11M122 66q8 6 9 14" fill="none" stroke="#5e2f16" stroke-width="4"/>
+    <path d="M40 58c12-5 26-7 40-7" fill="none" stroke="#c98a5a" stroke-width="6"/>
+  </g>
+  ${eyes(62, 92, 86, 6)}<path d="M70 98q8 8 17-1" fill="none" stroke="#173b40"/>
+  </g>`,
+olive: `
+  <path d="M20 62C60 26 116 12 184 26" fill="none" stroke="#8a5a35" stroke-width="6"/>
+  <path d="M60 38C46 24 26 18 8 24c12 16 32 22 52 14zM92 24C84 10 66 2 48 4c8 16 26 24 44 20zM128 18c8-12 24-18 42-14-8 14-24 20-42 14zM142 20c16 0 32 8 42 24-18 2-34-6-42-24zM98 24c14 6 22 18 24 34-16-4-26-18-24-34z" fill="#7fa06a"/>
+  <g fill="#3b3346" transform="rotate(14 138 118)"><ellipse cx="138" cy="118" rx="38" ry="48" fill="#3b3346"/><path d="M114 104q4-18 16-24" fill="none" stroke="#8b80a0" stroke-width="6"/><ellipse cx="140" cy="148" rx="13" ry="9" fill="#1f1a28"/></g>
+  <g fill="#a3b545" transform="rotate(-12 72 126)"><ellipse cx="72" cy="126" rx="46" ry="57" fill="#a3b545"/><path d="M40 112q4-22 20-30" fill="none" stroke="#dbe59a" stroke-width="7"/>
+    <ellipse cx="74" cy="86" rx="16" ry="10" fill="#5f7426"/><ellipse cx="74" cy="87" rx="11" ry="6.500" fill="#d9475a"/></g>
+  ${eyes(58, 90, 128, 6)}<path d="M66 142q9 9 18 0" fill="none"/>`,
+flashlight: `
+  <path d="M84 66L160 6l34 82-88 22z" fill="#ffe39a" stroke="none"/>
+  <g transform="rotate(-32 80 110)">
+    <path d="M-2 90h84v40H-2z" fill="#d9475a"/><path d="M78 84l30-18v88l-30-18z" fill="#3f8f95"/>
+    <path d="M106 62h14v96h-14z" fill="#f4b63f"/><path d="M-12 88H4v44h-16z" fill="#3f8f95"/>
+    <rect x="30" y="82" width="26" height="12" rx="5" fill="#f4b63f"/>
+    <path d="M18 100v22M30 104v18M42 104v18" fill="none" stroke="#8f2535" stroke-width="5"/>
+  </g>`,
+sock: `
+  <path d="M66 34h66v72c0 14 6 20 18 28 22 14 18 46-8 48-22 2-42-10-60-26-12-10-16-20-16-34z" fill="#d9475a"/>
+  <path d="M66 62h66v16H66zM66 92h66v14l1 4H66z" fill="#f4b63f"/>
+  <path d="M134 178c-8-20 4-38 24-38 18 18 10 42-16 42-3 0-6-2-8-4z" fill="#3f8f95"/>
+  <path d="M67 128c16-2 28 8 26 30l-1 6-10-8c-10-8-15-17-15-28z" fill="#3f8f95"/>
+  <path d="M60 14h78v26H60z" fill="#ffffff"/>
+  <path d="M78 20v14M92 20v14M106 20v14M120 20v14" fill="none" stroke="#c9dcdb" stroke-width="4"/>`,
+tap: `
+  <path d="M8 74h22v62H8z" fill="#93a5a6"/>
+  <path d="M28 86h50c4-10 40-10 44 0h14c26 0 40 14 40 40v12h-32v-8c0-8-4-10-12-10H28z" fill="#b9cccd"/>
+  <path d="M90 50h20v32H90z" fill="#93a5a6"/>
+  <path d="M52 34c0-12 16-14 24-6h48c8-8 24-6 24 6s-16 14-24 6H76c-8 8-24 6-24-6z" fill="#d9475a"/>
+  <path d="M138 134h44v12h-44z" fill="#93a5a6"/>
+  <path d="M160 152c10 14 14 20 14 27a14 14 0 0 1-28 0c0-7 4-13 14-27z" fill="#3f8f95"/>
+  <path d="M40 96h42" fill="none" stroke="#ffffff" stroke-width="5"/>`,
+ice: `
+  <path d="M10 186c20-16 160-16 180 0z" fill="#3f8f95"/>
+  <path d="M106 100l52-12 28 16v58l-50 16-30-18z" fill="#9fd0d6"/><path d="M106 100l30 14v64l-30-18z" fill="#7fc0c8"/><path d="M106 100l52-12 28 16-50 10z" fill="#e4f5f7"/>
+  <path d="M14 104l50-14 36 14v62l-52 14-34-18z" fill="#b5dfe4"/><path d="M14 104l34 14v62l-34-18z" fill="#8ccad1"/><path d="M14 104l50-14 36 14-52 14z" fill="#f2fbfc"/>
+  <path d="M58 36l50-14 34 14v56l-50 14-34-16z" fill="#b5dfe4"/><path d="M58 36l34 14v56L58 90z" fill="#8ccad1"/><path d="M58 36l50-14 34 14-50 14z" fill="#f2fbfc"/>
+  ${eyes(108, 128, 66, 4.5)}<path d="M112 78q6 5 12-1" fill="none"/>`,
+salt: `
+  <g transform="rotate(38 100 90)">
+    <path d="M66 62h68l10 92c1 8-3 12-10 12H66c-7 0-11-4-10-12z" fill="#e4f5f7"/>
+    <path d="M61 104h78l5 50c1 8-3 12-10 12H66c-7 0-11-4-10-12z" fill="#ffffff"/>
+    <path d="M62 64c0-54 76-54 76 0z" fill="#93a5a6"/>
+    <g fill="#173b40" stroke="none"><circle cx="82" cy="44" r="4"/><circle cx="100" cy="36" r="4"/><circle cx="118" cy="44" r="4"/><circle cx="100" cy="51" r="4"/></g>
+    ${eyes(86, 114, 122, 5.500)}<path d="M92 134q8 7 16 0" fill="none"/>
+  </g>
+  <g fill="#ffffff" stroke="none"><circle cx="160" cy="84" r="4.500"/><circle cx="176" cy="98" r="4.500"/><circle cx="156" cy="106" r="4.500"/><circle cx="172" cy="124" r="4.500"/><circle cx="154" cy="134" r="4.500"/><circle cx="184" cy="144" r="4.500"/><circle cx="164" cy="156" r="4.500"/><circle cx="148" cy="170" r="4.500"/><circle cx="178" cy="172" r="4.500"/></g>`,
+branch: `
+  <path d="M4 128c46 4 84-6 118-34 20-16 40-24 72-26v12c-26 4-46 12-62 26-36 32-78 44-128 42z" fill="#8a5a35"/>
+  <path d="M66 126c2-28 14-46 36-62l8 8c-18 14-28 30-30 50zM110 106c22 8 36 22 42 46l-10 4c-6-20-18-32-42-40z" fill="#8a5a35"/>
+  <path d="M106 70C92 44 102 20 126 12c14 24 6 48-20 58zM94 78C70 80 54 66 52 44c24-2 40 12 42 34z" fill="#4a9a72"/>
+  <path d="M146 152c22 0 36 14 36 36-22 0-36-14-36-36zM140 152c-2 22-16 34-38 32 2-22 16-34 38-32z" fill="#4a9a72"/>
+  <path d="M154 78c-6-22 6-40 28-44 8 22-4 40-28 44zM40 128c-20-6-28-24-20-42 20 4 28 22 20 42z" fill="#a9d8b8"/>
+  <path d="M106 66q10-20 16-38M90 74Q76 64 64 54M150 156q14 10 22 22M136 156q-10 12-24 20M158 72q8-14 18-26M38 120q-6-14-12-24" fill="none" stroke="#2f6f52" stroke-width="3"/>`
 };
 const COVER = {
   camel: '#bfe0e2', dog: '#f6c5bf', house: '#f6d9a0', door: '#c6e4cf', boy: '#f6d9a0',
   flower: '#bfe0e2', book: '#f6d9a0', carrot: '#bfe0e2', crown: '#c6e4cf', leopard: '#c6e4cf',
   sun: '#bfe0e2', snow: '#6fa9b0', rainbow: '#bfe0e2', flag: '#f6d9a0', leg: '#c6e4cf',
-  snake: '#f6c5bf', onion: '#c6e4cf', milk: '#f6c5bf', shoe: '#f6d9a0', fence: '#bfe0e2'
+  snake: '#f6c5bf', onion: '#c6e4cf', milk: '#f6c5bf', shoe: '#f6d9a0', fence: '#bfe0e2',
+  bread: '#bfe0e2', soup: '#f6c5bf', date: '#c6e4cf', olive: '#f6d9a0', flashlight: '#6fa9b0',
+  sock: '#c6e4cf', tap: '#f6d9a0', ice: '#f6c5bf', salt: '#6fa9b0', branch: '#bfe0e2'
 };
 
 /* Gives every coloured shape the shadow of a paper layer. The shadows are plain shapes,
@@ -482,7 +559,12 @@ const WORDS = [
   { text: 'קֶשֶׁת', art: 'rainbow' }, { text: 'דֶּגֶל', art: 'flag' },
   { text: 'רֶגֶל', art: 'leg' },     { text: 'נָחָשׁ', art: 'snake' },
   { text: 'בָּצָל', art: 'onion' },   { text: 'חָלָב', art: 'milk' },
-  { text: 'נַעַל', art: 'shoe' },    { text: 'גָּדֵר', art: 'fence' }
+  { text: 'נַעַל', art: 'shoe' },    { text: 'גָּדֵר', art: 'fence' },
+  { text: 'לֶחֶם', art: 'bread' },   { text: 'מָרָק', art: 'soup' },
+  { text: 'תָּמָר', art: 'date' },    { text: 'זַיִת', art: 'olive' },
+  { text: 'פָּנָס', art: 'flashlight' }, { text: 'גֶּרֶב', art: 'sock' },
+  { text: 'בֶּרֶז', art: 'tap' },     { text: 'קֶרַח', art: 'ice' },
+  { text: 'מֶלַח', art: 'salt' },    { text: 'עָנָף', art: 'branch' }
 ];
 const LETTERS = [...'אבגדהוזחטיכךלמםנןסעפףצץקרשת'];
 const ROUND = 5;
