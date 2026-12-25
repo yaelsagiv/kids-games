@@ -548,6 +548,13 @@ function speak(...texts) { // several texts are spoken one after the other
       if (v) u.voice = v;
       return u;
     }).filter(Boolean);
+    if (APPLE && list.length && !/^(he|iw)/i.test(list[list.length - 1].lang)) {
+      // changing voices takes the iPad 0.4 seconds: a silent comma brings the Hebrew voice back before the next tap
+      const back = new SpeechSynthesisUtterance(',');
+      back.lang = 'he-IL'; back.volume = 0;
+      if (v) back.voice = v;
+      list.push(back);
+    }
     speak.current = list; // keep a reference so it is not garbage-collected mid-word
     const say = () => list.forEach(u => synth.speak(u));
     if (synth.speaking || synth.pending) {
@@ -730,11 +737,11 @@ function press(key) {
   if (locked) return;
   const ch = key.dataset.letter;
   const finished = ch === letters[pos].base && pos === letters.length - 1;
-  if (finished) speak(syllable(ch, pos), round[index].text); // the last sound, then the whole word
+  if (finished) speak(round[index].text); // the last right letter gives the whole word at once
   else speak(syllable(ch, pos));
   const level = letters[pos].vowel || !APPLE ? 1 : .25; // a bare sound is faint
   if (ch === letters[pos].base) {
-    play('right', level);
+    play('right');
     sparkle($('slots').children[pos].querySelector('.letter'));
     fillSlot(pos++, 'filled');
     markCurrent();
@@ -771,8 +778,7 @@ function win() {
   // a finished word always earns at least one star
   earned[index] = melted || mistakes > 2 ? 1 : mistakes ? 2 : 3;
   const last = index === round.length - 1;
-  const end = letters.length - 1, wait = SLOW.includes(syllable(letters[end].base, end)) ? 2800 : 2000;
-  showAction(last ? 'סיימנו!' : 'המילה הבאה', ICON.next, wait, () => { // leaves time to hear the whole word
+  showAction(last ? 'סיימנו!' : 'המילה הבאה', ICON.next, 2000, () => { // leaves time to hear the whole word
     if (last) return finish();
     index++;
     melted = false;
