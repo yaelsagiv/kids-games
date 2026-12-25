@@ -58,6 +58,13 @@ svg { display: block; }
 .progress i.done { background: var(--marker); }
 .progress i.now { background: var(--yellow); }
 
+.progress .star { width: 17px; height: 17px; }
+.progress b { display: flex; margin: 0 7px; }
+
+.star { flex: none; overflow: visible; }
+.star path { fill: var(--yellow); stroke: var(--ink); stroke-width: 1.8; stroke-linejoin: round; }
+.star.off path { fill: var(--dew); stroke: var(--line); }
+
 .stage { display: flex; align-items: center; justify-content: space-evenly; min-height: 0; }
 .play { display: flex; flex-direction: column; align-items: center; }
 
@@ -114,6 +121,17 @@ svg { display: block; }
 .rebuild .part { transition: transform .6s ease-out, opacity .6s ease-out; }
 .puddle { transform-origin: 150px 388px; transition: transform 1.1s ease-out, opacity .8s; }
 
+.jump { animation: jump .9s ease; }
+@keyframes jump { 25% { transform: translateY(-22px) rotate(-3deg); } 50% { transform: none; } 75% { transform: translateY(-14px) rotate(3deg); } }
+
+/* ---------- effects ---------- */
+#fx { position: absolute; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; pointer-events: none; z-index: 5; }
+#fx i { position: absolute; display: block; opacity: 0; animation: fly .8s ease-out both; }
+#fx .drop { width: 12px; height: 16px; background: #a9dcf5; border: 2px solid var(--ink); border-radius: 50% 50% 50% 50% / 65% 65% 38% 38%; animation: fly .9s ease-in both; }
+#fx .paper { width: 11px; height: 18px; border: 1.5px solid var(--ink); border-radius: 3px; animation: fly 2.6s linear both; }
+@keyframes fly { 0% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--turn)); } }
+@media (prefers-reduced-motion: reduce) { #fx { display: none; } }
+
 /* ---------- board ---------- */
 .bottom { position: relative; width: 100%; max-width: 1140px; justify-self: center; }
 .board { display: grid; grid-template-columns: repeat(9, 1fr); grid-gap: var(--gap); }
@@ -133,7 +151,12 @@ svg { display: block; }
   60% { transform: translateX(-4px); } 80% { transform: translateX(4px); }
 }
 .board.off { visibility: hidden; }
-.action { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; align-items: center; justify-content: center; }
+.action { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.earned { display: flex; margin-bottom: 14px; }
+.earned .star { width: 66px; height: 66px; margin: 0 7px; animation: star-in .45s ease-out both; }
+.earned .star:nth-child(2) { animation-delay: .18s; }
+.earned .star:nth-child(3) { animation-delay: .36s; }
+@keyframes star-in { from { transform: scale(0) rotate(-40deg); } 70% { transform: scale(1.2); } }
 .big {
   display: flex; align-items: center; justify-content: center;
   min-height: 100px; padding: 0 46px; border-radius: 50px;
@@ -151,7 +174,16 @@ svg { display: block; }
   font-size: var(--end-title); line-height: 1.1; font-weight: 600; color: var(--cocoa);
   padding: 0 .12em .2em; background: var(--swipe) center bottom / 100% .2em no-repeat;
 }
-#start .snowman, #end .snowman { --snow: var(--end-snow); }
+#start .snowman { --snow: var(--end-snow); }
+#end .snowman { --snow: var(--score-snow); }
+.result { display: flex; align-items: center; justify-content: center; }
+.score { margin-right: 3vw; }
+.score div { display: flex; align-items: center; padding: 7px 0; }
+.score span { width: calc(var(--score-star) * 4.2); font-size: calc(var(--score-star) * .72); font-weight: 500; }
+.score .star { width: var(--score-star); height: var(--score-star); }
+.score b { width: calc(var(--score-star) * 1.5); text-align: center; font-size: var(--score-star); font-weight: 600; }
+.score .before { opacity: .75; }
+@media (orientation: portrait) { .result { flex-direction: column; } .score { margin: 2vh 0 0; } }
 .scene { display: flex; align-items: center; justify-content: center; }
 .scene > svg:not(.snowman) { width: var(--sticker); height: var(--sticker); margin: 0 1vw; overflow: visible; }
 .scene > svg:nth-child(1) { transform: rotate(9deg) translateY(-40%); }
@@ -195,11 +227,13 @@ svg { display: block; }
 </main>
 
 <section id="end" class="screen" hidden>
-  <h1>כל הכבוד!</h1>
-  <div id="endSnow"></div>
+  <h1 id="cheer">כל הכבוד!</h1>
+  <div class="result"><div id="endSnow"></div><div class="score" id="score"></div></div>
   <div class="learned" id="learned"></div>
   <button class="big" id="again" type="button"></button>
 </section>
+
+<div id="fx" aria-hidden="true"></div>
 
 <script>
 /* Kept in old-style JavaScript so it still runs when the game below cannot. */
@@ -300,11 +334,71 @@ leopard: `
   ${eyes(74, 126, 94, 9.5)}
   <path d="M86 120c0-7 28-7 28 0s-8 13-14 13-14-6-14-13z" fill="#ff66cf" stroke-width="3"/>
   <path d="M100 133v8c-5 11-20 10-23 0M100 141c5 11 20 10 23 0" fill="none"/>
-  <path d="m62 142-42-6M62 150l-42 6M138 142l42-6M138 150l42 6" stroke-width="3"/>`
+  <path d="m62 142-42-6M62 150l-42 6M138 142l42-6M138 150l42 6" stroke-width="3"/>`,
+sun: `
+  <g fill="#ff8a2b">${Array.from({ length: 10 }, (_, i) => `<path d="M88 40 100 8l12 32z" transform="rotate(${i * 36} 100 100)"/>`).join('')}</g>
+  <circle cx="100" cy="100" r="56" fill="#ffc53d"/>
+  <g fill="#ff9ddf" stroke="none"><circle cx="66" cy="112" r="9"/><circle cx="134" cy="112" r="9"/></g>
+  ${eyes(82, 118, 94, 8)}<path d="M80 114c8 16 32 16 40 0" fill="none"/>`,
+snow: `
+  <path d="M46 78c-24 0-30-32-6-38 4-26 42-32 54-10 14-12 40-4 40 14 30-4 36 34 8 34z" fill="#fdfbf9"/>
+  <g fill="none" stroke-width="10">${[[54, 104], [100, 118], [148, 102]].map(([x, y]) => `<path d="M${x - 12} ${y}h24M${x - 6} ${y - 10}l12 20M${x + 6} ${y - 10}l-12 20"/>`).join('')}</g>
+  <g fill="none" stroke="#fdfbf9" stroke-width="4.500">${[[54, 104], [100, 118], [148, 102]].map(([x, y]) => `<path d="M${x - 12} ${y}h24M${x - 6} ${y - 10}l12 20M${x + 6} ${y - 10}l-12 20"/>`).join('')}</g>
+  <path d="M10 184c2-28 34-34 48-26 12-24 52-26 66-4 20-12 62-4 66 30z" fill="#fdfbf9"/>
+  <path d="M52 172c8-6 18-6 26-2M126 168c10-5 20-4 28 2" fill="none" stroke="#a9dcf5"/>`,
+rainbow: `
+  <path d="M34 150a66 66 0 0 1 132 0" fill="none" stroke-width="62" stroke-linecap="butt"/>
+  <g fill="none" stroke-width="14" stroke-linecap="butt"><path d="M13 150a87 87 0 0 1 174 0" stroke="#f0483e"/><path d="M27 150a73 73 0 0 1 146 0" stroke="#ffc53d"/><path d="M41 150a59 59 0 0 1 118 0" stroke="#5fa777"/><path d="M55 150a45 45 0 0 1 90 0" stroke="#3b82f6"/></g>
+  <path d="M22 176c-22 0-22-28-2-30 4-18 30-18 36-2 20-2 24 32 2 32zM142 176c-22 0-22-28-2-30 4-18 30-18 36-2 20-2 24 32 2 32z" fill="#fdfbf9"/>`,
+flag: `
+  <path d="M20 186c10-16 50-16 60 0z" fill="#5fa777"/>
+  <path d="M44 22h12v160H44z" fill="#a86f42"/><circle cx="50" cy="16" r="10" fill="#ffc53d"/>
+  <path d="M56 32c30-16 54 16 88 2 16-6 28-6 38-2v82c-14-5-26-3-38 2-34 14-58-18-88-2z" fill="#3b82f6"/>
+  <path d="M56 58c30-16 54 16 88 2 16-6 28-6 38-2v30c-14-5-26-3-38 2-34 14-58-18-88-2z" fill="#fdfbf9"/>`,
+leg: `
+  <path d="M66 62h60c2 34-4 52-6 78 20 8 50 14 56 30 3 10-4 14-14 14H78c-12 0-16-8-14-20 6-34 4-64 2-102z" fill="#fbd8b6"/>
+  <path d="M54 10h84l-4 58H58z" fill="#3b82f6"/><path d="M57 54h78l-1 14H58z" fill="#ffc53d"/>
+  <path d="M162 184c-8 0-8-14 2-14M146 184c-7 0-7-14 2-15M131 184c-6 0-6-13 2-14" fill="none" stroke-width="3.500"/>
+  <path d="M84 96c6 6 18 6 24 0" fill="none" stroke-width="3.500"/><circle cx="82" cy="156" r="4" fill="#e9b48c" stroke="none"/>`,
+snake: `
+  <path d="M40 166h104c34 0 34-46 0-46H76c-32 0-32-46 0-46h44" fill="none" stroke-width="34"/>
+  <path d="M40 166h104c34 0 34-46 0-46H76c-32 0-32-46 0-46h44" fill="none" stroke="#5fa777" stroke-width="26"/>
+  <path d="M52 166h90c34 0 34-46 0-46H76c-32 0-32-46 0-46h30" fill="none" stroke="#ffc53d" stroke-width="8" stroke-dasharray="1 20"/>
+  <path d="M168 62h16l8-7M184 62l8 7" fill="none" stroke="#f0483e" stroke-width="5"/>
+  <path d="M108 60c0-24 24-34 42-26 20 6 26 26 18 40-10 18-60 22-60-14z" fill="#5fa777"/>
+  ${eyes(130, 154, 50, 6)}<path d="M132 70c8 6 18 5 26-2" fill="none" stroke-width="3.500"/>`,
+onion: `
+  <path d="M92 52C78 40 74 22 80 8c12 8 18 18 20 30 4-12 12-22 24-28 4 16-2 32-16 42z" fill="#8fd3a5"/>
+  <path d="M88 186c-2 6-8 8-12 8M100 188v8M112 186c2 6 8 8 12 8" fill="none"/>
+  <path d="M100 42c6 26 74 34 74 86 0 38-36 60-74 60s-74-22-74-60c0-52 68-60 74-86z" fill="#e59a4e"/>
+  <path d="M100 44c-14 32-44 44-44 84 0 26 12 46 28 56M100 44c14 32 44 44 44 84 0 26-12 46-28 56" fill="none" stroke="#a8622a"/>
+  ${eyes(86, 114, 122, 6.5)}<path d="M86 138c6 11 22 11 28 0" fill="none"/>`,
+milk: `
+  <path d="M46 20h42v22c0 12 18 20 18 42v92c0 8-4 12-12 12H40c-8 0-12-4-12-12V84c0-22 18-30 18-42z" fill="#dff0fa"/>
+  <path d="M32 92h70v82c0 6-3 9-9 9H41c-6 0-9-3-9-9z" fill="#fff" stroke="none"/><path d="M30 92q18-8 36 0t38 0" fill="none" stroke-width="3"/>
+  <path d="M42 10h50v18H42z" fill="#3b82f6"/><path d="M46 20h42v22c0 12 18 20 18 42v92c0 8-4 12-12 12H40c-8 0-12-4-12-12V84c0-22 18-30 18-42z" fill="none"/>
+  <path d="M122 104h60l-6 78c0 4-3 6-7 6h-34c-4 0-7-2-7-6z" fill="#dff0fa"/><path d="M125 122h54l-5 58c0 3-2 5-5 5h-34c-3 0-5-2-5-5z" fill="#fff" stroke="none"/><path d="M124 122h56" stroke-width="3"/>
+  <path d="M122 104h60l-6 78c0 4-3 6-7 6h-34c-4 0-7-2-7-6z" fill="none"/>
+  ${eyes(56, 80, 126, 5)}<path d="M58 138q10 10 20 0" fill="none"/>`,
+shoe: `
+  <path d="M22 66c12 8 34 8 48-6l14-10c14 30 40 44 74 50 22 4 30 16 28 40H18c-6-24 0-50 4-74z" fill="#f0483e"/>
+  <path d="M150 99c24 4 38 14 36 41h-52c0-18 4-32 16-41z" fill="#fdfbf9"/>
+  <path d="M14 138h174c4 0 6 3 5 8-1 10-6 16-16 16H26c-10 0-14-10-14-20 0-2 1-4 2-4z" fill="#fdfbf9"/><path d="M16 150h174" stroke-width="3"/>
+  <path d="M22 66c12 8 34 8 48-6" fill="none"/>
+  <path d="m82 86 18-14M96 98l18-14M112 107l16-14" stroke-width="13"/><path d="m82 86 18-14M96 98l18-14M112 107l16-14" stroke="#fdfbf9" stroke-width="6"/>
+  <path d="m46 96 7 14 15 2-11 10 3 15-14-7-14 7 3-15-11-10 15-2z" fill="#ffc53d" stroke-width="3"/>`,
+fence: `
+  <path d="M8 186c14-18 170-18 184 0z" fill="#5fa777"/>
+  <path d="M8 82h184v18H8zM8 134h184v18H8z" fill="#c98a45"/>
+  <g fill="#ffd9a0">${[18, 62, 106, 150].map(x => `<path d="M${x} 60l16-24 16 24v122H${x}z"/>`).join('')}</g>
+  <g fill="#8a5a35" stroke="none">${[34, 78, 122, 166].map(x => `<circle cx="${x}" cy="91" r="4"/><circle cx="${x}" cy="143" r="4"/>`).join('')}</g>
+  <path d="M10 188c4-8 6-14 6-22 6 6 8 14 8 22zM172 188c2-8 6-14 14-20 0 8 0 14-2 20z" fill="#8fd3a5" stroke-width="3"/>`
 };
 const COVER = {
   camel: '#8fd3a5', dog: '#f7a8d8', house: '#a9dcf5', door: '#b9a2ec', boy: '#ffc53d',
-  flower: '#79b4ee', book: '#ff9a5c', carrot: '#a9dcf5', crown: '#f27f72', leopard: '#bfdc7e'
+  flower: '#79b4ee', book: '#ff9a5c', carrot: '#a9dcf5', crown: '#f27f72', leopard: '#bfdc7e',
+  sun: '#a9dcf5', snow: '#79b4ee', rainbow: '#ffe3a3', flag: '#ffc53d', leg: '#8fd3a5',
+  snake: '#f7a8d8', onion: '#bfdc7e', milk: '#ff9a5c', shoe: '#a9dcf5', fence: '#b9a2ec'
 };
 const art = k => `<svg viewBox="0 0 200 200" aria-hidden="true"><g stroke="#171717" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">${ART[k]}</g></svg>`;
 
@@ -357,7 +451,12 @@ const WORDS = [
   { text: 'בַּיִת', art: 'house' }, { text: 'דֶּלֶת', art: 'door' },
   { text: 'יֶלֶד', art: 'boy' },   { text: 'פֶּרַח', art: 'flower' },
   { text: 'סֵפֶר', art: 'book' },  { text: 'גֶּזֶר', art: 'carrot' },
-  { text: 'כֶּתֶר', art: 'crown' }, { text: 'נָמֵר', art: 'leopard' }
+  { text: 'כֶּתֶר', art: 'crown' }, { text: 'נָמֵר', art: 'leopard' },
+  { text: 'שֶׁמֶשׁ', art: 'sun' },    { text: 'שֶׁלֶג', art: 'snow' },
+  { text: 'קֶשֶׁת', art: 'rainbow' }, { text: 'דֶּגֶל', art: 'flag' },
+  { text: 'רֶגֶל', art: 'leg' },     { text: 'נָחָשׁ', art: 'snake' },
+  { text: 'בָּצָל', art: 'onion' },   { text: 'חָלָב', art: 'milk' },
+  { text: 'נַעַל', art: 'shoe' },    { text: 'גָּדֵר', art: 'fence' }
 ];
 const LETTERS = [...'אבגדהוזחטיכךלמםנןסעפףצץקרשת'];
 const ROUND = 5;
@@ -428,9 +527,81 @@ function syllable(ch, place) {
   return letter + target.vowel + (letter === 'צ' ? 'א' : 'ה'); // the iPad voice pronounces the ה after צ
 }
 
+/* ---------- sounds: short soft notes made here, so there are no sound files ---------- */
+const Audio2 = window.AudioContext || window.webkitAudioContext;
+let audio = null;
+function wakeAudio() { // the iPad allows sound only from a tap, and may pause it after speech
+  try {
+    if (!audio && Audio2) audio = new Audio2();
+    if (audio && audio.state !== 'running') audio.resume();
+  } catch (e) { audio = null; }
+}
+function note(from, start, length, volume, type, to) {
+  const t = audio.currentTime + start, osc = audio.createOscillator(), vol = audio.createGain();
+  osc.type = type || 'sine';
+  osc.frequency.setValueAtTime(from, t);
+  if (to) osc.frequency.exponentialRampToValueAtTime(to, t + length);
+  vol.gain.setValueAtTime(0.0001, t);
+  vol.gain.exponentialRampToValueAtTime(volume, t + 0.012);
+  vol.gain.exponentialRampToValueAtTime(0.0001, t + length);
+  osc.connect(vol); vol.connect(audio.destination);
+  osc.start(t); osc.stop(t + length + 0.02);
+}
+const SOUNDS = {
+  right: () => { note(880, 0, .16, .12); note(1319, .07, .22, .1); },
+  wrong: () => note(260, 0, .16, .16, 'sine', 620),  // a water drop
+  early: () => { note(330, 0, .06, .1, 'triangle'); note(330, .1, .06, .1, 'triangle'); },
+  word: () => [523, 659, 784, 1047].forEach((f, i) => note(f, i * .13, .32, .11, 'triangle')),
+  round: () => [523, 523, 659, 784, 659, 784, 1047].forEach((f, i) => note(f, i * .16, i === 6 ? .8 : .3, .12, 'triangle'))
+};
+function play(name) { try { if (audio) SOUNDS[name](); } catch (e) { /* the game works without sound */ } }
+
+/* ---------- effects ---------- */
+const rand = (a, b) => a + Math.random() * (b - a);
+function fly(cls, x, y, dx, dy, delay, html, color) {
+  const p = document.createElement('i');
+  p.className = cls;
+  p.style.cssText = `left:${x}px;top:${y}px;--dx:${dx}px;--dy:${dy}px;--turn:${rand(-200, 200)}deg;animation-delay:${delay}s`;
+  if (color) p.style.background = color;
+  if (html) p.innerHTML = html;
+  $('fx').appendChild(p);
+  setTimeout(() => p.remove(), 3600);
+}
+function sparkle(el) {
+  const b = el.getBoundingClientRect();
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4;
+    fly('spark', b.left + b.width / 2 - 9, b.top + b.height / 2 - 9, Math.cos(a) * b.width * .75, Math.sin(a) * b.width * .75, 0, star(true, 18));
+  }
+}
+function drip() {
+  const b = $('snowHolder').getBoundingClientRect();
+  for (let i = 0; i < 6; i++) fly('drop', b.left + b.width * rand(.28, .68), b.top + b.height * rand(.3, .55), 0, b.height * .38, i * .07);
+}
+function confetti() {
+  const colors = ['#ff6f1e', '#ffc53d', '#3b82f6', '#ff66cf', '#8fd3a5', '#b9a2ec'];
+  for (let i = 0; i < 36; i++) fly('paper', rand(0, window.innerWidth), -24, rand(-60, 60), window.innerHeight + 40, rand(0, .8), '', colors[i % 6]);
+}
+
+/* ---------- stars ---------- */
+const star = (on, size) => `<svg class="star${on ? '' : ' off'}" viewBox="0 0 24 24"${size ? ` width="${size}" height="${size}"` : ''} aria-hidden="true"><path d="M12 2.200l3 6.300 6.900.9-5 4.800 1.200 6.900L12 17.800l-6.100 3.300 1.200-6.900-5-4.800 6.900-.9z"/></svg>`;
+const starRow = (n, of) => Array.from({ length: of }, (_, i) => star(i < n)).join('');
+const SAVED = 'spelling-game-last-stars'; // stays on this device only
+function lastStars() {
+  try {
+    const n = parseInt(localStorage.getItem(SAVED), 10);
+    if (n >= ROUND && n <= ROUND * 3) return n;
+  } catch (e) { /* no storage: compare within this visit */ }
+  return lastStars.now || 0;
+}
+function saveStars(n) {
+  lastStars.now = n;
+  try { localStorage.setItem(SAVED, n); } catch (e) { /* kept in memory above */ }
+}
+
 /* ---------- game ---------- */
 const $ = id => document.getElementById(id);
-let queue = [], round = [], index = 0, letters = [], pos = 0, mistakes = 0, locked = false;
+let queue = [], round = [], index = 0, letters = [], pos = 0, mistakes = 0, locked = false, melted = false, earned = [];
 
 function shuffle(a) {
   a = [...a];
@@ -442,7 +613,7 @@ function replay(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.cla
 function startRound() {
   if (queue.length < ROUND) queue = shuffle(WORDS); // a second round brings the other words
   round = queue.splice(0, ROUND);
-  index = 0;
+  index = 0; earned = []; melted = false;
   $('start').hidden = true;
   $('end').hidden = true;
   $('game').hidden = false;
@@ -454,7 +625,7 @@ function startWord() {
   letters = parse(word.text);
   pos = 0; mistakes = 0; locked = false;
 
-  $('progress').innerHTML = round.map((_, i) => `<i class="${i < index ? 'done' : i === index ? 'now' : ''}"></i>`).join('');
+  $('progress').innerHTML = round.map((_, i) => i < index ? `<b>${starRow(earned[i], 3)}</b>` : `<i class="${i === index ? 'now' : ''}"></i>`).join('');
   $('picture').innerHTML = art(word.art) + `<span class="speaker">${ICON.speaker}</span>`;
   $('picture').style.background = COVER[word.art];
   $('picture').setAttribute('aria-label', 'להשמיע את המילה');
@@ -500,13 +671,18 @@ function press(key) {
   if (finished) speak(syllable(ch, pos), round[index].text); // the last sound, then the whole word
   else speak(syllable(ch, pos));
   if (ch === letters[pos].base) {
+    play('right');
+    sparkle($('slots').children[pos].querySelector('.letter'));
     fillSlot(pos++);
     markCurrent();
     if (!letters.slice(pos).some(l => l.base === ch)) { key.classList.add('used'); key.disabled = true; }
     if (pos === letters.length) win();
   } else if (letters.slice(pos).some(l => l.base === ch)) {
+    play('early');
     replay(key, 'shake'); // right letter, too early: not a mistake
   } else {
+    play('wrong');
+    drip();
     key.classList.add('wrong');
     key.disabled = true;
     mistakes++;
@@ -516,28 +692,33 @@ function press(key) {
   }
 }
 
-function showAction(label, icon, delay, fn) {
+function showAction(label, icon, delay, fn, stars) {
   setTimeout(() => {
     $('board').classList.add('off');
-    $('action').innerHTML = `<button class="big" type="button"><span>${label}</span>${icon}</button>`;
-    $('action').firstChild.addEventListener('click', fn, { once: true });
+    $('action').innerHTML = (stars ? `<div class="earned">${starRow(stars, 3)}</div>` : '') + `<button class="big" type="button"><span>${label}</span>${icon}</button>`;
+    $('action').querySelector('button').addEventListener('click', fn, { once: true });
     $('action').hidden = false;
+    if (stars) { play('word'); replay($('snowHolder'), 'jump'); }
   }, delay);
 }
 
 function win() {
   locked = true;
   $('slots').classList.add('won');
+  // a finished word always earns at least one star
+  earned[index] = melted || mistakes > 2 ? 1 : mistakes ? 2 : 3;
   const last = index === round.length - 1;
   showAction(last ? 'סיימנו!' : 'המילה הבאה', ICON.next, 2000, () => { // leaves time to hear the whole word
     if (last) return finish();
     index++;
+    melted = false;
     startWord();
-  });
+  }, earned[index]);
 }
 
 function melt() {
   locked = true;
+  melted = true;
   setTimeout(() => {
     pos = letters.length;
     markCurrent();
@@ -547,6 +728,13 @@ function melt() {
 }
 
 function finish() {
+  const now = earned.reduce((a, b) => a + b, 0), before = lastStars();
+  saveStars(now);
+  $('cheer').textContent = before && now > before ? 'שיפרת את התוצאה!' : 'כל הכבוד!';
+  const row = (cls, label, n) => `<div class="${cls}"><span>${label}</span>${starRow(n, ROUND * 3)}<b>${n}</b></div>`;
+  $('score').innerHTML = (before ? row('before', 'בפעם הקודמת', before) : '') + row('now', 'עכשיו', now);
+  play('round');
+  if (now >= before) confetti(); // fewer stars than before: just the two rows, no sad message
   $('game').hidden = true;
   $('end').hidden = false;
   $('learned').innerHTML = round.map((w, i) =>
@@ -563,6 +751,8 @@ function fitScreen() {
     slot: Math.min(w * 15, h * 13.5),
     pic: Math.min(w * 37, h * 28),
     snow: Math.min(w * 34, h * 35),
+    'score-snow': Math.min(w * 26, h * 19),
+    'score-star': w > h ? Math.min(w * 3.3, h * 5.5) : w * 4,
     'end-title': Math.min(w * 9, h * 9),
     'end-snow': Math.min(w * 40, h * 23),
     sticker: Math.min(w * 12, h * 16),
@@ -581,6 +771,7 @@ $('endSnow').innerHTML = SNOWMAN;
 $('endSnow').querySelector('.puddle').remove();
 $('startSnow').innerHTML = art('dog') + art('flower') + $('endSnow').innerHTML + art('crown') + art('carrot');
 $('go').innerHTML = `<span>מתחילים</span>${ICON.next}`;
+document.addEventListener('click', wakeAudio, true);
 $('go').addEventListener('click', startRound); // the iPad allows speech only after a first tap
 $('again').innerHTML = `<span>סיבוב חדש</span>${ICON.retry}`;
 $('again').addEventListener('click', startRound);
