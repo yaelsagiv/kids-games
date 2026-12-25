@@ -518,6 +518,8 @@ function checkVoice() {
 }
 let speakTimer = 0;
 function speak(...texts) { // several texts are spoken one after the other
+  texts = texts.filter(Boolean);
+  if (!texts.length) return;
   try {
     if (!checkVoice()) return;
     clearTimeout(speakTimer);
@@ -542,14 +544,21 @@ function speak(...texts) { // several texts are spoken one after the other
    A silent letter is added after the vowel, so the voice reads a syllable and not a letter name.
    A place without a vowel gives the bare sound, written with shva. */
 const FINALS = { 'ך': 'ח', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ' };
-const SHVA = '\u05B0', DAGESH = '\u05BC', SHIN_DOT = '\u05C1', HIRIQ = '\u05B4';
+const SHVA = '\u05B0', QAMATS = '\u05B8', PATAH = '\u05B7', SEGOL = '\u05B6', TSERE = '\u05B5';
+// spellings chosen by ear on the iPad; an empty one is a silent letter
+const BARE = { 'א': '', 'ה': '', 'ע': '', 'ב': 'וְא', 'ו': 'וְא', 'ל': 'לְא', 'כ': 'כְא', 'ט': 'תְ' };
+const DAGESH = '\u05BC', SHIN_DOT = '\u05C1', HIRIQ = '\u05B4';
 function syllable(ch, place) {
   const target = letters[place];
   let letter = FINALS[ch] || ch;
   if (ch === target.base) letter = FINALS[ch] || target.shown;
   else if (place === 0 && 'בכפ'.includes(ch)) letter += DAGESH; // hard sound at the start of a word, but never for ך and ף
   if (letter === 'ש') letter += SHIN_DOT;
-  if (!target.vowel) return letter + SHVA;
+  if (!target.vowel) return letter in BARE ? BARE[letter] : letter + SHVA;
+  // the iPad voice mistakes these for other words, so they borrow a vowel that sounds the same
+  if ('אע'.includes(letter) && target.vowel === QAMATS) return 'א' + PATAH + 'ה';
+  if ('אע'.includes(letter) && target.vowel === SEGOL) return 'א' + TSERE + 'ה';
+  if (letter === 'ב' + DAGESH && target.vowel === SEGOL) return letter + TSERE + 'ה';
   if (target.vowel === HIRIQ) return letter + target.vowel + 'י';
   return letter + target.vowel + (letter === 'צ' ? 'א' : 'ה'); // the iPad voice pronounces the ה after צ
 }
@@ -569,7 +578,7 @@ function note(from, start, length, volume, type, to) {
   osc.frequency.setValueAtTime(from, t);
   if (to) osc.frequency.exponentialRampToValueAtTime(to, t + length);
   vol.gain.setValueAtTime(0.0001, t);
-  vol.gain.exponentialRampToValueAtTime(volume, t + 0.012);
+  vol.gain.exponentialRampToValueAtTime(volume * hush, t + 0.012);
   vol.gain.exponentialRampToValueAtTime(0.0001, t + length);
   osc.connect(vol); vol.connect(audio.destination);
   osc.start(t); osc.stop(t + length + 0.02);
@@ -581,7 +590,11 @@ const SOUNDS = {
   word: () => [523, 659, 784, 1047].forEach((f, i) => note(f, i * .13, .32, .11, 'triangle')),
   round: () => [523, 523, 659, 784, 659, 784, 1047].forEach((f, i) => note(f, i * .16, i === 6 ? .8 : .3, .12, 'triangle'))
 };
-function play(name) { try { if (audio) SOUNDS[name](); } catch (e) { /* the game works without sound */ } }
+let hush = 1; // below 1: effects step back so that a short letter sound can be heard
+function play(name, level) {
+  hush = level || 1;
+  try { if (audio) SOUNDS[name](); } catch (e) { /* the game works without sound */ }
+}
 
 /* ---------- effects ---------- */
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -700,18 +713,19 @@ function press(key) {
   const finished = ch === letters[pos].base && pos === letters.length - 1;
   if (finished) speak(syllable(ch, pos), round[index].text); // the last sound, then the whole word
   else speak(syllable(ch, pos));
+  const level = letters[pos].vowel ? 1 : .25; // a bare sound is faint
   if (ch === letters[pos].base) {
-    play('right');
+    play('right', level);
     sparkle($('slots').children[pos].querySelector('.letter'));
     fillSlot(pos++, 'filled');
     markCurrent();
     if (!letters.slice(pos).some(l => l.base === ch)) { key.classList.add('used'); key.disabled = true; }
     if (pos === letters.length) win();
   } else if (letters.slice(pos).some(l => l.base === ch)) {
-    play('early');
+    play('early', level);
     replay(key, 'shake'); // right letter, too early: not a mistake
   } else {
-    play('wrong');
+    play('wrong', level);
     drip();
     key.classList.add('wrong');
     key.disabled = true;

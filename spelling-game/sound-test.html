@@ -24,9 +24,9 @@ button.none.on { background: #d9475a; color: #fff; }
 </head>
 <body>
 <main>
-<h1>בדיקת צלילים</h1>
+<h1>בדיקת צלילים, סיבוב 2</h1>
 <ol>
-  <li>כל מספר משמיע ניסיון אחר לאותו צליל. מספר 1 הוא מה שיש היום במשחק.</li>
+  <li>כל מספר משמיע ניסיון אחר לאותו צליל. מספר 1 הוא מה שיש עכשיו במשחק.</li>
   <li>המספר האחרון שנלחץ נצבע בצהוב, וזו הבחירה.</li>
   <li>אם אף מספר לא נשמע טוב, יש כפתור "אף אחד".</li>
   <li>צליל שכבר טוב היום: אין צורך לשנות.</li>
@@ -34,50 +34,56 @@ button.none.on { background: #d9475a; color: #fff; }
 <p id="warn"></p>
 <div id="rows"></div>
 <h2>התוצאה</h2>
-<p>צילום מסך של המסגרת הזו מספיק.</p>
+<p>צילום של המסגרת הזו מספיק.</p>
 <div id="result"></div>
 </main>
 <script>
 var Q = '\u05B8', P = '\u05B7', S = '\u05B6', T = '\u05B5', V = '\u05B0', D = '\u05BC', SH = '\u05C1';
-// [key, label, spellings]; the first spelling is the one the game uses today
+// [key, label, tries]; a try is a list of [text, rate, volume]; the first one is what the game uses now
+function one(t, rate) { return [[t, rate || 0.8, 1]]; }
 var VOWELS = [
-  ['אָ', 'א ו-ע עם קמץ: "אה", כמו בתחילת אַבָּא', ['א' + Q + 'ה', 'א' + Q, 'א' + Q + 'א', 'א' + P + 'ע', 'ע' + P + 'א']],
-  ['אֶ', 'א ו-ע עם סגול: כמו בתחילת אֶמֶת', ['א' + S + 'ה', 'א' + S, 'א' + S + 'א', 'א' + T + 'א', 'ע' + S + 'א']],
-  ['בֶּ', 'ב עם סגול: כמו בתחילת בֶּטֶן', ['ב' + D + S + 'ה', 'ב' + D + S, 'ב' + D + S + 'א', 'ב' + D + T + 'א', 'ב' + D + S + 'ע']],
-  ['בֶ', 'ב רכה עם סגול: כמו בתחילת וֶרֶד', ['ב' + S + 'ה', 'ו' + S + 'ה', 'ו' + S, 'ו' + S + 'א', 'ו' + T + 'א']]
-];
-var ENDS = ['ל', 'ב', 'ת', 'ח', 'ד', 'ר', 'ש', 'ג', 'א', 'ה', 'ו', 'ז', 'י', 'כ', 'מ', 'נ', 'ס', 'פ', 'צ', 'ק'].map(function (l) {
-  var c = l === 'ש' ? l + SH : l;
-  return [l + V, l === 'ב' ? 'ב רכה, כמו ו' : l, [c + V, c + V + 'א', c + V + 'ה', c + T + 'א', c + S]];
+  ['אָ', 'א ו-ע עם קמץ: "אה", כמו בתחילת אַבָּא', ['א' + P + 'ה', 'ע' + P + 'ה', 'א' + P + 'ה' + D, 'א' + P + 'א' + P, 'אהה']],
+  ['אֶ', 'א ו-ע עם סגול: כמו בתחילת אֶמֶת', ['א' + T + 'ה', 'ע' + T + 'ה', 'א' + S + 'ה' + D, 'א' + S + 'א' + S, 'א' + T + 'י']],
+  ['בֶּ', 'ב עם סגול: כמו בתחילת בֶּטֶן', ['ב' + D + T + 'ה', 'ב' + D + T, 'ב' + D + S + 'ה' + D, 'ב' + D + S + 'א' + S, 'ב' + D + T + 'י']]
+].map(function (r) { return [r[0], r[1], r[2].map(function (t) { return one(t); })]; });
+var ENDS = ['ד', 'ר', 'ג', 'ו', 'ז', 'מ', 'נ'].map(function (l) {
+  var t = l + V + (l === 'ו' ? 'א' : '');
+  return [l + V, l === 'ו' ? 'ו (וגם ב רכה)' : l, [one(t), one(t, 0.4), [[t, 0.8, 1], [t, 0.8, 1]], [['אה', 0.8, 0], [t, 0.8, 1]], one('א' + T + l)]];
 });
 var pick = {}, synth = window.speechSynthesis, timer = 0, current;
 function voice() { return synth.getVoices().filter(function (v) { return /^(he|iw)\b/i.test(v.lang.replace('_', '-')); })[0]; }
-function speak(text) { // same settings as in the game
+function speak(parts) {
   if (!synth) return;
   clearTimeout(timer);
-  var u = new SpeechSynthesisUtterance(text), v = voice();
-  u.lang = 'he-IL'; u.rate = 0.8; if (v) u.voice = v;
-  current = u;
-  if (synth.speaking || synth.pending) { synth.cancel(); timer = setTimeout(function () { synth.speak(u); }, 80); } else synth.speak(u);
+  var v = voice();
+  current = parts.map(function (p) {
+    var u = new SpeechSynthesisUtterance(p[0]);
+    u.lang = 'he-IL'; u.rate = p[1]; u.volume = p[2]; if (v) u.voice = v;
+    return u;
+  });
+  function say() { current.forEach(function (u) { synth.speak(u); }); }
+  if (synth.speaking || synth.pending) { synth.cancel(); timer = setTimeout(say, 80); } else say();
 }
+var tries = {};
 function section(title, list) {
   return '<h2>' + title + '</h2>' + list.map(function (r) {
-    pick[r[0]] = 1;
+    pick[r[0]] = 1; tries[r[0]] = r[2];
     return '<div class="row" data-key="' + r[0] + '"><p>' + r[1] + '</p>' + r[2].map(function (t, i) {
-      return '<button type="button" data-n="' + (i + 1) + '" data-text="' + t + '"' + (i ? '' : ' class="on"') + '>' + (i + 1) + '</button>';
+      return '<button type="button" data-n="' + (i + 1) + '""' + (i ? '' : ' class="on"') + '>' + (i + 1) + '</button>';
     }).join('') + '<button type="button" class="none" data-n="0">אף אחד</button></div>';
   }).join('');
 }
 function show() {
   document.getElementById('result').textContent = Object.keys(pick).map(function (k) { return k + ' ' + (pick[k] || 'אף אחד'); }).join('  |  ');
 }
-document.getElementById('rows').innerHTML = section('צלילים עם ניקוד', VOWELS) + section('אותיות בסוף מילה', ENDS);
+document.getElementById('rows').innerHTML = section('צלילים עם ניקוד', VOWELS) + section('אותיות שנשמעו חלש', ENDS);
 document.getElementById('rows').addEventListener('click', function (e) {
   var b = e.target.closest('button'); if (!b) return;
   var row = b.parentNode;
   row.querySelector('.on').classList.remove('on'); b.classList.add('on');
   pick[row.getAttribute('data-key')] = Number(b.getAttribute('data-n'));
-  if (b.getAttribute('data-text')) speak(b.getAttribute('data-text'));
+  var n = Number(b.getAttribute('data-n'));
+  if (n) speak(tries[row.getAttribute('data-key')][n - 1]);
   show();
 });
 if (!synth) document.getElementById('warn').textContent = 'אין הקראה במכשיר הזה.';
