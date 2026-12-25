@@ -13,7 +13,6 @@
 <meta name="claude:search" content="משחק איות בעברית לילדים: תמונה, שלושה קווים עם סימני ניקוד ולוח אותיות. בוחרים את אותיות המילה לפי הסדר, וכל טעות ממיסה חלק מאיש שלג חביב. חמש מילים בסיבוב. Hebrew spelling game for kids, a gentle snowman version of hangman.">
 <style>
 :root {
-  --vh: 1vh;
   --bg: #E6F1FB;
   --navy: #042C53;
   --blue: #85B7EB;
@@ -21,17 +20,15 @@
   --amber-soft: #FDF0D5;
   --green: #2E7D4F;
 
-  --gap: clamp(6px, 1vmin, 10px);
-  --key-h: min(calc(var(--vh) * 11.6), 104px);
-  --slot: min(15vw, calc(var(--vh) * 13.5));
-  --pic: min(37vw, calc(var(--vh) * 28));
-  --snow: min(34vw, calc(var(--vh) * 35));
+  /* --vh --gap --key-h --slot --pic --snow --end-*: set in px by fitScreen(), because
+     old iPads lack min(), clamp(), dvh, inset and flex gap */
 }
-@supports (height: 1dvh) { :root { --vh: 1dvh; } }
 
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-html, body {
-  position: fixed; inset: 0; overflow: hidden; overscroll-behavior: none;
+html { height: 100%; }
+html, body { overflow: hidden; }
+body {
+  position: fixed; top: 0; right: 0; bottom: 0; left: 0; overscroll-behavior: none;
   background: var(--bg); color: var(--navy);
   font-family: "Arial Hebrew", Arial, "Noto Sans Hebrew", sans-serif;
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
@@ -47,21 +44,22 @@ svg { display: block; }
 [hidden] { display: none !important; }
 
 .screen {
-  position: absolute; inset: 0;
+  position: absolute; top: 0; right: 0; bottom: 0; left: 0;
+  padding: 14px 18px 16px;
   padding: max(14px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right))
            max(16px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
 }
 
 /* ---------- game screen ---------- */
-#game { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px; }
+#game { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-gap: 8px; }
 
-.progress { display: flex; justify-content: center; gap: 12px; height: 18px; align-items: center; }
-.progress i { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 2px solid var(--blue); }
+.progress { display: flex; justify-content: center; height: 18px; align-items: center; }
+.progress i { margin: 0 6px; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 2px solid var(--blue); }
 .progress i.done { background: var(--blue); }
 .progress i.now { border-color: var(--navy); }
 
 .stage { display: flex; align-items: center; justify-content: space-evenly; min-height: 0; }
-.play { display: flex; flex-direction: column; align-items: center; gap: calc(var(--vh) * 1.6); }
+.play { display: flex; flex-direction: column; align-items: center; }
 
 .picture {
   position: relative; width: var(--pic); height: var(--pic);
@@ -70,14 +68,15 @@ svg { display: block; }
 .picture > svg { width: 100%; height: 100%; }
 .speaker {
   position: absolute; left: 8px; bottom: 8px; width: 40px; height: 40px;
-  border-radius: 50%; background: var(--bg); display: grid; place-items: center;
+  border-radius: 50%; background: var(--bg); display: flex; align-items: center; justify-content: center;
 }
 .speaker svg { width: 24px; height: 24px; }
 .no-voice .speaker { display: none; }
 .pop { animation: pop .35s ease; }
 @keyframes pop { 40% { transform: scale(1.05); } }
 
-.slots { display: flex; gap: calc(var(--slot) * .16); }
+.slots { display: flex; margin-top: calc(var(--vh) * 1.6); }
+.slot + .slot { margin-right: calc(var(--slot) * .16); }
 .slot { width: var(--slot); display: flex; flex-direction: column; align-items: center; }
 .slot .letter {
   width: 100%; height: var(--slot); border-radius: 16px 16px 0 0;
@@ -110,7 +109,7 @@ svg { display: block; }
 
 /* ---------- board ---------- */
 .bottom { position: relative; width: 100%; max-width: 1140px; justify-self: center; }
-.board { display: grid; grid-template-columns: repeat(9, 1fr); gap: var(--gap); }
+.board { display: grid; grid-template-columns: repeat(9, 1fr); grid-gap: var(--gap); }
 .key {
   height: var(--key-h); border-radius: 16px; background: #fff;
   box-shadow: 0 3px 0 #B5D4F4;
@@ -127,25 +126,25 @@ svg { display: block; }
   60% { transform: translateX(-4px); } 80% { transform: translateX(4px); }
 }
 .board.off { visibility: hidden; }
-.action { position: absolute; inset: 0; display: grid; place-items: center; }
+.action { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; align-items: center; justify-content: center; }
 .big {
-  display: flex; align-items: center; justify-content: center; gap: 18px;
+  display: flex; align-items: center; justify-content: center;
   min-height: 104px; padding: 0 44px; border-radius: 52px;
   background: var(--navy); color: #fff; font-size: 38px; font-weight: 700;
   animation: appear .3s ease-out;
 }
-.big svg { width: 48px; height: 48px; flex: none; }
+.big svg { margin-right: 18px; width: 48px; height: 48px; flex: none; }
 .big:active { transform: scale(.97); }
 @keyframes appear { from { opacity: 0; transform: scale(.9); } }
 
 /* ---------- end screen ---------- */
 #end { display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; }
-#end h1 { font-size: min(9vw, calc(var(--vh) * 9)); line-height: 1.1; }
-#end .snowman { --snow: min(40vw, calc(var(--vh) * 27)); }
-.learned { display: flex; justify-content: center; gap: 1.6vw; }
-.learned button { width: min(16.5vw, 190px); }
+#end h1 { font-size: var(--end-title); line-height: 1.1; }
+#end .snowman { --snow: var(--end-snow); }
+.learned { display: flex; justify-content: center; }
+.learned button { width: var(--end-card); margin: 0 .8vw; }
 .learned .card { background: #fff; border-radius: 20px; box-shadow: 0 3px 0 #B5D4F4; }
-.learned .word { display: block; margin-top: 8px; font-size: min(5.6vw, 56px); font-weight: 700; line-height: 1.35; }
+.learned .word { display: block; margin-top: 8px; font-size: var(--end-word); font-weight: 700; line-height: 1.35; }
 #end .big { background: #fff; color: var(--navy); min-height: 80px; font-size: 28px; box-shadow: 0 3px 0 #B5D4F4; }
 #end .big svg { width: 36px; height: 36px; }
 </style>
@@ -174,6 +173,18 @@ svg { display: block; }
   <button class="big" id="again" type="button"></button>
 </section>
 
+<script>
+/* Kept in old-style JavaScript so it still runs when the game below cannot. */
+window.onerror = function (msg) { window.gameError = window.gameError || msg; };
+window.onload = function () {
+  if (window.gameStarted) return;
+  var v = /OS (\d+[_\d]*)/.exec(navigator.userAgent);
+  var d = document.createElement('p');
+  d.style.cssText = 'position:absolute;top:35%;left:0;right:0;text-align:center;font-size:24px;line-height:1.6';
+  d.textContent = 'המשחק לא נטען. גרסה: ' + (v ? v[1].replace(/_/g, '.') : 'לא ידועה') + ' | ' + (window.gameError || '');
+  document.body.appendChild(d);
+};
+</script>
 <script>
 'use strict';
 
@@ -444,10 +455,12 @@ function markCurrent() {
   [...$('slots').children].forEach((s, i) => s.classList.toggle('current', i === pos));
 }
 function fillSlot(i) {
+  const box = $('slots').children[i].querySelector('.letter');
   const span = document.createElement('span');
   span.className = 'in';
   span.textContent = letters[i].shown;
-  $('slots').children[i].querySelector('.letter').replaceChildren(span);
+  box.textContent = '';
+  box.appendChild(span);
 }
 
 function drawSnowman() {
@@ -515,6 +528,27 @@ function finish() {
     `<button type="button" data-i="${i}"><div class="card">${art(w.art)}</div><span class="word">${w.text}</span></button>`).join('');
 }
 
+/* ---------- sizes ---------- */
+function fitScreen() {
+  const w = window.innerWidth / 100, h = window.innerHeight / 100;
+  const sizes = {
+    vh: h,
+    gap: Math.max(6, Math.min(w, h, 10)),
+    'key-h': Math.min(h * 11.6, 104),
+    slot: Math.min(w * 15, h * 13.5),
+    pic: Math.min(w * 37, h * 28),
+    snow: Math.min(w * 34, h * 35),
+    'end-title': Math.min(w * 9, h * 9),
+    'end-snow': Math.min(w * 40, h * 27),
+    'end-card': Math.min(w * 16.5, 190),
+    'end-word': Math.min(w * 5.6, 56)
+  };
+  Object.keys(sizes).forEach(k => document.documentElement.style.setProperty('--' + k, sizes[k] + 'px'));
+}
+window.addEventListener('resize', fitScreen);
+window.addEventListener('orientationchange', () => setTimeout(fitScreen, 300));
+fitScreen();
+
 /* ---------- wiring ---------- */
 $('snowHolder').innerHTML = SNOWMAN;
 $('endSnow').innerHTML = SNOWMAN;
@@ -532,6 +566,7 @@ $('learned').addEventListener('click', e => { const b = e.target.closest('button
 checkVoice();
 if (synth && synth.addEventListener) synth.addEventListener('voiceschanged', checkVoice);
 startRound();
+window.gameStarted = true;
 </script>
 </body>
 </html>
