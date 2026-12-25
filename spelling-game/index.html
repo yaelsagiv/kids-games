@@ -431,7 +431,8 @@ function syllable(ch, place) {
   else if (place === 0 && 'בכפ'.includes(letter)) letter += DAGESH; // hard sound at the start of a word
   if (letter === 'ש') letter += SHIN_DOT;
   if (!target.vowel) return letter + SHVA;
-  return letter + target.vowel + (target.vowel === HIRIQ ? 'י' : 'ה');
+  if (target.vowel === HIRIQ) return letter + target.vowel + 'י';
+  return letter + target.vowel + (letter === 'צ' ? 'א' : 'ה'); // the iPad voice pronounces the ה after צ
 }
 
 /* ---------- game ---------- */
