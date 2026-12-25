@@ -402,20 +402,24 @@ function checkVoice() {
   return !missing;
 }
 let speakTimer = 0;
-function speak(text) {
+function speak(...texts) { // several texts are spoken one after the other
   try {
     if (!checkVoice()) return;
     clearTimeout(speakTimer);
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'he-IL';
-    u.rate = 0.8;
     const v = hebrewVoice();
-    if (v) u.voice = v;
-    speak.current = u; // keep a reference so it is not garbage-collected mid-word
+    const list = texts.map(text => {
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'he-IL';
+      u.rate = 0.8;
+      if (v) u.voice = v;
+      return u;
+    });
+    speak.current = list; // keep a reference so it is not garbage-collected mid-word
+    const say = () => list.forEach(u => synth.speak(u));
     if (synth.speaking || synth.pending) {
       synth.cancel(); // Safari can drop a word spoken right after cancel, hence the short wait
-      speakTimer = setTimeout(() => synth.speak(u), 80);
-    } else synth.speak(u);
+      speakTimer = setTimeout(say, 80);
+    } else say();
   } catch (e) { /* the game works without sound */ }
 }
 
@@ -502,7 +506,9 @@ function drawSnowman() {
 function press(key) {
   if (locked) return;
   const ch = key.dataset.letter;
-  speak(syllable(ch, pos));
+  const finished = ch === letters[pos].base && pos === letters.length - 1;
+  if (finished) speak(syllable(ch, pos), round[index].text); // the last sound, then the whole word
+  else speak(syllable(ch, pos));
   if (ch === letters[pos].base) {
     fillSlot(pos++);
     markCurrent();
@@ -533,7 +539,7 @@ function win() {
   locked = true;
   $('slots').classList.add('won');
   const last = index === round.length - 1;
-  showAction(last ? 'סיימנו!' : 'המילה הבאה', ICON.next, 900, () => {
+  showAction(last ? 'סיימנו!' : 'המילה הבאה', ICON.next, 2000, () => { // leaves time to hear the whole word
     if (last) return finish();
     index++;
     startWord();
