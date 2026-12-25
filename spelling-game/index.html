@@ -573,7 +573,7 @@ function syllable(ch, place) {
   else if (ch === 'ב' || ch === 'פ') letter = own ? own.shown : ch + DAGESH;
   else if (place === 0 && ch === 'כ') letter += DAGESH; // hard sound at the start of a word
   if (letter === 'ש') letter += SHIN_DOT;
-  if (!target.vowel && !APPLE) return 'אהע'.includes(letter) ? '' : letter + SHVA;
+  if (!target.vowel && !APPLE) return ''; // the Android voice cannot say a bare letter, and silence beats a wrong sound
   if (!target.vowel) return letter in BARE ? BARE[letter] : letter + SHVA;
   const e = target.vowel === SEGOL || target.vowel === TSERE;
   if ('אע'.includes(letter) && target.vowel !== HIRIQ) return e ? 'it:e' : 'it:a';
@@ -732,7 +732,7 @@ function press(key) {
   const finished = ch === letters[pos].base && pos === letters.length - 1;
   if (finished) speak(syllable(ch, pos), round[index].text); // the last sound, then the whole word
   else speak(syllable(ch, pos));
-  const level = letters[pos].vowel ? 1 : .25; // a bare sound is faint
+  const level = letters[pos].vowel || !APPLE ? 1 : .25; // a bare sound is faint
   if (ch === letters[pos].base) {
     play('right', level);
     sparkle($('slots').children[pos].querySelector('.letter'));
