@@ -516,7 +516,9 @@ function checkVoice() {
   document.body.classList.toggle('no-voice', missing);
   return !missing;
 }
-const SLOW = ['רְ', 'וְא', 'מְ', 'נְ']; // hardly heard at the usual speed
+// The spellings below were tuned by ear to Apple's Hebrew voice; other devices have another voice.
+const APPLE = /iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent);
+const SLOW = !APPLE ? [] : ['רְ', 'וְא', 'מְ', 'נְ']; // hardly heard at the usual speed
 // Sounds the Hebrew voice cannot say alone come from the Italian or French voice of the iPad ('it:a').
 // Without that voice, the letters below use Hebrew and the others stay silent, not wrong.
 const INSTEAD = { 'fr:de': 'דְ', 'fr:ze': 'זְ', 'it:ghe': 'גְ', 'fr:be': 'בְּ', 'fr:pe': 'פְּ' };
@@ -571,6 +573,7 @@ function syllable(ch, place) {
   else if (ch === 'ב' || ch === 'פ') letter = own ? own.shown : ch + DAGESH;
   else if (place === 0 && ch === 'כ') letter += DAGESH; // hard sound at the start of a word
   if (letter === 'ש') letter += SHIN_DOT;
+  if (!target.vowel && !APPLE) return 'אהע'.includes(letter) ? '' : letter + SHVA;
   if (!target.vowel) return letter in BARE ? BARE[letter] : letter + SHVA;
   const e = target.vowel === SEGOL || target.vowel === TSERE;
   if ('אע'.includes(letter) && target.vowel !== HIRIQ) return e ? 'it:e' : 'it:a';
