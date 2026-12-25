@@ -516,6 +516,7 @@ function checkVoice() {
   document.body.classList.toggle('no-voice', missing);
   return !missing;
 }
+const SLOW = ['רְ', 'וְא', 'מְ', 'נְ']; // hardly heard at the usual speed
 let speakTimer = 0;
 function speak(...texts) { // several texts are spoken one after the other
   texts = texts.filter(Boolean);
@@ -527,7 +528,7 @@ function speak(...texts) { // several texts are spoken one after the other
     const list = texts.map(text => {
       const u = new SpeechSynthesisUtterance(text);
       u.lang = 'he-IL';
-      u.rate = 0.8;
+      u.rate = SLOW.includes(text) ? 0.4 : 0.8;
       if (v) u.voice = v;
       return u;
     });
@@ -752,7 +753,8 @@ function win() {
   // a finished word always earns at least one star
   earned[index] = melted || mistakes > 2 ? 1 : mistakes ? 2 : 3;
   const last = index === round.length - 1;
-  showAction(last ? 'סיימנו!' : 'המילה הבאה', ICON.next, 2000, () => { // leaves time to hear the whole word
+  const end = letters.length - 1, wait = SLOW.includes(syllable(letters[end].base, end)) ? 2800 : 2000;
+  showAction(last ? 'סיימנו!' : 'המילה הבאה', ICON.next, wait, () => { // leaves time to hear the whole word
     if (last) return finish();
     index++;
     melted = false;
