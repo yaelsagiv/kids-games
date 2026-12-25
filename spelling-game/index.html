@@ -137,10 +137,10 @@ svg { display: block; }
 .big:active { transform: scale(.97); }
 @keyframes appear { from { opacity: 0; transform: scale(.9); } }
 
-/* ---------- end screen ---------- */
-#end { display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; }
-#end h1 { font-size: var(--end-title); line-height: 1.1; }
-#end .snowman { --snow: var(--end-snow); }
+/* ---------- start and end screens ---------- */
+#start, #end { display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; }
+#start h1, #end h1 { font-size: var(--end-title); line-height: 1.1; }
+#start .snowman, #end .snowman { --snow: var(--end-snow); }
 .learned { display: flex; justify-content: center; }
 .learned button { width: var(--end-card); margin: 0 .8vw; }
 .learned .card { background: #fff; border-radius: 20px; box-shadow: 0 3px 0 #B5D4F4; }
@@ -151,7 +151,13 @@ svg { display: block; }
 </head>
 <body>
 
-<main id="game" class="screen">
+<section id="start" class="screen">
+  <h1>איות מילים</h1>
+  <div id="startSnow"></div>
+  <button class="big" id="go" type="button"></button>
+</section>
+
+<main id="game" class="screen" hidden>
   <div class="progress" id="progress" aria-hidden="true"></div>
   <div class="stage">
     <div class="play">
@@ -395,18 +401,37 @@ function checkVoice() {
   document.body.classList.toggle('no-voice', missing);
   return !missing;
 }
+let speakTimer = 0;
 function speak(text) {
   try {
     if (!checkVoice()) return;
-    synth.cancel();
+    clearTimeout(speakTimer);
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'he-IL';
     u.rate = 0.8;
     const v = hebrewVoice();
     if (v) u.voice = v;
     speak.current = u; // keep a reference so it is not garbage-collected mid-word
-    synth.speak(u);
+    if (synth.speaking || synth.pending) {
+      synth.cancel(); // Safari can drop a word spoken right after cancel, hence the short wait
+      speakTimer = setTimeout(() => synth.speak(u), 80);
+    } else synth.speak(u);
   } catch (e) { /* the game works without sound */ }
+}
+
+/* What a pressed letter sounds like in the current place: the letter with that place's vowel.
+   A silent letter is added after the vowel, so the voice reads a syllable and not a letter name.
+   A place without a vowel gives the bare sound, written with shva. */
+const FINALS = { 'ך': 'כ', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ' };
+const SHVA = '\u05B0', DAGESH = '\u05BC', SHIN_DOT = '\u05C1', HIRIQ = '\u05B4';
+function syllable(ch, place) {
+  const target = letters[place];
+  let letter = FINALS[ch] || ch;
+  if (ch === target.base) letter = FINALS[ch] || target.shown;
+  else if (place === 0 && 'בכפ'.includes(letter)) letter += DAGESH; // hard sound at the start of a word
+  if (letter === 'ש') letter += SHIN_DOT;
+  if (!target.vowel) return letter + SHVA;
+  return letter + target.vowel + (target.vowel === HIRIQ ? 'י' : 'ה');
 }
 
 /* ---------- game ---------- */
@@ -424,6 +449,7 @@ function startRound() {
   if (queue.length < ROUND) queue = shuffle(WORDS); // a second round brings the other words
   round = queue.splice(0, ROUND);
   index = 0;
+  $('start').hidden = true;
   $('end').hidden = true;
   $('game').hidden = false;
   startWord();
@@ -449,6 +475,7 @@ function startWord() {
 
   $('snowHolder').classList.add('rebuild');
   drawSnowman();
+  speak(word.text);
 }
 
 function markCurrent() {
@@ -474,6 +501,7 @@ function drawSnowman() {
 function press(key) {
   if (locked) return;
   const ch = key.dataset.letter;
+  speak(syllable(ch, pos));
   if (ch === letters[pos].base) {
     fillSlot(pos++);
     markCurrent();
@@ -553,6 +581,9 @@ fitScreen();
 $('snowHolder').innerHTML = SNOWMAN;
 $('endSnow').innerHTML = SNOWMAN;
 $('endSnow').querySelector('.puddle').remove();
+$('startSnow').innerHTML = $('endSnow').innerHTML;
+$('go').innerHTML = `<span>מתחילים</span>${ICON.next}`;
+$('go').addEventListener('click', startRound); // the iPad allows speech only after a first tap
 $('again').innerHTML = `<span>סיבוב חדש</span>${ICON.retry}`;
 $('again').addEventListener('click', startRound);
 $('board').innerHTML = LETTERS.map(l => `<button class="key" type="button" data-letter="${l}">${l}</button>`).join('');
@@ -565,7 +596,6 @@ $('learned').addEventListener('click', e => { const b = e.target.closest('button
 
 checkVoice();
 if (synth && synth.addEventListener) synth.addEventListener('voiceschanged', checkVoice);
-startRound();
 window.gameStarted = true;
 </script>
 </body>
