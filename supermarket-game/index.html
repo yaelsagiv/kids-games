@@ -152,6 +152,7 @@ dialog h2 { font-size: 30px; }
 dialog p { font-weight: 400; font-size: 20px; }
 dialog input { font: inherit; width: 100%; height: 60px; border-radius: 16px; border: 3px solid #d9b17a; padding: 0 16px; background: #fff; color: inherit; user-select: text; -webkit-user-select: text; }
 
+@media (orientation: landscape) { .sum .listen { font-size: clamp(28px, 2.900cqw, 34px); line-height: 1; } .need { line-height: 1; } .need img { height: 32px; width: 32px; } .need + .eq { line-height: 1; } }
 @media (orientation: portrait) {
   main { --z: 1.2; background: repeating-linear-gradient(90deg, #b56a35 0 130px, #8f4f25 130px 133px); }
   .front { bottom: 20px; }
@@ -175,9 +176,14 @@ dialog input { font: inherit; width: 100%; height: 60px; border-radius: 16px; bo
   .crowd { transform: scale(.82); transform-origin: 50% 66.8%; }
   .count { align-content: center; gap: 30px; } .ten { grid-template-columns: repeat(5, 40px); } .ten .coin { --c: 40px; }
 }
-@media (orientation: portrait) and (max-height: 1040px) {
+@media (orientation: portrait) and (max-height: 1040px), (orientation: portrait) and (min-aspect-ratio: 3/4) {
   .card { gap: 12px; padding: 16px 20px; } .keys button { height: 70px; font-size: 42px; } .keys .none { height: 58px; } .btn { min-height: 68px; }
+  .depts { grid-template-columns: repeat(4, minmax(0, 1fr)); max-height: 190px; align-self: center; } .dept { font-size: 24px; } .dept b { font-size: 60px; }
   .note { height: 100px; } .unit > img { height: 58px; } .coin, .pays .coin { --c: 38px; } .eq { font-size: 54px; } .big { font-size: 38px; } .need img { height: 44px; } .need { font-size: 30px; }
+}
+@media (orientation: portrait) and (min-aspect-ratio: 21/25) {
+  .card { gap: 8px; padding: 12px 20px; } .keys button { height: 56px; font-size: 36px; } .keys .none { height: 46px; font-size: 24px; } .keys .none svg { width: 30px; height: 30px; }
+  .keys, .keys:has(.none) { gap: 9px 12px; } .btn { min-height: 60px; } .pays .coin { --c: 32px; } .eq { font-size: 46px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>
