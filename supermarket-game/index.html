@@ -23,15 +23,22 @@ img { display: block; pointer-events: none; }
 main { --z: 1; --u: calc(100cqw * var(--z) / 1536); height: 100%; position: relative; }
 .scene { position: absolute; left: calc((1 - var(--z)) * 50cqw); top: calc(var(--u) * -16); width: calc(var(--u) * 1536); height: calc(var(--u) * 1024); background: url(art/shop.webp) center / cover; }
 .scene > *, #stage > * { position: absolute; }
-#stage { inset: 0; }
+#stage, #view { inset: 0; }
+#view > * { position: absolute; }
+.fly { position: fixed; z-index: 9; object-fit: contain; pointer-events: none; }
 .sign { left: calc(var(--u) * 530); top: calc(var(--u) * 42); width: calc(var(--u) * 506); height: calc(var(--u) * 100); font-size: calc(var(--u) * 66); display: grid; place-items: center; white-space: nowrap; line-height: 1; text-shadow: 0 1px 0 rgba(255, 225, 170, .7); }
 .who { bottom: calc(var(--u) * 340); }
 .who img { height: calc(var(--u) * var(--h)); }
 .who::before { content: ""; position: absolute; left: 2%; right: 8%; bottom: -4%; height: 9%; background: radial-gradient(closest-side, rgba(95, 40, 5, .55), transparent); }
-.who img { position: relative; }
+.who img { position: relative; transform-origin: 50% 100%; animation: breathe 1.9s ease-in-out infinite alternate; }
+@keyframes breathe { to { transform: scale(.988, 1.022) rotate(.6deg); } }
+.who.talk img { animation: talk .26s ease-in-out infinite alternate; }
+@keyframes talk { from { transform: rotate(-.8deg); } to { transform: scale(1.012, .985) rotate(1.2deg); } }
 .seller { left: calc(var(--u) * 6); --h: 430; }
-.guest { right: calc(var(--u) * 50); animation: in .6s ease-out; }
-@keyframes in { from { transform: translateX(60%); opacity: 0; } }
+.guest { right: calc(var(--u) * 50); }
+.arrive { animation: walk 1s ease-out; }
+.leave { animation: walk .7s ease-in reverse forwards; }
+@keyframes walk { 0% { transform: translateX(130%); } 25% { transform: translate(90%, -6%); } 50% { transform: translateX(55%); } 75% { transform: translate(22%, -5%); } 100% { transform: none; } }
 .basket { left: calc(var(--u) * 368); bottom: calc(var(--u) * 326); width: calc(var(--u) * 270); aspect-ratio: 560 / 595; }
 .basket > img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .basket > img.rim { clip-path: polygon(0 56%, 12% 62%, 30% 68%, 50% 70.5%, 70% 68%, 88% 62%, 100% 56%, 100% 100%, 0 100%); }
@@ -51,12 +58,23 @@ main { --z: 1; --u: calc(100cqw * var(--z) / 1536); height: 100%; position: rela
 .door.turn { transform: scaleX(0); }
 .shelf { left: calc(var(--u) * 330); top: calc(var(--u) * 146); width: calc(var(--u) * 876); aspect-ratio: 1200 / 746; }
 .shelf > img { width: 100%; height: 100%; }
+.aisle { left: calc(var(--u) * 664); top: calc(var(--u) * 150); width: calc(var(--u) * 850); animation: slide .35s ease-out; }
+@keyframes slide { from { transform: translateX(30%); opacity: 0; } }
+.bay { position: absolute; height: 34%; display: grid; grid-template-rows: minmax(0, 1fr); }
+.bay > span:first-child { display: flex; justify-content: center; height: 84%; }
+.bay img { width: calc(var(--u) * 150); height: 100%; margin: 0 calc(var(--u) * -9); object-fit: contain; object-position: bottom; }
+.bay .tag { position: absolute; left: 50%; bottom: -3%; transform: translateX(-50%); }
+.bay:active img { transform: scale(.94); }
+.tag { background: #fff6df; border-radius: 12px; padding: 3px 8px; box-shadow: 0 2px 4px rgba(80, 35, 0, .4); }
 .slot { position: absolute; width: 13.600%; height: 27%; }
 .slot img { width: 100%; height: 100%; object-fit: contain; object-position: bottom; }
-.slot.gap { border: calc(var(--u) * 5) dashed #ffe9bd; border-radius: calc(var(--u) * 20); display: grid; place-items: center; font-size: calc(var(--u) * 72); color: #fff; background: rgba(90, 40, 0, .22); }
-.slot.gap.lit { background: #3f9f22; border-style: solid; }
+.slot.gap { border-radius: calc(var(--u) * 20); visibility: hidden; }
+.show > .slot.gap { visibility: visible; border: calc(var(--u) * 5) dashed #ffe9bd; background: rgba(90, 40, 0, .22); }
+.show > .slot.gap.lit { background: #3f9f22; border-style: solid; }
 .truck { left: 0; bottom: calc(var(--u) * 316); width: calc(var(--u) * 460); transform: translateX(-110%); }
 .truck img { width: 100%; }
+.truck.go img { animation: bump .22s ease-in-out infinite alternate; }
+@keyframes bump { to { transform: translateY(-2.5%); } }
 .truck.go { transition: transform 3s linear; transform: translateX(calc(var(--u) * 1640)); }
 
 .hud { position: absolute; z-index: 2; top: 12px; }
@@ -72,7 +90,6 @@ main { --z: 1; --u: calc(100cqw * var(--z) / 1536); height: 100%; position: rela
 
 .front { position: absolute; z-index: 1; left: 18px; right: 18px; top: calc(var(--u) * 716); bottom: 12px; display: grid; grid-template-rows: minmax(0, 1fr); }
 .card { position: relative; width: 100%; height: 100%; display: grid; grid-template-columns: 34% minmax(0, 1fr) 18%; grid-template-rows: minmax(0, 1fr); gap: 22px; align-items: center; padding: 8px 24px; background: radial-gradient(ellipse at 50% 40%, #fdf0d2, #f7dfb4); border-radius: 26px; box-shadow: inset 0 0 0 3px #d9b17a, inset 0 0 26px rgba(170, 110, 40, .35), 0 7px 0 #5f3115; }
-.card:has(.pay) { grid-template-columns: 17% minmax(0, 1fr) 18%; }
 .wide { grid-column: 1 / 3; }
 .big { font-size: clamp(34px, 4.600cqw, 60px); line-height: 1.15; text-align: center; }
 .eq { direction: ltr; font-size: clamp(38px, 4.400cqw, 60px); line-height: 1; white-space: nowrap; text-align: center; }
@@ -84,12 +101,25 @@ main { --z: 1; --u: calc(100cqw * var(--z) / 1536); height: 100%; position: rela
 .unit { display: grid; justify-items: center; gap: 4px; }
 .unit > img { height: 48px; max-width: 58px; object-fit: contain; }
 .row { direction: ltr; display: flex; gap: 3px; align-items: center; justify-content: center; }
-.five { flex-wrap: wrap; max-width: calc(5 * 34px + 14px); }
 .coin { --c: 32px; width: var(--c); height: var(--c); flex: none; background: url(art/coin.png) center / 112% auto no-repeat; border-radius: 50%; display: grid; place-items: center; font-size: calc(var(--c) * .56); line-height: 1; filter: drop-shadow(0 3px 2px rgba(90, 40, 0, .4)); transition: transform .15s; }
 .coin.lit { transform: translateY(-3px) scale(1.14); background: #fff; }
-.coin.taken { opacity: .38; }
-.touch .sum button.coin:not(.lit), .touch .pile button.coin { animation: beat 1s infinite alternate; }
-@keyframes beat { to { transform: scale(1.14); } }
+.note { height: 100%; max-height: 150px; border-radius: 20px; padding: 6px 14px; display: flex; align-items: center; justify-content: center; gap: 12px; background: #fffaf0; box-shadow: inset 0 0 0 3px #e3bf8a; }
+.note > svg { width: 34px; height: 34px; flex: none; }
+.note .ask { gap: 16px; } .note .ask i { font-size: clamp(38px, 4.400cqw, 60px); gap: 5px; } .note .ask img { height: clamp(52px, 6.600cqw, 88px); max-width: clamp(52px, 6.600cqw, 88px); }
+.depts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; height: 100%; max-height: 160px; }
+.dept { border-radius: 22px; padding: 0 8px; font-size: clamp(18px, 1.850cqw, 24px); line-height: 1.05; display: grid; align-content: center; justify-items: center; gap: 6px; background: linear-gradient(#fff8e8, #f3dfbb); box-shadow: inset 0 3px 2px #fff, inset 0 0 0 3px #d9b17a, 0 5px 0 #c49f68; }
+.dept b { font-size: 54px; line-height: 1.1; font-weight: 400; }
+.dept[aria-pressed=true] { background: linear-gradient(#ecd6ff, #cba3f2); box-shadow: inset 0 3px 2px #fff, 0 0 0 5px #6fdc3b, 0 0 16px 6px rgba(130, 235, 80, .75); }
+.dept:active { transform: translateY(4px); }
+.swap { display: grid; justify-items: center; align-items: center; } .swap > * { grid-area: 1 / 1; }
+.swap .row, .cost .row { visibility: hidden; } .show .swap .row, .show .cost .row { visibility: visible; } .show .swap .tag { visibility: hidden; }
+.unit .tag { padding: 1px 5px; font-size: 21px; gap: 2px; } .unit .tag .coin { --c: 20px; }
+.pays { width: 100%; justify-items: stretch; } .line { display: flex; align-items: center; gap: 10px; font-size: 22px; } .line > span { width: 62px; flex: none; }
+.line .row { justify-content: flex-start; } .pays .coin { --c: clamp(23px, 2.250cqw, 32px); }
+.need { display: flex; align-items: center; gap: 8px; font-size: 26px; } .need img { height: 40px; width: 40px; object-fit: contain; }
+.gave { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); } .gave .tag { font-size: 34px; padding: 5px 12px; } .gave .coin { --c: 36px; }
+.count { display: grid; gap: 14px; } .count .tens { min-height: 59px; }
+.keys .none { grid-column: 6; grid-row: 1 / 3; height: auto; font-size: 20px; padding: 4px; display: grid; place-content: center; justify-items: center; gap: 6px; } .keys .none svg { width: 38px; height: 38px; } .keys:has(.none) { grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(0, 1.500fr); gap: 13px 9px; }
 .keys { direction: ltr; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 13px 12px; }
 .keys button { height: clamp(56px, 9vh, 84px); border-radius: 22px; font-size: 42px; line-height: 1; background: linear-gradient(#dcb8f7, #b98ae6); box-shadow: inset 0 3px 2px rgba(255, 255, 255, .65), inset 0 0 0 3px #9767c7, 0 6px 0 #7b4fab; }
 .keys [aria-pressed=true], .good[aria-pressed=true] { background: linear-gradient(#ecd6ff, #cba3f2); box-shadow: inset 0 3px 2px #fff, 0 0 0 5px #6fdc3b, 0 0 16px 6px rgba(130, 235, 80, .75); }
@@ -112,16 +142,8 @@ main { --z: 1; --u: calc(100cqw * var(--z) / 1536); height: 100%; position: rela
 .good:active { transform: scale(.95); }
 .tag { direction: ltr; display: flex; align-items: center; gap: 5px; font-size: 25px; line-height: 1; }
 .tag .coin { --c: 27px; }
-.pay { display: flex; justify-content: space-evenly; align-items: center; gap: 16px; }
-.pile { --s: clamp(40px, 4.300cqw, 54px); direction: ltr; display: grid; grid-template-columns: repeat(5, var(--s)); gap: 12px 8px; min-height: 112px; align-content: center; justify-content: center; }
-.pile .coin { --c: var(--s); }
-.plate { --s: clamp(36px, 3.800cqw, 46px); grid-template-columns: repeat(4, var(--s)); min-height: 128px; padding: 8px 18px; border-radius: 34px; background: linear-gradient(#ead9ba, #fffaf0 45%); box-shadow: inset 0 6px 9px rgba(130, 80, 30, .32), 0 0 0 6px #fffaf0, 0 8px 0 6px #d3b685; }
 .tens { direction: ltr; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 26px; }
-.ten { display: flex; align-items: center; gap: 8px; font-size: 32px; }
-.ten div { display: grid; grid-template-columns: repeat(5, 30px); gap: 4px; }
-.ten .coin { --c: 30px; }
-.ten b { min-width: 42px; visibility: hidden; }
-.ten.lit b { visibility: visible; }
+.ten { display: grid; grid-template-columns: repeat(5, 28px); gap: 3px; } .ten .coin { --c: 28px; }
 
 dialog { margin: auto; border: 0; border-radius: 26px; padding: 26px; width: min(92vw, 560px); color: var(--ink); background: #fdf0d2; box-shadow: 0 0 0 4px #d9b17a, 0 20px 60px rgba(0, 0, 0, .5); }
 dialog::backdrop { background: rgba(50, 20, 0, .55); }
@@ -137,23 +159,25 @@ dialog input { font: inherit; width: 100%; height: 60px; border-radius: 16px; bo
   .seller { left: calc(var(--u) * 122); --h: 330; }
   .basket { left: calc(var(--u) * 372); }
   .bubble { left: calc(var(--u) * 560); }
+  .aisle { left: calc(var(--u) * 655); width: calc(var(--u) * 750); top: calc(var(--u) * 190); }
   .card { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: 18px; padding: 24px; }
-  .card, .card:has(.pay) { grid-template-columns: minmax(0, 1fr); }
   .wide { grid-column: 1; grid-row: 1 / 3; }
-  .five { max-width: none; } .unit > img { height: 84px; max-width: 80px; } .coin { --c: 46px; }
+  .note { height: 130px; } .note .ask i { font-size: 64px; } .note .ask img { height: 92px; max-width: 92px; }
+  .depts { grid-template-columns: 1fr 1fr; max-height: none; } .dept { font-size: 32px; } .dept b { font-size: 76px; }
+  .unit > img { height: 84px; max-width: 80px; } .coin { --c: 46px; } .unit .tag { font-size: 30px; } .unit .tag .coin { --c: 28px; }
+  .pays .coin { --c: 46px; } .line { font-size: 30px; } .line > span { width: 88px; }
+  .need { font-size: 36px; } .need img { height: 60px; width: 60px; }
   .eq { font-size: 68px; } .big { font-size: 46px; }
   .side { grid-row: 3; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; }
   .keys button { height: 100px; font-size: 52px; } .btn { min-height: 88px; font-size: 28px; }
-  .goods { grid-template-columns: repeat(4, minmax(0, 1fr)); } .goods.few { grid-template-columns: repeat(3, minmax(0, 1fr)); height: 60%; }
-  .crowd { transform: scale(.82); transform-origin: 50% 66.8%; } .pile { --s: 60px; } .plate { --s: 54px; min-height: 220px; }
-  .ten { font-size: 44px; } .ten div { grid-template-columns: repeat(5, 40px); } .ten .coin { --c: 40px; }
-}
-@media (orientation: landscape) and (max-height: 900px) {
-  .card:has(.pay) .big { font-size: 28px; } .card:has(.pay) .eq { font-size: 44px; } .card:has(.pay) .five .coin { --c: 27px; }
+  .keys:has(.none) { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 13px 12px; } .keys .none { grid-column: 1 / -1; grid-row: 3; height: 76px; font-size: 30px; display: flex; align-items: center; justify-content: center; direction: rtl; }
+  .goods { grid-template-columns: repeat(3, minmax(0, 1fr)); height: 60%; }
+  .crowd { transform: scale(.82); transform-origin: 50% 66.8%; }
+  .count { align-content: center; gap: 30px; } .ten { grid-template-columns: repeat(5, 40px); } .ten .coin { --c: 40px; }
 }
 @media (orientation: portrait) and (max-height: 1040px) {
-  .card { gap: 12px; padding: 16px 20px; } .keys button { height: 76px; font-size: 44px; } .btn { min-height: 72px; }
-  .unit > img { height: 58px; } .coin { --c: 40px; } .eq { font-size: 54px; } .big { font-size: 38px; } .plate { min-height: 170px; } .pile { --s: 54px; } .plate { --s: 46px; }
+  .card { gap: 12px; padding: 16px 20px; } .keys button { height: 70px; font-size: 42px; } .keys .none { height: 58px; } .btn { min-height: 68px; }
+  .note { height: 100px; } .unit > img { height: 58px; } .coin, .pays .coin { --c: 38px; } .eq { font-size: 54px; } .big { font-size: 38px; } .need img { height: 44px; } .need { font-size: 30px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>
@@ -198,11 +222,18 @@ const PRODUCTS = [
   { id: 'cheese', price: 3, cost: 12, name: 'גבינה', one: 'גבינה אחת', many: 'גבינות', f: 1, the: 'הגבינה החדשה' },
   { id: 'pineapple', price: 4, cost: 15, name: 'אננס', one: 'אננס אחד', many: 'אננסים', the: 'האננס החדש' },
 ];
+/* the departments of the shop, in the order of their buttons */
+const DEPTS = [
+  { id: 'fruit', name: 'פירות', icon: '🍇', has: ['apple', 'banana', 'strawberry', 'pineapple'] },
+  { id: 'veg', name: 'ירקות', icon: '🥕', has: ['tomato', 'cucumber'] },
+  { id: 'cold', name: 'מקרר', icon: '❄️', has: ['yogurt', 'milk', 'cheese'] },
+  { id: 'bake', name: 'לחם וביצים', icon: '🥐', has: ['bread', 'eggs'] },
+];
 const GUESTS = [
-  { id: 'triceratops', h: 456, pitch: 1.2, rate: .9, hi: 'שלום!', bye: 'תודה רבה!' },
-  { id: 'stegosaurus', h: 480, pitch: 1, rate: .92, hi: 'היי, היי!', bye: 'איזה יופי, תודה!' },
-  { id: 'elephant', h: 460, pitch: .7, rate: .82, hi: 'בוקר טוב!', bye: 'תודה, ולהתראות!' },
-  { id: 'fox', h: 480, pitch: 1.5, rate: .98, hi: 'שלום, שלום!', bye: 'יש! תודה!' },
+  { id: 'triceratops', name: 'הדינוזאור הכחול', h: 456, pitch: 1.2, rate: .9, hi: 'שלום!', bye: 'תודה רבה!' },
+  { id: 'stegosaurus', name: 'הדינוזאור הירוק', h: 480, pitch: 1, rate: .92, hi: 'היי, היי!', bye: 'איזה יופי, תודה!' },
+  { id: 'elephant', name: 'הפיל', h: 460, pitch: .7, rate: .82, hi: 'בוקר טוב!', bye: 'תודה, ולהתראות!' },
+  { id: 'fox', name: 'השועל', h: 480, pitch: 1.5, rate: .98, hi: 'שלום, שלום!', bye: 'יש! תודה!' },
 ];
 const SELLER = { pitch: 1.3, rate: .9 };
 const MAX = 10, ROOM = 10, BUYS = 2, GUESTS_A_DAY = 4, KEY = 'shop-game-1';
@@ -241,16 +272,22 @@ const synth = window.speechSynthesis;
 let voices = [];
 const loadVoices = () => { voices = synth ? synth.getVoices().filter(v => /^(he|iw)/i.test(v.lang)) : []; };
 if (synth) { loadVoices(); synth.addEventListener?.('voiceschanged', loadVoices); }
-let speaking;
+let speaking, talking;
+/* whoever speaks moves a little */
+function talk(who, turn) {
+  talking = turn; document.querySelectorAll('.talk').forEach(x => x.classList.remove('talk'));
+  if (who) document.querySelector(who === SELLER ? '.seller' : '.guest')?.classList.add('talk');
+}
 /* resolves when the sentence is over, or after a time that suits its length */
 function speak(t, who = SELLER, rate = who.rate) {
-  const e = epoch, guess = 500 + t.length * 85;
+  const e = epoch, guess = 500 + t.length * 85, turn = {};
+  talk(who, turn);
   return new Promise(done => {
-    const end = () => { clearTimeout(timer); if (e === epoch) done(); };
+    const end = () => { clearTimeout(timer); if (talking === turn) talk(); if (e === epoch) done(); };
     const timer = setTimeout(end, voices.length ? guess * 2 : guess);
     if (!synth) return;
     synth.cancel();
-    const u = speaking = new SpeechSynthesisUtterance(t);
+    const u = speaking = new SpeechSynthesisUtterance(t.replace(/סופר(?![א-ת])/g, 'סוּפֶּר'));
     u.lang = 'he-IL'; u.rate = rate; u.pitch = who.pitch;
     if (voices[0]) { u.voice = voices[0]; u.onend = end; }
     synth.speak(u);
@@ -314,15 +351,14 @@ const HINT = `<button class="btn hint" data-do="hint">רמז${BULB}</button>`;
 const AGAIN = `<button class="btn hint" data-do="again">שוב${EAR}</button>`;
 const seller = `<div class="who seller">${art('seller')}</div>`;
 const guest = g => `<div class="who guest" style="--h:${g.h}">${art(g.id)}</div>`;
-const keys = () => `<div class="keys">${Array.from({ length: 10 }, (_, i) => `<button data-key="${i + 1}" aria-pressed="false">${i + 1}</button>`).join('')}</div>`;
+const keys = none => `<div class="keys">${Array.from({ length: 10 }, (_, i) => `<button data-key="${i + 1}" aria-pressed="false">${i + 1}</button>`).join('')}${none ? `<button class="none" data-key="0" aria-pressed="false">לא צריך עודף${NOPE}</button>` : ''}</div>`;
 const bubble = '<button class="bubble" data-do="again" aria-label="לשמוע שוב"><svg viewBox="0 0 468 336" aria-hidden="true"><path d="M234 6C98 6 8 66 8 152c0 84 92 144 226 144 40 0 78-6 110-16q28 22 84 26-30-24-32-56c40-24 64-60 64-98C460 66 370 6 234 6z" fill="#fffaf0" stroke="#5c2c17" stroke-width="4"/></svg><span class="t" id="words"></span></button>';
 
 /* one screen = what is above the counter, what is on the card, and what its buttons do */
-let act = {}, last = ['', SELLER], picked = 0;
+let act = {}, last = ['', SELLER], picked = null;
 const busy = on => $('shop').classList.toggle('busy', on);
-const touch = on => $('shop').classList.toggle('touch', on);
 function screen(stage, card, actions) {
-  epoch++; synth?.cancel(); busy(false); touch(false); picked = 0; act = actions;
+  epoch++; synth?.cancel(); busy(false); picked = null; act = actions;
   if (stage !== null) $('stage').innerHTML = stage;
   $('card').innerHTML = card; hud();
 }
@@ -335,24 +371,22 @@ function hud() {
 }
 function say(html, text, who = SELLER) { last = [text, who]; if ($('words') && html !== null) $('words').innerHTML = html; return speak(text, who); }
 function pick(v) {
-  picked = v; act.show(v || '?'); document.querySelector('[data-do=ok]').disabled = !v;
+  picked = v; act.show(v ?? '?'); document.querySelector('[data-do=ok]').disabled = v === null;
   document.querySelectorAll('[data-key]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.key === v));
 }
-async function count(list) {
-  let i = 0;
-  for (const c of list) { c.textContent = ++i; c.classList.add('lit'); ding(400 + i * 30, .1); await both(speak(num(i, 1), SELLER, 1), 620); }
+/* x: a selector, an element, or a place that was measured before */
+const box = x => { const e = typeof x === 'string' ? document.querySelector(x) : x; return e?.getBoundingClientRect ? e.getBoundingClientRect() : e; };
+/* a picture flies from one place to another, in an arc */
+function fly(src, from, to, ms = 480, wait = 0) {
+  const a = box(from), b = box(to); if (!a || !b) return Promise.resolve();
+  const im = document.createElement('img'), s = Math.min(a.width, a.height), k = Math.min(b.width, b.height, s) / s;
+  im.src = src; im.alt = ''; im.className = 'fly'; im.style.cssText = `width:${s}px;height:${s}px;left:${a.left + (a.width - s) / 2}px;top:${a.top + (a.height - s) / 2}px`;
+  document.body.append(im);
+  const x = b.left + b.width / 2 - a.left - a.width / 2, y = b.top + b.height / 2 - a.top - a.height / 2, up = Math.min(0, y) - 60;
+  const run = im.animate([{ transform: 'none' }, { transform: `translate(${x / 2}px,${up}px) scale(${(1 + k) / 2})`, offset: .5 }, { transform: `translate(${x}px,${y}px) scale(${k})` }], { duration: ms, delay: wait, easing: 'ease-in-out', fill: 'both' });
+  return new Promise(done => { const end = () => { im.remove(); done(); }; run.onfinish = end; setTimeout(end, ms + wait + 300); });
 }
-const unlit = list => list.forEach(c => { c.textContent = ''; c.classList.remove('lit'); });
-/* second mistake: every coin or empty place is touched, one by one */
-function touchAll(list, then) {
-  let i = 0; touch(true); busy(false);
-  act.touch = b => {
-    if (b.classList.contains('lit')) return;
-    b.textContent = ++i; b.classList.add('lit'); ding(400 + i * 30, .1);
-    const s = both(speak(num(i, 1), SELLER, 1), 500);
-    if (i === list.length) { touch(false); act.touch = null; busy(true); s.then(() => { busy(false); then(); }); }
-  };
-}
+const flyCoins = (n, from, to) => Promise.all(Array.from({ length: n }, (_, i) => fly('art/coin.png', from, to, 520, i * 90).then(() => ding(700 + i * 25, .07))));
 
 /* ---------- opening ---------- */
 const door = open => `<div class="door ${open ? 'open' : ''}" id="door">${open ? 'פתוח' : 'סגור'}</div>`;
@@ -370,31 +404,46 @@ function welcome() {
 const go = () => ({ guests: basket, stock, summary, buy, done: welcome })[S.today.stage]();
 const stageTo = s => { S.today.stage = s; save(); go(); };
 
-/* ---------- guest 1: the basket ---------- */
+/* ---------- guest 1: collecting from the departments ---------- */
 let O, G, price, tries, missed;
 const asked = () => { const [[a, n], [b, m]] = O.items; return `${qty(P(a), n)} ו${qty(P(b), m)}`; };
 const askPics = () => `<span class="ask">${O.items.map(([id, n]) => `<i>${n}${art(id)}</i>`).join('')}</span>`;
+const tagOf = n => `<span class="tag">${n}${spot}</span>`;
+/* one or two kinds on each level of the shelf */
+function shelfOf(d) {
+  const have = d.has.filter(id => S.owned.includes(id)), top = have.slice(0, Math.floor(have.length / 2) || 1), low = have.slice(top.length);
+  const level = (ids, y) => ids.map((id, i) => `<button class="bay" data-good="${id}" aria-label="${P(id).name}" style="top:${y}%;left:${11 + i * 78 / ids.length}%;width:${78 / ids.length}%"><span>${art(id).repeat(ids.length > 1 ? 2 : 4)}</span>${tagOf(P(id).price)}</button>`).join('');
+  return `<div class="shelf aisle" id="shelf">${art('shelf')}${level(top, 19)}${level(low, 55.500)}</div>`;
+}
 function basket() {
   const t = S.today; O = t.orders[t.i]; G = GUESTS.find(g => g.id === O.who); price = priceOf(O);
-  const inside = [], shelf = S.owned.map(P);
-  screen(`${seller}<div class="basket" id="basket"></div>${bubble}${guest(G)}`,
-    `<div class="goods wide" style="--cols:${shelf.length > 8 ? Math.ceil(shelf.length / 2) : shelf.length}">${shelf.map(p => `<button class="good" data-good="${p.id}" aria-label="${p.name}">${art(p.id)}<span class="tag">${p.price}${spot}</span></button>`).join('')}</div>
-    <div class="side">${AGAIN}<button class="btn ok" data-do="ok">זה הכול${TICK}</button></div>`, {
+  const inside = [];
+  screen(`<div id="view"></div>${seller}<div class="basket" id="basket"></div>`,
+    `<button class="note" data-do="again" aria-label="לשמוע שוב מה הלקוח ביקש">${askPics()}${EAR}</button>
+    <div class="depts">${DEPTS.map(d => `<button class="dept" data-dept="${d.id}" aria-pressed="false"><b aria-hidden="true">${d.icon}</b>${d.name}</button>`).join('')}</div>
+    <div class="side"><button class="btn ok" data-do="ok">לקופה${TICK}</button></div>`, {
+    dept(id) {
+      const d = DEPTS.find(x => x.id === id); $('view').innerHTML = shelfOf(d); mark(id); ding(480, .08); speak(d.name);
+    },
     good(id) {
-      const p = P(id);
-      if (!O.items.some(x => x[0] === id)) { oops(); say(null, `לא ביקשתי ${p.name}, אבל תודה! ביקשתי ${asked()}.`, G); return; }
+      const p = P(id), from = document.querySelector(`[data-good=${id}] img`);
+      if (!O.items.some(x => x[0] === id)) { oops(); speak(`${p.name} לא ברשימה. אפשר ללחוץ על הרשימה ולשמוע אותה שוב.`); return; }
       if (inside.length >= 9) { oops(); return; }
-      inside.push(id); ding(520 + inside.length * 30, .1); draw(); speak(p.name, SELLER, 1);
+      inside.push(id); ding(520 + inside.length * 30, .1); speak(p.name, SELLER, 1);
+      document.querySelector('[data-do=ok]').disabled = false;
+      fly(`art/${id}.webp`, from, '#basket').then(() => $('basket') && draw());
     },
     out(i) { inside.splice(i, 1); ding(380, .1); draw(); },
-    again() { speak(...last); },
+    again() { speak(`${asked()}.`, G); },
     async ok() {
       const wrong = O.items.find(([id, n]) => inside.filter(x => x === id).length !== n);
-      if (!wrong) { busy(true); yes(); await say(null, 'בדיוק מה שביקשתי!', G); return askPrice(); }
+      visit();
+      if (!wrong) { busy(true); yes(); hop('.guest'); await say(null, 'בדיוק מה שביקשתי!', G); return askPrice(); }
       const [id, n] = wrong, have = inside.filter(x => x === id).length, p = P(id); oops();
       say(null, have > n ? `יש כאן יותר מדי. ביקשתי ${qty(p, n)}.` : have ? `חסר עוד קצת. ביקשתי ${qty(p, n)}.` : `חסר משהו. ביקשתי גם ${qty(p, n)}.`, G);
-      last = [`אפשר לקבל בבקשה ${asked()}?`, G];
     } });
+  const mark = id => document.querySelectorAll('.dept').forEach(b => b.setAttribute('aria-pressed', b.dataset.dept === id));
+  function visit() { $('view').innerHTML = bubble + guest(G); $('words').innerHTML = askPics(); mark(); }
   let drawn = 0;
   function draw() {
     const spots = [[8, 24], [35, 22], [62, 24], [8, 40], [35, 44], [62, 40], [21, 12], [49, 12], [35, 4]];
@@ -402,74 +451,66 @@ function basket() {
     drawn = inside.length;
     document.querySelector('[data-do=ok]').disabled = !inside.length;
   }
-  draw(); say(askPics(), `${G.hi} אפשר לקבל בבקשה ${asked()}?`, G);
+  visit(); draw(); $('view').querySelector('.guest').classList.add('arrive');
+  say(askPics(), `${G.hi} אפשר לקבל בבקשה ${asked()}?`, G).then(() => t.i || S.day > 1 || speak('באיזו מחלקה נמצא כל דבר?'));
 }
+function hop(q) { document.querySelector(q)?.animate([{ transform: 'none' }, { transform: 'translateY(-9%)' }, { transform: 'none' }, { transform: 'translateY(-5%)' }, { transform: 'none' }], { duration: 700 }); }
 
-/* ---------- guest 2: the price ---------- */
-const unit = (id, n) => `<div class="unit">${art(id)}<div class="row">${'<button class="coin" data-touch aria-label="מטבע"></button>'.repeat(n)}</div></div>`;
-const units = ([id, n]) => { const p = P(id); return `<div>${n > 1 ? unit(id, p.price).repeat(n) : unit(id, p.price)}</div>`; };
+/* ---------- guest 2: the price. The coins show up only as a hint, and nobody counts them aloud ---------- */
 function miss(kind) { if (!missed) { S.today.miss[kind]++; save(); } missed = true; return ++tries; }
+const reveal = () => $('card').classList.add('show');
+const spots = n => '<button class="coin" data-touch aria-label="מטבע"></button>'.repeat(n);
+/* while counting alone, a touched coin only lights up */
+const light = b => { b.classList.toggle('lit'); ding(b.classList.contains('lit') ? 560 : 420, .08); };
 function askPrice() {
   const [a, b] = O.items.map(([id, n]) => P(id).price * n); tries = 0; missed = false;
-  const each = [...new Set(O.items.map(x => x[0]))].map(P);
+  const each = O.items.map(x => P(x[0]));
   const costs = each.every(p => p.price === 1) ? 'כל מוצר עולה מטבע אחד.' : each.map(p => (p.price === 1 ? `כל ${p.name} עולה ` : `${p.name} עולה `) + COINS(p.price)).join('. ') + '.';
-  screen(null, `<div class="sum"><b class="eq" id="eq"></b><div class="groups">${O.items.map(units).join('')}</div></div>${keys()}
+  const unit = p => `<div class="unit">${art(p.id)}<div class="swap">${tagOf(p.price)}<div class="row">${spots(p.price)}</div></div></div>`;
+  screen(null, `<div class="sum"><b class="eq" id="eq"></b><div class="groups">${O.items.map(([id, n]) => `<div>${unit(P(id)).repeat(n)}</div>`).join('')}</div></div>${keys()}
     <div class="side">${HINT}<button class="btn ok" data-do="ok">אישור${TICK}</button></div>`, {
     show(v) { $('eq').textContent = `${a} + ${b} = ${v}`; },
     again() { speak(...last); },
-    hint: together,
+    touch: light,
+    hint() { reveal(); say(null, 'הנה המטבעות. אפשר להיעזר בהם.'); },
     async ok() {
       if (picked !== price) {
-        oops(); if (miss('add') < 2) return together();
-        busy(true); const all = coins(); unlit(all); pick(0);
-        await say('נוגעים בכל<br>מטבע וסופרים', 'בואו נספור לאט. נוגעים בכל מטבע, אחד אחד.');
-        return touchAll(all, ask);
+        oops(); miss('add'); reveal(); pick(null);
+        return say('עוד לא.<br>ננסה שוב?', tries > 1 ? 'עוד לא. אפשר לגעת בכל מטבע ולספור בקול.' : 'עוד לא. הנה המטבעות, אפשר להיעזר בהם ולנסות שוב.');
       }
-      busy(true); yes(); await say(`נכון!<br>${price}`, `נכון! ${COINS(price)}.`); pay();
+      busy(true); yes(); hop('.seller'); await say(`נכון!<br>${price}`, `נכון! ${COINS(price)}.`); pay();
     } });
-  $('basket')?.remove();
-  const coins = () => [...document.querySelectorAll('.groups .coin')];
-  const ask = () => say('אז כמה<br>צריך לשלם?', 'אז כמה צריך לשלם?');
-  async function together() {
-    busy(true); pick(0); unlit(coins());
-    await say('סופרים<br>יחד', 'בואו נספור את המטבעות יחד.'); await count(coins()); await sleep(300); ask(); busy(false);
-  }
-  pick(0); say('כמה צריך<br>לשלם?', `${costs} כמה צריך לשלם?`);
+  $('basket')?.remove(); pick(null); say('כמה צריך<br>לשלם?', `${costs} כמה צריך לשלם?`);
 }
 
-/* ---------- guest 3: payment and change ---------- */
+/* ---------- guest 3: payment, and the change as an exercise ---------- */
 function pay() {
-  let given = 0, taken = 0, guided = false; const change = O.paid - price; tries = 0; missed = false;
-  screen(null, `<div class="sum"><div class="big">המחיר</div><b class="eq">${price}</b><div class="row five">${spot.repeat(price)}</div></div>
-    <div class="pay"><div class="pile plate" id="plate" role="group" aria-label="עודף ללקוח"></div><div class="pile" id="tray" role="group" aria-label="הלקוח שילם"></div></div>
-    <div class="side"><button class="btn ok" data-do="ok">זה העודף${TICK}</button><button class="btn no" data-do="none">לא צריך עודף${NOPE}</button></div>`, {
+  const change = O.paid - price; tries = 0; missed = false;
+  const ask = `המחיר הוא ${COINS(price)}. כמה מטבעות צריך להחזיר לי?`;
+  screen(null, `<div class="sum pays"><b class="eq" id="eq"></b>
+      <div class="line"><span>שילם</span><div class="row" id="paid">${spot.repeat(O.paid)}</div></div>
+      <div class="line cost"><span>המחיר</span><div class="row">${spot.repeat(price)}</div></div></div>${keys(true)}
+    <div class="side">${HINT}<button class="btn ok" data-do="ok">אישור${TICK}</button></div>`, {
+    show(v) { $('eq').textContent = `${O.paid} − ${price} = ${v}`; },
     again() { speak(...last); },
-    move(d) { given += d; ding(d > 0 ? 720 : 520, .09); draw(); if (guided && d > 0) speak(num(given, 1), SELLER, 1); },
-    ok: answer, none: answer });
-  function draw() {
-    $('tray').innerHTML = Array.from({ length: O.paid - given }, (_, i) => i < taken ? `<span class="coin taken">${i + 1}</span>` : '<button class="coin" data-to="1" aria-label="להעביר מטבע לעודף"></button>').join('');
-    $('plate').innerHTML = '<button class="coin" data-to="-1" aria-label="להחזיר מטבע"></button>'.repeat(given);
-    const [ok, none] = document.querySelectorAll('.side .btn');
-    ok.disabled = !given || (guided && given < change); none.disabled = !!given || (guided && change > 0);
-    touch(guided && given < change);
-  }
-  async function answer() {
-    busy(true);
-    if (given === change) {
+    hint() { reveal(); say(null, 'הנה המטבעות של הלקוח, ומתחתיהם המטבעות של המחיר. כמה מטבעות מיותרים?'); },
+    async ok() {
+      if (picked !== change) {
+        oops(); miss('sub'); reveal(); pick(null);
+        return say('עוד לא.<br>ננסה שוב?', `עוד לא. קיבלנו ${COINS(O.paid)}, והמחיר הוא ${COINS(price)}. כמה מיותר?`);
+      }
       const t = S.today, end = change ? `קיבלתי ${COINS(change)} עודף.` : 'שילמתי בדיוק.';
       S.coins += price; t.earned += price; t.i++; if (t.i === t.orders.length) t.stage = 'stock'; save();
-      screen(null, `<div class="wide eq huge">${O.paid} − ${price} = ${change}</div><div class="side">${NEXT}</div>`, { next: go, again() { speak(...last); } });
-      yes(); say('תודה!', `נכון! ${G.bye} ${end}`, G); return;
-    }
-    oops(); const n = miss('sub'); given = 0; taken = 0; draw();
-    await say('סופרים<br>יחד', `המחיר הוא ${COINS(price)}. בואו נספור אותם.`);
-    await count([...$('tray').children].slice(0, price)); await sleep(300);
-    taken = price; guided = n > 1; draw(); busy(false);
-    if (!guided) say('נשארו<br>מטבעות?', 'אלה נשארים בקופה. נשארו עוד מטבעות?');
-    else if (change) say('נוגעים בכל<br>מה שנשאר', 'המטבעות שנשארו הם העודף. נוגעים בכל אחד מהם.');
-    else say('לא נשאר<br>כלום', 'לא נשארו מטבעות. אז לא צריך עודף.');
-  }
-  draw(); say('הנה הכסף.<br>צריך עודף?', `הנה ${COINS(O.paid)}. צריך להחזיר לי עודף?`, G);
+      busy(true); yes();
+      const paid = [...$('paid').children].map(box);
+      $('paid').style.visibility = 'hidden';
+      await Promise.all([...paid.map((from, i) => fly('art/coin.png', from, i < price ? '#wallet .coin' : '.guest', 700, i * 90))]);
+      screen(null, `<div class="wide eq huge">${O.paid} − ${price} = ${change}</div><div class="side">${NEXT}</div>`, {
+        async next() { busy(true); $('stage').querySelector('.bubble')?.remove(); document.querySelector('.guest').classList.add('leave'); await sleep(650); go(); },
+        again() { speak(...last); } });
+      hop('.guest'); say('תודה!', `נכון! ${G.bye} ${end}`, G);
+    } });
+  pick(null); say(`<span class="ask"><i>${O.paid}<img src="art/coin.png" alt=""></i></span>`, `הנה ${COINS(O.paid)}. ${ask}`, G);
 }
 
 /* ---------- end of the day: stock ---------- */
@@ -478,42 +519,49 @@ function stock() {
   const t = S.today, id = t.restock[t.r];
   if (!id) return stageTo('summary');
   const p = P(id), left = ROOM - soldOf(t.orders)[id], need = ROOM - left; tries = 0; missed = false;
-  const stay = left === 1 ? `${p.f ? 'נשארה' : 'נשאר'} ${p.one}` : `נשארו ${some(left, p.one, p.many, p.f)}`;
-  screen(`<div class="shelf" id="shelf">${art('shelf')}${Array.from({ length: ROOM }, (_, i) => i < left ? `<div class="slot" style="${slotAt(i)}">${art(id)}</div>` : `<button class="slot gap" data-touch aria-label="מקום ריק" style="${slotAt(i)}"></button>`).join('')}</div><div class="truck" id="truck">${art('truck')}</div>`,
-    `<div class="sum"><button class="big listen" data-do="again">כמה להזמין?${EAR}</button><b class="eq" id="eq"></b></div>${keys()}
+  screen(`<div class="shelf" id="shelf">${art('shelf')}${Array.from({ length: ROOM }, (_, i) => i < left ? `<div class="slot here" style="${slotAt(i)}">${art(id)}</div>` : `<button class="slot gap" data-touch aria-label="מקום על המדף" style="${slotAt(i)}"></button>`).join('')}</div><div class="truck" id="truck">${art('truck')}</div>`,
+    `<div class="sum"><button class="big listen" data-do="again">כמה להזמין?${EAR}</button><div class="need">צריך ${ROOM}${art(id)}</div><b class="eq" id="eq"></b></div>${keys()}
     <div class="side">${HINT}<button class="btn ok" data-do="ok">אישור${TICK}</button></div>`, {
-    show(v) { $('eq').textContent = `${left} + ${v} = ${ROOM}`; },
+    show(v) { $('eq').textContent = v; },
     again() { speak(...last); },
-    hint: together,
+    touch: light,
+    hint: help,
     async ok() {
-      if (picked !== need) {
-        oops(); if (miss('stock') < 2) return together();
-        busy(true); unlit(gaps()); pick(0); await say(null, 'נוגעים בכל מקום ריק, אחד אחד.'); return touchAll(gaps(), ask);
+      if (picked !== need) { oops(); pick(null); if (miss('stock') > 1) $('shelf').classList.add('show'); return help(true); }
+      busy(true); yes(); $('shelf').classList.remove('show'); t.r++; if (t.r >= t.restock.length) t.stage = 'summary'; save();
+      speak(`נכון! המשאית מביאה עוד ${some(need, p.one, p.many, p.f)}.`);
+      $('truck').getBoundingClientRect(); $('truck').classList.add('go'); await sleep(1300);
+      for (const g of document.querySelectorAll('.gap')) {
+        const to = box(g), t0 = box('#truck'), from = { left: t0.left + t0.width * .3, top: t0.top + t0.height * .3, width: to.width, height: to.height }; fly(`art/${id}.webp`, from, to, 420).then(() => { if (g.isConnected) g.outerHTML = `<div class="slot" style="${g.getAttribute('style')}">${art(id)}</div>`; ding(620, .08); });
+        await sleep(170);
       }
-      busy(true); yes(); unlit(gaps()); t.r++; if (t.r >= t.restock.length) t.stage = 'summary'; save();
-      say(null, `נכון! ${need === 1 ? (p.f ? 'מגיעה' : 'מגיע') : 'מגיעים'} עוד ${some(need, p.one, p.many, p.f)}.`);
-      $('truck').getBoundingClientRect(); $('truck').classList.add('go'); await sleep(1500);
-      for (const g of gaps()) { g.outerHTML = `<div class="slot" style="${g.getAttribute('style')}">${art(id)}</div>`; ding(620, .08); await sleep(170); }
-      await sleep(1500);
+      await sleep(1700);
       $('card').innerHTML = `<div class="wide eq huge">${left} + ${need} = ${ROOM}</div><div class="side">${NEXT}</div>`; act.next = go; busy(false);
     } });
-  const gaps = () => [...document.querySelectorAll('.gap')];
-  const ask = () => say(null, `אז כמה ${p.many} להזמין?`);
-  async function together() { busy(true); pick(0); unlit(gaps()); await say(null, 'בואו נספור את המקומות הריקים.'); await count(gaps()); await sleep(300); ask(); busy(false); }
-  pick(0); say(null, `${t.r ? 'ועכשיו המדף הבא.' : 'הלקוחות הלכו. בואו נמלא את המדפים למחר.'} על המדף יש מקום לעשרה. ${stay}. כמה להזמין?`);
+  function help(wrong) {
+    document.querySelectorAll('.here').forEach((x, i) => x.animate([{ transform: 'none' }, { transform: 'translateY(-12%) scale(1.08)' }, { transform: 'none' }], { duration: 500, delay: i * 90 }));
+    speak(`${wrong === true ? 'עוד לא. ' : ''}קודם סופרים כמה ${p.many} יש על המדף. ואז חושבים כמה חסרים עד עשרה.`);
+  }
+  pick(null); say(null, `${t.r ? 'ועכשיו המדף הבא.' : 'צריך לחדש את המלאי למחר, כדי שלא יחסר.'} צריך שיהיו ${some(ROOM, p.one, p.many, p.f)}. כמה ${p.many} צריך להזמין?`);
 }
 
 /* ---------- end of the day: counting the money ---------- */
-const crowd = () => '<div class="crowd">' + S.today.orders.map((o, i) => { const g = GUESTS.find(x => x.id === o.who); return `<div class="who" style="--h:${g.h * .74};--x:${[4, 27, 50, 73][i]}%">${art(g.id)}</div>`; }).join('') + '</div>';
+const crowd = () => '<div class="crowd">' + S.today.orders.map((o, i) => { const g = GUESTS.find(x => x.id === o.who); return `<div class="who" style="--h:${g.h * .74};--x:${[73, 50, 27, 4][i]}%">${art(g.id)}<span class="gave" hidden>${tagOf(priceOf(o))}</span></div>`; }).join('') + '</div>';
 async function summary() {
-  const t = S.today, piles = []; for (let n = t.earned; n > 0; n -= 10) piles.push(Math.min(10, n));
-  screen(crowd(), `<div class="wide tens">${piles.map(n => `<div class="ten"><div>${spot.repeat(n)}</div><b></b></div>`).join('')}</div><div class="side">${NEXT}</div>`, { next: () => stageTo('buy') });
-  busy(true); let sum = 0;
-  await say(null, 'כל הכבוד! בואו נספור כמה כסף הרווחנו היום.');
-  for (const [i, el] of [...document.querySelectorAll('.ten')].entries()) { sum += piles[i]; el.querySelector('b').textContent = sum; el.classList.add('lit'); ding(500 + i * 70); await both(speak(num(sum, 1)), 900); }
-  busy(false);
-  const due = t.news.filter(id => t.orders.some(o => o.items.some(x => x[0] === id))), n = due.length;
-  say(null, `הרווחנו ${COINS(t.earned)}! הגיעו ${some(t.orders.length, 'לקוח אחד', 'לקוחות')}${n ? `, ו${n === 1 ? 'אחד' : num(n)} מהם בזכות ${due.map(id => P(id).the).join(' ו')}` : ''}.`);
+  const t = S.today, paid = t.orders.map(priceOf);
+  screen(crowd(), `<div class="wide count"><b class="eq" id="eq">&nbsp;</b><div class="tens" id="piles"></div></div><div class="side">${NEXT}</div>`, { next: () => stageTo('buy') });
+  const piles = n => { let s = ''; for (; n > 0; n -= 10) s += `<div class="ten">${spot.repeat(Math.min(10, n))}</div>`; $('piles').innerHTML = s; };
+  busy(true); await speak('כל הכבוד! בואו נראה כמה כל לקוח שילם, ונחבר הכול.');
+  let sum = 0; const who = [...document.querySelectorAll('.crowd .who')];
+  for (const [i, n] of paid.entries()) {
+    who[i].querySelector('.gave').hidden = false; who[i].animate([{ transform: 'none' }, { transform: 'translateY(-8%)' }, { transform: 'none' }], { duration: 450 });
+    const said = both(speak(`${GUESTS.find(g => g.id === t.orders[i].who).name} שילם ${COINS(n)}.`), 1200);
+    await flyCoins(n, who[i].querySelector('.gave'), '#piles');
+    sum += n; piles(sum); $('eq').textContent = paid.slice(0, i + 1).join(' + '); await said;
+  }
+  $('eq').textContent = `${paid.join(' + ')} = ${sum}`; yes(); busy(false);
+  const due = t.news.filter(id => t.orders.some(o => o.items.some(x => x[0] === id)));
+  say(null, `ביחד הרווחנו ${COINS(sum)}!${due.length ? ` לקוחות באו גם בזכות ${due.map(id => P(id).the).join(' ו')}.` : ''}`);
 }
 
 /* ---------- end of the day: shopping ---------- */
@@ -533,6 +581,7 @@ function buy() {
     },
     async ok() {
       busy(true); S.coins -= want.cost; S.owned.push(want.id); S.news.push(want.id); t.bought.push(want.id); save(); hud(); yes();
+      fly('art/coin.png', '#wallet .coin', '.good[aria-pressed=true]', 600); hop('.seller');
       await say(`<span class="ask"><i>${art(want.id)}</i></span>`, `איזה יופי! ${want.many} בסופר! מחר יבוא לקוח שרוצה לקנות.`); buy();
     } });
   say(t.bought.length ? 'לקנות<br>עוד משהו?' : 'מה לקנות<br>לסופר?', t.bought.length ? 'לקנות עוד משהו, או לשמור למחר?' : `יש לנו ${COINS(S.coins)}. אפשר לקנות מוצר חדש לסופר, ואז יבואו לקוחות שרוצים אותו. ואפשר לשמור את הכסף למחר.`);
@@ -551,10 +600,10 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b || b.disabled || b.closest('dialog') || $('shop').classList.contains('busy')) return;
   const d = b.dataset;
-  if (d.key) { pick(+d.key); ding(560, .08); speak(num(+d.key, 1), SELLER, 1); }
+  if (d.key) { pick(+d.key); ding(560, .08); if (+d.key) speak(num(+d.key, 1), SELLER, 1); else speak('לא צריך עודף'); }
+  else if (d.dept) act.dept(d.dept);
   else if (d.good) act.good(d.good);
   else if (d.out) act.out(+d.out);
-  else if (d.to) act.move(+d.to);
   else if ('touch' in d) act.touch?.(b);
   else if (d.do) act[d.do]?.();
 });
