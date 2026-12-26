@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex, nofollow, noimageindex">
+<title>הסופר שלי</title>
+<style>
+@font-face { font-family: Fredoka; font-weight: 400 600; src: url(data:font/woff2;base64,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) format("woff2"); unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; }
+:root { --ink: #4a1f10; }
+* { box-sizing: border-box; margin: 0; min-width: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; }
+body { font: 600 24px/1.2 Fredoka, "Arial Rounded MT Bold", "Arial Hebrew", Arial, sans-serif; color: var(--ink); background: #a8622f; overflow: hidden; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; display: flex; justify-content: center; }
+button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; }
+button:focus-visible, input:focus-visible { outline: 4px solid #2a6fd6; outline-offset: 3px; }
+img { display: block; pointer-events: none; }
+[hidden] { display: none !important; }
+
+/* the background is 1536 x 1024; --u is one of its pixels, --z enlarges it */
+#game { width: min(100vw, (100vh - 190px) * 2.13); container-type: inline-size; position: relative; overflow: hidden; }
+main { --z: 1; --u: calc(100cqw * var(--z) / 1536); height: 100%; position: relative; }
+.scene { position: absolute; left: calc((1 - var(--z)) * 50cqw); top: calc(var(--u) * -16); width: calc(var(--u) * 1536); height: calc(var(--u) * 1024); background: url(art/shop.webp) center / cover; }
+.scene > *, #stage > * { position: absolute; }
+#stage { inset: 0; }
+.sign { left: calc(var(--u) * 530); top: calc(var(--u) * 42); width: calc(var(--u) * 506); height: calc(var(--u) * 100); font-size: calc(var(--u) * 66); display: grid; place-items: center; white-space: nowrap; line-height: 1; text-shadow: 0 1px 0 rgba(255, 225, 170, .7); }
+.who { bottom: calc(var(--u) * 340); }
+.who img { height: calc(var(--u) * var(--h)); }
+.who::before { content: ""; position: absolute; left: 2%; right: 8%; bottom: -4%; height: 9%; background: radial-gradient(closest-side, rgba(95, 40, 5, .55), transparent); }
+.who img { position: relative; }
+.seller { left: calc(var(--u) * 6); --h: 430; }
+.guest { right: calc(var(--u) * 50); animation: in .6s ease-out; }
+@keyframes in { from { transform: translateX(60%); opacity: 0; } }
+.basket { left: calc(var(--u) * 368); bottom: calc(var(--u) * 326); width: calc(var(--u) * 270); aspect-ratio: 560 / 595; }
+.basket > img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.basket > img.rim { clip-path: polygon(0 56%, 12% 62%, 30% 68%, 50% 70.5%, 70% 68%, 88% 62%, 100% 56%, 100% 100%, 0 100%); }
+.basket button { position: absolute; width: 31%; height: 36%; animation: drop .25s ease-out; }
+.basket button img { width: 100%; height: 100%; object-fit: contain; object-position: bottom; }
+@keyframes drop { from { transform: translateY(-60%); opacity: 0; } }
+.bubble { left: calc(var(--u) * 618); top: calc(var(--u) * 176); width: calc(var(--u) * 470); height: calc(var(--u) * 340); filter: drop-shadow(0 calc(var(--u) * 6) calc(var(--u) * 8) rgba(70, 30, 0, .25)); }
+.bubble svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.bubble span.t { position: absolute; left: 8%; right: 8%; top: 8%; height: 72%; display: grid; place-content: center; text-align: center; font-size: calc(var(--u) * 50); line-height: 1.14; }
+.ask { direction: ltr; display: flex; justify-content: center; align-items: center; gap: calc(var(--u) * 26); }
+.ask i { font-style: normal; display: flex; align-items: center; gap: calc(var(--u) * 8); font-size: calc(var(--u) * 86); }
+.ask img { height: calc(var(--u) * 116); max-width: calc(var(--u) * 116); object-fit: contain; }
+.door { left: calc(var(--u) * 568); top: calc(var(--u) * 230); width: calc(var(--u) * 430); height: calc(var(--u) * 210); display: grid; place-items: center; font-size: calc(var(--u) * 100); color: #fff; border-radius: calc(var(--u) * 34); background: #c2452f; box-shadow: inset 0 0 0 calc(var(--u) * 10) #fff3da, 0 calc(var(--u) * 10) calc(var(--u) * 14) rgba(60, 25, 0, .45); transition: transform .25s; }
+.crowd { inset: 0; } .crowd .who { position: absolute; right: var(--x); }
+.crowd + .door { top: calc(var(--u) * 158); height: calc(var(--u) * 140); font-size: calc(var(--u) * 80); }
+.door.open { background: #3f9f22; }
+.door.turn { transform: scaleX(0); }
+.shelf { left: calc(var(--u) * 330); top: calc(var(--u) * 146); width: calc(var(--u) * 876); aspect-ratio: 1200 / 746; }
+.shelf > img { width: 100%; height: 100%; }
+.slot { position: absolute; width: 13.600%; height: 27%; }
+.slot img { width: 100%; height: 100%; object-fit: contain; object-position: bottom; }
+.slot.gap { border: calc(var(--u) * 5) dashed #ffe9bd; border-radius: calc(var(--u) * 20); display: grid; place-items: center; font-size: calc(var(--u) * 72); color: #fff; background: rgba(90, 40, 0, .22); }
+.slot.gap.lit { background: #3f9f22; border-style: solid; }
+.truck { left: 0; bottom: calc(var(--u) * 316); width: calc(var(--u) * 460); transform: translateX(-110%); }
+.truck img { width: 100%; }
+.truck.go { transition: transform 3s linear; transform: translateX(calc(var(--u) * 1640)); }
+
+.hud { position: absolute; z-index: 2; top: 12px; }
+#wallet { right: 16px; }
+.pill { direction: ltr; display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 18px 0 5px; border-radius: 24px; background: #4b2a1c; box-shadow: inset 0 0 0 3px #c98a52, 0 4px 8px rgba(60, 25, 0, .4); color: #fff; font-size: 27px; }
+.pill .coin { --c: 40px; }
+#left { left: 16px; display: flex; direction: ltr; gap: 10px; align-items: center; }
+#gear { width: 48px; height: 48px; border-radius: 24px; background: #4b2a1c; box-shadow: inset 0 0 0 3px #c98a52; display: grid; place-items: center; }
+#gear.hold { box-shadow: inset 0 0 0 24px #c98a52; transition: box-shadow 3s linear; }
+#dots { padding: 0 14px; }
+#dots i { width: 18px; height: 18px; border-radius: 9px; background: #8d6550; }
+#dots i.on { background: #7edc48; }
+
+.front { position: absolute; z-index: 1; left: 18px; right: 18px; top: calc(var(--u) * 716); bottom: 12px; display: grid; grid-template-rows: minmax(0, 1fr); }
+.card { position: relative; width: 100%; height: 100%; display: grid; grid-template-columns: 34% minmax(0, 1fr) 18%; grid-template-rows: minmax(0, 1fr); gap: 22px; align-items: center; padding: 8px 24px; background: radial-gradient(ellipse at 50% 40%, #fdf0d2, #f7dfb4); border-radius: 26px; box-shadow: inset 0 0 0 3px #d9b17a, inset 0 0 26px rgba(170, 110, 40, .35), 0 7px 0 #5f3115; }
+.card:has(.pay) { grid-template-columns: 17% minmax(0, 1fr) 18%; }
+.wide { grid-column: 1 / 3; }
+.big { font-size: clamp(34px, 4.600cqw, 60px); line-height: 1.15; text-align: center; }
+.eq { direction: ltr; font-size: clamp(38px, 4.400cqw, 60px); line-height: 1; white-space: nowrap; text-align: center; }
+.listen { display: flex; align-items: center; gap: 12px; } .listen svg { width: 40px; height: 40px; }
+.huge { font-size: clamp(70px, 10cqw, 120px); }
+.sum { display: grid; justify-items: center; gap: 8px; }
+.groups { direction: ltr; display: flex; justify-content: center; align-items: flex-end; gap: 24px; }
+.groups > div { display: flex; gap: 2px; align-items: flex-end; }
+.unit { display: grid; justify-items: center; gap: 4px; }
+.unit > img { height: 48px; max-width: 58px; object-fit: contain; }
+.row { direction: ltr; display: flex; gap: 3px; align-items: center; justify-content: center; }
+.five { flex-wrap: wrap; max-width: calc(5 * 34px + 14px); }
+.coin { --c: 32px; width: var(--c); height: var(--c); flex: none; background: url(art/coin.png) center / 112% auto no-repeat; border-radius: 50%; display: grid; place-items: center; font-size: calc(var(--c) * .56); line-height: 1; filter: drop-shadow(0 3px 2px rgba(90, 40, 0, .4)); transition: transform .15s; }
+.coin.lit { transform: translateY(-3px) scale(1.14); background: #fff; }
+.coin.taken { opacity: .38; }
+.touch .sum button.coin:not(.lit), .touch .pile button.coin { animation: beat 1s infinite alternate; }
+@keyframes beat { to { transform: scale(1.14); } }
+.keys { direction: ltr; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 13px 12px; }
+.keys button { height: clamp(56px, 9vh, 84px); border-radius: 22px; font-size: 42px; line-height: 1; background: linear-gradient(#dcb8f7, #b98ae6); box-shadow: inset 0 3px 2px rgba(255, 255, 255, .65), inset 0 0 0 3px #9767c7, 0 6px 0 #7b4fab; }
+.keys [aria-pressed=true], .good[aria-pressed=true] { background: linear-gradient(#ecd6ff, #cba3f2); box-shadow: inset 0 3px 2px #fff, 0 0 0 5px #6fdc3b, 0 0 16px 6px rgba(130, 235, 80, .75); }
+.side { display: grid; gap: 14px; }
+.btn { min-height: 64px; padding: 0 10px; border-radius: 24px; font-size: 25px; line-height: 1.05; display: flex; align-items: center; justify-content: center; gap: 9px; box-shadow: inset 0 3px 2px rgba(255, 255, 255, .6), 0 6px 0 var(--low); background: var(--c1); }
+.btn svg { width: 32px; height: 32px; flex: none; }
+.ok { --c1: linear-gradient(#6cc93a, #3f9f22); --low: #2b7415; color: #fff; }
+.hint { --c1: linear-gradient(#ffe682, #fcc943); --low: #c78a1a; }
+.no { --c1: linear-gradient(#fff8e8, #f3dfbb); --low: #c49f68; }
+.red { --c1: linear-gradient(#ef7a63, #cf4630); --low: #90291a; color: #fff; }
+.btn:active, .keys button:active { transform: translateY(4px); }
+.btn:disabled, .good:disabled { opacity: .4; }
+.start { justify-self: center; grid-column: 1 / -1; min-height: 100px; padding: 0 60px; font-size: 42px; border-radius: 36px; }
+.start svg { width: 48px; height: 48px; }
+.busy .front { pointer-events: none; }
+.busy .side, .busy .keys { opacity: .6; }
+.goods { direction: ltr; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 10px; height: 100%; grid-auto-rows: minmax(0, 1fr); }
+.good { min-height: 0; position: relative; border-radius: 18px; background: rgba(255, 255, 255, .55); box-shadow: inset 0 0 0 3px #e3bf8a; display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; align-items: center; padding: 8px 4px; gap: 3px; }
+.good > img { width: 88%; height: 100%; max-height: 150px; object-fit: contain; }
+.good:active { transform: scale(.95); }
+.tag { direction: ltr; display: flex; align-items: center; gap: 5px; font-size: 25px; line-height: 1; }
+.tag .coin { --c: 27px; }
+.pay { display: flex; justify-content: space-evenly; align-items: center; gap: 16px; }
+.pile { --s: clamp(40px, 4.300cqw, 54px); direction: ltr; display: grid; grid-template-columns: repeat(5, var(--s)); gap: 12px 8px; min-height: 112px; align-content: center; justify-content: center; }
+.pile .coin { --c: var(--s); }
+.plate { --s: clamp(36px, 3.800cqw, 46px); grid-template-columns: repeat(4, var(--s)); min-height: 128px; padding: 8px 18px; border-radius: 34px; background: linear-gradient(#ead9ba, #fffaf0 45%); box-shadow: inset 0 6px 9px rgba(130, 80, 30, .32), 0 0 0 6px #fffaf0, 0 8px 0 6px #d3b685; }
+.tens { direction: ltr; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 26px; }
+.ten { display: flex; align-items: center; gap: 8px; font-size: 32px; }
+.ten div { display: grid; grid-template-columns: repeat(5, 30px); gap: 4px; }
+.ten .coin { --c: 30px; }
+.ten b { min-width: 42px; visibility: hidden; }
+.ten.lit b { visibility: visible; }
+
+dialog { margin: auto; border: 0; border-radius: 26px; padding: 26px; width: min(92vw, 560px); color: var(--ink); background: #fdf0d2; box-shadow: 0 0 0 4px #d9b17a, 0 20px 60px rgba(0, 0, 0, .5); }
+dialog::backdrop { background: rgba(50, 20, 0, .55); }
+dialog form { display: grid; gap: 18px; }
+dialog h2 { font-size: 30px; }
+dialog p { font-weight: 400; font-size: 20px; }
+dialog input { font: inherit; width: 100%; height: 60px; border-radius: 16px; border: 3px solid #d9b17a; padding: 0 16px; background: #fff; color: inherit; user-select: text; -webkit-user-select: text; }
+
+@media (orientation: portrait) {
+  main { --z: 1.2; background: repeating-linear-gradient(90deg, #b56a35 0 130px, #8f4f25 130px 133px); }
+  .front { bottom: 20px; }
+  .guest { right: calc(var(--u) * 130); }
+  .seller { left: calc(var(--u) * 122); --h: 330; }
+  .basket { left: calc(var(--u) * 372); }
+  .bubble { left: calc(var(--u) * 560); }
+  .card { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: 18px; padding: 24px; }
+  .card, .card:has(.pay) { grid-template-columns: minmax(0, 1fr); }
+  .wide { grid-column: 1; grid-row: 1 / 3; }
+  .five { max-width: none; } .unit > img { height: 84px; max-width: 80px; } .coin { --c: 46px; }
+  .eq { font-size: 68px; } .big { font-size: 46px; }
+  .side { grid-row: 3; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; }
+  .keys button { height: 100px; font-size: 52px; } .btn { min-height: 88px; font-size: 28px; }
+  .goods { grid-template-columns: repeat(4, minmax(0, 1fr)); } .goods.few { grid-template-columns: repeat(3, minmax(0, 1fr)); height: 60%; }
+  .crowd { transform: scale(.82); transform-origin: 50% 66.8%; } .pile { --s: 60px; } .plate { --s: 54px; min-height: 220px; }
+  .ten { font-size: 44px; } .ten div { grid-template-columns: repeat(5, 40px); } .ten .coin { --c: 40px; }
+}
+@media (orientation: landscape) and (max-height: 900px) {
+  .card:has(.pay) .big { font-size: 28px; } .card:has(.pay) .eq { font-size: 44px; } .card:has(.pay) .five .coin { --c: 27px; }
+}
+@media (orientation: portrait) and (max-height: 1040px) {
+  .card { gap: 12px; padding: 16px 20px; } .keys button { height: 76px; font-size: 44px; } .btn { min-height: 72px; }
+  .unit > img { height: 58px; } .coin { --c: 40px; } .eq { font-size: 54px; } .big { font-size: 38px; } .plate { min-height: 170px; } .pile { --s: 54px; } .plate { --s: 46px; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+</head>
+<body>
+<div id="game"><main id="shop">
+  <div class="scene"><div class="sign" id="sign"></div><div id="stage"></div></div>
+  <div class="hud" id="left">
+    <button id="gear" aria-label="אזור הורים: לחיצה ארוכה של 3 שניות"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="4" y="11" width="18" height="12" rx="3" fill="#ffd98a"/><path d="M8 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="#ffd98a" stroke-width="3"/></svg></button>
+    <div class="pill" id="dots" role="img"></div>
+  </div>
+  <div class="hud pill" id="wallet"><span class="coin"></span><span id="coins">0</span></div>
+  <div class="front"><div class="card" id="card"></div></div>
+</main></div>
+
+<dialog id="first"><form method="dialog"><h2>איך לקרוא לסופר?</h2>
+  <p>השם יופיע על השלט: "הסופר של...". הוא נשמר רק במכשיר הזה.</p>
+  <input id="firstName" maxlength="10" autocomplete="off" aria-label="השם שיופיע על השלט">
+  <button class="btn ok">אישור</button></form></dialog>
+
+<dialog id="parents"><form method="dialog"><h2>אזור הורים</h2>
+  <p id="info"></p>
+  <label>השם על השלט<input id="name" maxlength="10" autocomplete="off"></label>
+  <button class="btn ok">שמירה וסגירה</button>
+  <button class="btn no" type="button" id="reset">להתחיל את המשחק מחדש</button>
+  <button class="btn red" type="button" id="sure" hidden>בטוח? כל הכסף והקניות יימחקו</button></form></dialog>
+
+<script>
+/* ---------- products, prices and guests: change or add here ----------
+   price: what a guest pays. cost: what it costs to add it to the shop (0 = there from the start).
+   one: a single one, many: plural, f: feminine, the: "the new one" for the summary. Only price-1 products are asked for in numbers. */
+const PRODUCTS = [
+  { id: 'apple', price: 1, name: 'תפוח', one: 'תפוח אחד', many: 'תפוחים' },
+  { id: 'banana', price: 1, name: 'בננה', one: 'בננה אחת', many: 'בננות', f: 1 },
+  { id: 'tomato', price: 1, name: 'עגבנייה', one: 'עגבנייה אחת', many: 'עגבניות', f: 1 },
+  { id: 'cucumber', price: 1, name: 'מלפפון', one: 'מלפפון אחד', many: 'מלפפונים' },
+  { id: 'yogurt', price: 2, name: 'יוגורט', one: 'יוגורט אחד', many: 'יוגורטים' },
+  { id: 'milk', price: 4, name: 'קרטון חלב', one: 'קרטון חלב אחד', many: 'קרטוני חלב' },
+  { id: 'bread', price: 5, name: 'כיכר לחם', one: 'כיכר לחם אחת', many: 'כיכרות לחם', f: 1 },
+  { id: 'eggs', price: 6, name: 'קרטון ביצים', one: 'קרטון ביצים אחד', many: 'קרטוני ביצים' },
+  { id: 'strawberry', price: 1, cost: 8, name: 'תות', one: 'תות אחד', many: 'תותים', the: 'התותים החדשים' },
+  { id: 'cheese', price: 3, cost: 12, name: 'גבינה', one: 'גבינה אחת', many: 'גבינות', f: 1, the: 'הגבינה החדשה' },
+  { id: 'pineapple', price: 4, cost: 15, name: 'אננס', one: 'אננס אחד', many: 'אננסים', the: 'האננס החדש' },
+];
+const GUESTS = [
+  { id: 'triceratops', h: 456, pitch: 1.2, rate: .9, hi: 'שלום!', bye: 'תודה רבה!' },
+  { id: 'stegosaurus', h: 480, pitch: 1, rate: .92, hi: 'היי, היי!', bye: 'איזה יופי, תודה!' },
+  { id: 'elephant', h: 460, pitch: .7, rate: .82, hi: 'בוקר טוב!', bye: 'תודה, ולהתראות!' },
+  { id: 'fox', h: 480, pitch: 1.5, rate: .98, hi: 'שלום, שלום!', bye: 'יש! תודה!' },
+];
+const SELLER = { pitch: 1.3, rate: .9 };
+const MAX = 10, ROOM = 10, BUYS = 2, GUESTS_A_DAY = 4, KEY = 'shop-game-1';
+
+/* ---------- small helpers ---------- */
+const $ = id => document.getElementById(id);
+const P = id => PRODUCTS.find(p => p.id === id);
+const art = id => `<img src="art/${id}.webp" alt="">`;
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const mix = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = rnd(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const spot = '<span class="coin"></span>';
+
+/* Hebrew numbers. f: feminine, also used for plain counting */
+const F1 = ['אפס', 'אחת', 'שתיים', 'שלוש', 'ארבע', 'חמש', 'שש', 'שבע', 'שמונה', 'תשע', 'עשר'];
+const M1 = ['אפס', 'אחד', 'שניים', 'שלושה', 'ארבעה', 'חמישה', 'שישה', 'שבעה', 'שמונה', 'תשעה', 'עשרה'];
+const TENS = ['', '', 'עשרים', 'שלושים', 'ארבעים', 'חמישים', 'שישים', 'שבעים', 'שמונים', 'תשעים'];
+function num(n, f) {
+  const one = f ? F1 : M1;
+  if (n <= 10) return one[n];
+  if (n < 20) return f ? (n === 12 ? 'שתים עשרה' : F1[n - 10] + ' עשרה') : (n === 12 ? 'שנים עשר' : M1[n - 10] + ' עשר');
+  if (n < 100) return TENS[Math.floor(n / 10)] + (n % 10 ? ' ו' + one[n % 10] : '');
+  if (n >= 1000) return String(n);
+  const h = Math.floor(n / 100), r = n % 100, H = h === 1 ? 'מאה' : h === 2 ? 'מאתיים' : F1[h] + ' מאות';
+  return r ? H + (r <= 20 || r % 10 === 0 ? ' ו' : ' ') + num(r, f) : H;
+}
+const some = (n, one, many, f) => n === 1 ? one : (n === 2 ? (f ? 'שתי' : 'שני') : num(n, f)) + ' ' + many;
+const COINS = n => some(n, 'מטבע אחד', 'מטבעות');
+const qty = (p, n) => n === 1 ? (p.price === 1 ? p.one : p.name) : some(n, p.one, p.many, p.f);
+
+/* every screen change cancels whatever the previous screen was still waiting for */
+let epoch = 0;
+const sleep = ms => { const e = epoch; return new Promise(r => setTimeout(() => e === epoch && r(), ms)); };
+
+/* ---------- voice and small sounds ---------- */
+const synth = window.speechSynthesis;
+let voices = [];
+const loadVoices = () => { voices = synth ? synth.getVoices().filter(v => /^(he|iw)/i.test(v.lang)) : []; };
+if (synth) { loadVoices(); synth.addEventListener?.('voiceschanged', loadVoices); }
+let speaking;
+/* resolves when the sentence is over, or after a time that suits its length */
+function speak(t, who = SELLER, rate = who.rate) {
+  const e = epoch, guess = 500 + t.length * 85;
+  return new Promise(done => {
+    const end = () => { clearTimeout(timer); if (e === epoch) done(); };
+    const timer = setTimeout(end, voices.length ? guess * 2 : guess);
+    if (!synth) return;
+    synth.cancel();
+    const u = speaking = new SpeechSynthesisUtterance(t);
+    u.lang = 'he-IL'; u.rate = rate; u.pitch = who.pitch;
+    if (voices[0]) { u.voice = voices[0]; u.onend = end; }
+    synth.speak(u);
+  });
+}
+const both = (p, ms) => Promise.all([p, sleep(ms)]);
+let audio;
+function ding(f, d = .16) {
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    audio.resume();
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+    o.frequency.value = f; o.connect(g); g.connect(audio.destination);
+    g.gain.setValueAtTime(.09, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
+    o.start(t); o.stop(t + d);
+  } catch (e) { /* the game works without sound */ }
+}
+const yes = () => { ding(660); setTimeout(() => ding(880, .3), 130); };
+const oops = () => ding(260, .2);
+
+/* ---------- saved state ---------- */
+let S;
+const fresh = name => ({ v: 1, name, day: 1, coins: 0, owned: PRODUCTS.filter(p => !p.cost).map(p => p.id), news: [], today: null, log: [] });
+function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) return s; } catch (e) { /* start over */ } return fresh(null); }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* plays on without saving */ } }
+
+/* a day: guests, what each one wants and pays. Checked by rules, so tries again until all of them hold */
+const priceOf = o => o.items.reduce((s, [id, n]) => s + P(id).price * n, 0);
+const soldOf = orders => { const m = {}; orders.forEach(o => o.items.forEach(([id, n]) => m[id] = (m[id] || 0) + n)); return m; };
+function makeOrders(owned, news, first) {
+  for (let tries = 0; ; tries++) {
+    let orders = mix(GUESTS).slice(0, GUESTS_A_DAY).map((g, i) => {
+      const a = news[i] || mix(owned)[0], b = mix(owned.filter(x => x !== a))[0];
+      return { who: g.id, items: mix([a, b]).map(id => [id, P(id).price === 1 ? rnd(1, 5) : 1]) };
+    });
+    const exact = mix([0, 1, 2, 3]).slice(0, Math.random() < 1 / 3 ? 2 : 1), sold = soldOf(orders), prices = orders.map(priceOf);
+    const pairs = new Set(orders.map(o => o.items.map(x => x[0]).sort().join()));
+    if (prices.some(p => p < 3 || p > MAX) || pairs.size < orders.length || new Set(prices).size < 3) continue;
+    if (orders.some(o => o.items[0][1] + o.items[1][1] > 6)) continue;
+    if (Object.values(sold).some(n => n >= ROOM) || Object.values(sold).filter(n => n > 1).length < 2) continue;
+    if (first) orders.sort((x, y) => priceOf(x) - priceOf(y)); else orders = mix(orders);
+    if (orders.some((o, i) => priceOf(o) === MAX && !exact.includes(i))) continue;
+    orders.forEach((o, i) => { const p = priceOf(o); o.paid = exact.includes(i) ? p : rnd(p + 1, MAX); });
+    return orders;
+  }
+}
+function newDay() {
+  const orders = makeOrders(S.owned, S.news, S.day === 1), sold = soldOf(orders);
+  const restock = mix(Object.keys(sold)).filter(id => sold[id] > 1).sort((a, b) => sold[b] - sold[a]).slice(0, 2);
+  S.today = { orders, i: 0, earned: 0, stage: 'guests', restock, r: 0, bought: [], news: S.news, miss: { add: 0, sub: 0, stock: 0 } };
+  S.news = []; save();
+}
+
+/* ---------- drawing ---------- */
+const TICK = '<svg viewBox="0 0 34 34" aria-hidden="true"><path d="M6 18l8 8L29 8" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const BULB = '<svg viewBox="0 0 34 34" aria-hidden="true"><path d="M17 3a10 10 0 0 0-6 18q2 2 2 4h8q0-2 2-4a10 10 0 0 0-6-18z" fill="#fff3a8" stroke="#8a5210" stroke-width="2.4"/><path d="M13 28h8M14.500 31.500h5" stroke="#8a5210" stroke-width="2.600" stroke-linecap="round"/></svg>';
+const NOPE = '<svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="12" fill="#ffc52e" stroke="#c27a0c" stroke-width="2.500"/><path d="M5 29L29 5" stroke="#d9402f" stroke-width="5" stroke-linecap="round"/></svg>';
+const EAR = '<svg viewBox="0 0 34 34" aria-hidden="true"><path d="M4 13v8h6l8 7V6l-8 7z" fill="#8a5210"/><path d="M23 11q5 6 0 12M27 7q9 10 0 20" fill="none" stroke="#8a5210" stroke-width="3" stroke-linecap="round"/></svg>';
+const NEXT = `<button class="btn ok" data-do="next">הלאה${TICK}</button>`;
+const HINT = `<button class="btn hint" data-do="hint">רמז${BULB}</button>`;
+const AGAIN = `<button class="btn hint" data-do="again">שוב${EAR}</button>`;
+const seller = `<div class="who seller">${art('seller')}</div>`;
+const guest = g => `<div class="who guest" style="--h:${g.h}">${art(g.id)}</div>`;
+const keys = () => `<div class="keys">${Array.from({ length: 10 }, (_, i) => `<button data-key="${i + 1}" aria-pressed="false">${i + 1}</button>`).join('')}</div>`;
+const bubble = '<button class="bubble" data-do="again" aria-label="לשמוע שוב"><svg viewBox="0 0 468 336" aria-hidden="true"><path d="M234 6C98 6 8 66 8 152c0 84 92 144 226 144 40 0 78-6 110-16q28 22 84 26-30-24-32-56c40-24 64-60 64-98C460 66 370 6 234 6z" fill="#fffaf0" stroke="#5c2c17" stroke-width="4"/></svg><span class="t" id="words"></span></button>';
+
+/* one screen = what is above the counter, what is on the card, and what its buttons do */
+let act = {}, last = ['', SELLER], picked = 0;
+const busy = on => $('shop').classList.toggle('busy', on);
+const touch = on => $('shop').classList.toggle('touch', on);
+function screen(stage, card, actions) {
+  epoch++; synth?.cancel(); busy(false); touch(false); picked = 0; act = actions;
+  if (stage !== null) $('stage').innerHTML = stage;
+  $('card').innerHTML = card; hud();
+}
+function hud() {
+  $('sign').textContent = S.name ? 'הסופר של ' + S.name : 'הסופר שלי';
+  $('sign').style.fontSize = $('sign').textContent.length > 14 ? 'calc(var(--u) * 52)' : '';
+  $('coins').textContent = S.coins;
+  const t = S.today; $('dots').hidden = !t || t.stage !== 'guests';
+  if (t) { $('dots').innerHTML = t.orders.map((_, i) => `<i class="${i < t.i ? 'on' : ''}"></i>`).join(''); $('dots').setAttribute('aria-label', `לקוחות שכבר היו: ${t.i} מתוך ${t.orders.length}`); }
+}
+function say(html, text, who = SELLER) { last = [text, who]; if ($('words') && html !== null) $('words').innerHTML = html; return speak(text, who); }
+function pick(v) {
+  picked = v; act.show(v || '?'); document.querySelector('[data-do=ok]').disabled = !v;
+  document.querySelectorAll('[data-key]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.key === v));
+}
+async function count(list) {
+  let i = 0;
+  for (const c of list) { c.textContent = ++i; c.classList.add('lit'); ding(400 + i * 30, .1); await both(speak(num(i, 1), SELLER, 1), 620); }
+}
+const unlit = list => list.forEach(c => { c.textContent = ''; c.classList.remove('lit'); });
+/* second mistake: every coin or empty place is touched, one by one */
+function touchAll(list, then) {
+  let i = 0; touch(true); busy(false);
+  act.touch = b => {
+    if (b.classList.contains('lit')) return;
+    b.textContent = ++i; b.classList.add('lit'); ding(400 + i * 30, .1);
+    const s = both(speak(num(i, 1), SELLER, 1), 500);
+    if (i === list.length) { touch(false); act.touch = null; busy(true); s.then(() => { busy(false); then(); }); }
+  };
+}
+
+/* ---------- opening ---------- */
+const door = open => `<div class="door ${open ? 'open' : ''}" id="door">${open ? 'פתוח' : 'סגור'}</div>`;
+async function turn(open) { const d = $('door'); d.classList.add('turn'); await sleep(260); d.classList.toggle('open', open); d.textContent = open ? 'פתוח' : 'סגור'; d.classList.remove('turn'); ding(open ? 1050 : 780, .5); await sleep(500); }
+function welcome() {
+  const t = S.today, going = t && t.stage !== 'done';
+  screen(seller + door(going), `<button class="btn ok start" data-do="next">${going ? 'ממשיכים' : 'פותחים את הסופר'}${TICK}</button>`, {
+    async next() {
+      busy(true);
+      if (going) return go();
+      if (t) { S.day++; S.today = null; }
+      newDay(); hud(); speak('בוקר טוב! פותחים את הסופר!'); await turn(true); await sleep(1800); go();
+    } });
+}
+const go = () => ({ guests: basket, stock, summary, buy, done: welcome })[S.today.stage]();
+const stageTo = s => { S.today.stage = s; save(); go(); };
+
+/* ---------- guest 1: the basket ---------- */
+let O, G, price, tries, missed;
+const asked = () => { const [[a, n], [b, m]] = O.items; return `${qty(P(a), n)} ו${qty(P(b), m)}`; };
+const askPics = () => `<span class="ask">${O.items.map(([id, n]) => `<i>${n}${art(id)}</i>`).join('')}</span>`;
+function basket() {
+  const t = S.today; O = t.orders[t.i]; G = GUESTS.find(g => g.id === O.who); price = priceOf(O);
+  const inside = [], shelf = S.owned.map(P);
+  screen(`${seller}<div class="basket" id="basket"></div>${bubble}${guest(G)}`,
+    `<div class="goods wide" style="--cols:${shelf.length > 8 ? Math.ceil(shelf.length / 2) : shelf.length}">${shelf.map(p => `<button class="good" data-good="${p.id}" aria-label="${p.name}">${art(p.id)}<span class="tag">${p.price}${spot}</span></button>`).join('')}</div>
+    <div class="side">${AGAIN}<button class="btn ok" data-do="ok">זה הכול${TICK}</button></div>`, {
+    good(id) {
+      const p = P(id);
+      if (!O.items.some(x => x[0] === id)) { oops(); say(null, `לא ביקשתי ${p.name}, אבל תודה! ביקשתי ${asked()}.`, G); return; }
+      if (inside.length >= 9) { oops(); return; }
+      inside.push(id); ding(520 + inside.length * 30, .1); draw(); speak(p.name, SELLER, 1);
+    },
+    out(i) { inside.splice(i, 1); ding(380, .1); draw(); },
+    again() { speak(...last); },
+    async ok() {
+      const wrong = O.items.find(([id, n]) => inside.filter(x => x === id).length !== n);
+      if (!wrong) { busy(true); yes(); await say(null, 'בדיוק מה שביקשתי!', G); return askPrice(); }
+      const [id, n] = wrong, have = inside.filter(x => x === id).length, p = P(id); oops();
+      say(null, have > n ? `יש כאן יותר מדי. ביקשתי ${qty(p, n)}.` : have ? `חסר עוד קצת. ביקשתי ${qty(p, n)}.` : `חסר משהו. ביקשתי גם ${qty(p, n)}.`, G);
+      last = [`אפשר לקבל בבקשה ${asked()}?`, G];
+    } });
+  let drawn = 0;
+  function draw() {
+    const spots = [[8, 24], [35, 22], [62, 24], [8, 40], [35, 44], [62, 40], [21, 12], [49, 12], [35, 4]];
+    $('basket').innerHTML = art('basket') + inside.map((id, i) => `<button data-out="${i}" aria-label="להחזיר למדף: ${P(id).name}" style="left:${spots[i][0]}%;top:${spots[i][1]}%;z-index:${i > 5 ? 0 : i > 2 ? 2 : 1};${i === inside.length - 1 && inside.length > drawn ? '' : 'animation:none'}">${art(id)}</button>`).join('') + '<img class="rim" src="art/basket.webp" alt="" style="z-index:3">';
+    drawn = inside.length;
+    document.querySelector('[data-do=ok]').disabled = !inside.length;
+  }
+  draw(); say(askPics(), `${G.hi} אפשר לקבל בבקשה ${asked()}?`, G);
+}
+
+/* ---------- guest 2: the price ---------- */
+const unit = (id, n) => `<div class="unit">${art(id)}<div class="row">${'<button class="coin" data-touch aria-label="מטבע"></button>'.repeat(n)}</div></div>`;
+const units = ([id, n]) => { const p = P(id); return `<div>${n > 1 ? unit(id, p.price).repeat(n) : unit(id, p.price)}</div>`; };
+function miss(kind) { if (!missed) { S.today.miss[kind]++; save(); } missed = true; return ++tries; }
+function askPrice() {
+  const [a, b] = O.items.map(([id, n]) => P(id).price * n); tries = 0; missed = false;
+  const each = [...new Set(O.items.map(x => x[0]))].map(P);
+  const costs = each.every(p => p.price === 1) ? 'כל מוצר עולה מטבע אחד.' : each.map(p => (p.price === 1 ? `כל ${p.name} עולה ` : `${p.name} עולה `) + COINS(p.price)).join('. ') + '.';
+  screen(null, `<div class="sum"><b class="eq" id="eq"></b><div class="groups">${O.items.map(units).join('')}</div></div>${keys()}
+    <div class="side">${HINT}<button class="btn ok" data-do="ok">אישור${TICK}</button></div>`, {
+    show(v) { $('eq').textContent = `${a} + ${b} = ${v}`; },
+    again() { speak(...last); },
+    hint: together,
+    async ok() {
+      if (picked !== price) {
+        oops(); if (miss('add') < 2) return together();
+        busy(true); const all = coins(); unlit(all); pick(0);
+        await say('נוגעים בכל<br>מטבע וסופרים', 'בואו נספור לאט. נוגעים בכל מטבע, אחד אחד.');
+        return touchAll(all, ask);
+      }
+      busy(true); yes(); await say(`נכון!<br>${price}`, `נכון! ${COINS(price)}.`); pay();
+    } });
+  $('basket')?.remove();
+  const coins = () => [...document.querySelectorAll('.groups .coin')];
+  const ask = () => say('אז כמה<br>צריך לשלם?', 'אז כמה צריך לשלם?');
+  async function together() {
+    busy(true); pick(0); unlit(coins());
+    await say('סופרים<br>יחד', 'בואו נספור את המטבעות יחד.'); await count(coins()); await sleep(300); ask(); busy(false);
+  }
+  pick(0); say('כמה צריך<br>לשלם?', `${costs} כמה צריך לשלם?`);
+}
+
+/* ---------- guest 3: payment and change ---------- */
+function pay() {
+  let given = 0, taken = 0, guided = false; const change = O.paid - price; tries = 0; missed = false;
+  screen(null, `<div class="sum"><div class="big">המחיר</div><b class="eq">${price}</b><div class="row five">${spot.repeat(price)}</div></div>
+    <div class="pay"><div class="pile plate" id="plate" role="group" aria-label="עודף ללקוח"></div><div class="pile" id="tray" role="group" aria-label="הלקוח שילם"></div></div>
+    <div class="side"><button class="btn ok" data-do="ok">זה העודף${TICK}</button><button class="btn no" data-do="none">לא צריך עודף${NOPE}</button></div>`, {
+    again() { speak(...last); },
+    move(d) { given += d; ding(d > 0 ? 720 : 520, .09); draw(); if (guided && d > 0) speak(num(given, 1), SELLER, 1); },
+    ok: answer, none: answer });
+  function draw() {
+    $('tray').innerHTML = Array.from({ length: O.paid - given }, (_, i) => i < taken ? `<span class="coin taken">${i + 1}</span>` : '<button class="coin" data-to="1" aria-label="להעביר מטבע לעודף"></button>').join('');
+    $('plate').innerHTML = '<button class="coin" data-to="-1" aria-label="להחזיר מטבע"></button>'.repeat(given);
+    const [ok, none] = document.querySelectorAll('.side .btn');
+    ok.disabled = !given || (guided && given < change); none.disabled = !!given || (guided && change > 0);
+    touch(guided && given < change);
+  }
+  async function answer() {
+    busy(true);
+    if (given === change) {
+      const t = S.today, end = change ? `קיבלתי ${COINS(change)} עודף.` : 'שילמתי בדיוק.';
+      S.coins += price; t.earned += price; t.i++; if (t.i === t.orders.length) t.stage = 'stock'; save();
+      screen(null, `<div class="wide eq huge">${O.paid} − ${price} = ${change}</div><div class="side">${NEXT}</div>`, { next: go, again() { speak(...last); } });
+      yes(); say('תודה!', `נכון! ${G.bye} ${end}`, G); return;
+    }
+    oops(); const n = miss('sub'); given = 0; taken = 0; draw();
+    await say('סופרים<br>יחד', `המחיר הוא ${COINS(price)}. בואו נספור אותם.`);
+    await count([...$('tray').children].slice(0, price)); await sleep(300);
+    taken = price; guided = n > 1; draw(); busy(false);
+    if (!guided) say('נשארו<br>מטבעות?', 'אלה נשארים בקופה. נשארו עוד מטבעות?');
+    else if (change) say('נוגעים בכל<br>מה שנשאר', 'המטבעות שנשארו הם העודף. נוגעים בכל אחד מהם.');
+    else say('לא נשאר<br>כלום', 'לא נשארו מטבעות. אז לא צריך עודף.');
+  }
+  draw(); say('הנה הכסף.<br>צריך עודף?', `הנה ${COINS(O.paid)}. צריך להחזיר לי עודף?`, G);
+}
+
+/* ---------- end of the day: stock ---------- */
+const slotAt = i => `left:${[11.500, 27.400, 43.200, 59, 74.900][i % 5]}%;top:${i < 5 ? 20.500 : 57}%`;
+function stock() {
+  const t = S.today, id = t.restock[t.r];
+  if (!id) return stageTo('summary');
+  const p = P(id), left = ROOM - soldOf(t.orders)[id], need = ROOM - left; tries = 0; missed = false;
+  const stay = left === 1 ? `${p.f ? 'נשארה' : 'נשאר'} ${p.one}` : `נשארו ${some(left, p.one, p.many, p.f)}`;
+  screen(`<div class="shelf" id="shelf">${art('shelf')}${Array.from({ length: ROOM }, (_, i) => i < left ? `<div class="slot" style="${slotAt(i)}">${art(id)}</div>` : `<button class="slot gap" data-touch aria-label="מקום ריק" style="${slotAt(i)}"></button>`).join('')}</div><div class="truck" id="truck">${art('truck')}</div>`,
+    `<div class="sum"><button class="big listen" data-do="again">כמה להזמין?${EAR}</button><b class="eq" id="eq"></b></div>${keys()}
+    <div class="side">${HINT}<button class="btn ok" data-do="ok">אישור${TICK}</button></div>`, {
+    show(v) { $('eq').textContent = `${left} + ${v} = ${ROOM}`; },
+    again() { speak(...last); },
+    hint: together,
+    async ok() {
+      if (picked !== need) {
+        oops(); if (miss('stock') < 2) return together();
+        busy(true); unlit(gaps()); pick(0); await say(null, 'נוגעים בכל מקום ריק, אחד אחד.'); return touchAll(gaps(), ask);
+      }
+      busy(true); yes(); unlit(gaps()); t.r++; if (t.r >= t.restock.length) t.stage = 'summary'; save();
+      say(null, `נכון! ${need === 1 ? (p.f ? 'מגיעה' : 'מגיע') : 'מגיעים'} עוד ${some(need, p.one, p.many, p.f)}.`);
+      $('truck').getBoundingClientRect(); $('truck').classList.add('go'); await sleep(1500);
+      for (const g of gaps()) { g.outerHTML = `<div class="slot" style="${g.getAttribute('style')}">${art(id)}</div>`; ding(620, .08); await sleep(170); }
+      await sleep(1500);
+      $('card').innerHTML = `<div class="wide eq huge">${left} + ${need} = ${ROOM}</div><div class="side">${NEXT}</div>`; act.next = go; busy(false);
+    } });
+  const gaps = () => [...document.querySelectorAll('.gap')];
+  const ask = () => say(null, `אז כמה ${p.many} להזמין?`);
+  async function together() { busy(true); pick(0); unlit(gaps()); await say(null, 'בואו נספור את המקומות הריקים.'); await count(gaps()); await sleep(300); ask(); busy(false); }
+  pick(0); say(null, `${t.r ? 'ועכשיו המדף הבא.' : 'הלקוחות הלכו. בואו נמלא את המדפים למחר.'} על המדף יש מקום לעשרה. ${stay}. כמה להזמין?`);
+}
+
+/* ---------- end of the day: counting the money ---------- */
+const crowd = () => '<div class="crowd">' + S.today.orders.map((o, i) => { const g = GUESTS.find(x => x.id === o.who); return `<div class="who" style="--h:${g.h * .74};--x:${[4, 27, 50, 73][i]}%">${art(g.id)}</div>`; }).join('') + '</div>';
+async function summary() {
+  const t = S.today, piles = []; for (let n = t.earned; n > 0; n -= 10) piles.push(Math.min(10, n));
+  screen(crowd(), `<div class="wide tens">${piles.map(n => `<div class="ten"><div>${spot.repeat(n)}</div><b></b></div>`).join('')}</div><div class="side">${NEXT}</div>`, { next: () => stageTo('buy') });
+  busy(true); let sum = 0;
+  await say(null, 'כל הכבוד! בואו נספור כמה כסף הרווחנו היום.');
+  for (const [i, el] of [...document.querySelectorAll('.ten')].entries()) { sum += piles[i]; el.querySelector('b').textContent = sum; el.classList.add('lit'); ding(500 + i * 70); await both(speak(num(sum, 1)), 900); }
+  busy(false);
+  const due = t.news.filter(id => t.orders.some(o => o.items.some(x => x[0] === id))), n = due.length;
+  say(null, `הרווחנו ${COINS(t.earned)}! הגיעו ${some(t.orders.length, 'לקוח אחד', 'לקוחות')}${n ? `, ו${n === 1 ? 'אחד' : num(n)} מהם בזכות ${due.map(id => P(id).the).join(' ו')}` : ''}.`);
+}
+
+/* ---------- end of the day: shopping ---------- */
+function buy() {
+  const t = S.today, offer = PRODUCTS.filter(p => !S.owned.includes(p.id)); let want = null;
+  if (!offer.length || t.bought.length >= BUYS) return close();
+  screen(seller + bubble, `<div class="goods few wide" style="--cols:${offer.length}">${offer.map(p => `<button class="good" data-good="${p.id}" aria-pressed="false" aria-label="${p.name}">${art(p.id)}<span class="tag">${p.cost}${spot}</span></button>`).join('')}</div>
+    <div class="side"><button class="btn ok" data-do="ok" disabled>לקנות${TICK}</button><button class="btn no" data-do="next">לשמור למחר</button></div>`, {
+    again() { speak(...last); },
+    next: close,
+    good(id) {
+      want = P(id); ding(560, .08);
+      document.querySelectorAll('.good').forEach(b => b.setAttribute('aria-pressed', b.dataset.good === id));
+      const less = want.cost - S.coins; document.querySelector('[data-do=ok]').disabled = less > 0;
+      if (less > 0) say(`עוד ${less}<br>ואפשר לקנות`, `${want.name} עולה ${COINS(want.cost)}. ${less === 1 ? 'חסר' : 'חסרים'} עוד ${COINS(less)}. אפשר לחסוך למחר.`);
+      else say(`<span style="direction:ltr">${S.coins} − ${want.cost} = ${S.coins - want.cost}</span>`, `${want.name} עולה ${COINS(want.cost)}. ${S.coins === want.cost ? 'לא יישארו מטבעות' : `יישארו לנו ${COINS(S.coins - want.cost)}`}. לקנות?`);
+    },
+    async ok() {
+      busy(true); S.coins -= want.cost; S.owned.push(want.id); S.news.push(want.id); t.bought.push(want.id); save(); hud(); yes();
+      await say(`<span class="ask"><i>${art(want.id)}</i></span>`, `איזה יופי! ${want.many} בסופר! מחר יבוא לקוח שרוצה לקנות.`); buy();
+    } });
+  say(t.bought.length ? 'לקנות<br>עוד משהו?' : 'מה לקנות<br>לסופר?', t.bought.length ? 'לקנות עוד משהו, או לשמור למחר?' : `יש לנו ${COINS(S.coins)}. אפשר לקנות מוצר חדש לסופר, ואז יבואו לקוחות שרוצים אותו. ואפשר לשמור את הכסף למחר.`);
+}
+
+/* ---------- closing: the day ends here, no next day by itself ---------- */
+async function close() {
+  const t = S.today; t.stage = 'done'; S.log.push({ day: S.day, earned: t.earned, ...t.miss }); save();
+  screen(crowd() + door(true), '<div class="big" style="grid-column:1/-1">הסופר סגור.<br>נתראה ביום הבא!</div>', {});
+  await sleep(500); await turn(false); say(null, 'סוגרים את הסופר. היה יום נהדר! להתראות ביום הבא.');
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) synth?.cancel(); else if (S.today?.stage === 'done') welcome(); });
+
+/* ---------- touches ---------- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b || b.disabled || b.closest('dialog') || $('shop').classList.contains('busy')) return;
+  const d = b.dataset;
+  if (d.key) { pick(+d.key); ding(560, .08); speak(num(+d.key, 1), SELLER, 1); }
+  else if (d.good) act.good(d.good);
+  else if (d.out) act.out(+d.out);
+  else if (d.to) act.move(+d.to);
+  else if ('touch' in d) act.touch?.(b);
+  else if (d.do) act[d.do]?.();
+});
+document.addEventListener('gesturestart', e => e.preventDefault());
+document.addEventListener('contextmenu', e => e.preventDefault());
+
+/* ---------- parents: a 3 second press ---------- */
+let held;
+const letGo = () => { clearTimeout(held); $('gear').classList.remove('hold'); };
+$('gear').addEventListener('pointerdown', () => { $('gear').classList.add('hold'); held = setTimeout(() => {
+  letGo(); $('name').value = S.name || ''; $('reset').hidden = false; $('sure').hidden = true;
+  $('info').textContent = `יום ${S.day}. מטבעות: ${S.coins}. ${voices.length ? 'נמצא קול עברי במכשיר.' : 'לא נמצא קול עברי במכשיר, ולכן ההקראה אולי לא תישמע.'}`;
+  $('parents').showModal(); }, 3000); });
+['pointerup', 'pointerleave', 'pointercancel'].forEach(n => $('gear').addEventListener(n, letGo));
+$('parents').addEventListener('close', () => { S.name = $('name').value.trim() || null; save(); hud(); });
+$('reset').onclick = () => { $('reset').hidden = true; $('sure').hidden = false; };
+$('sure').onclick = () => { S = fresh(S.name); save(); $('parents').close(); welcome(); };
+$('first').addEventListener('close', () => { S.name = $('firstName').value.trim() || null; save(); hud(); });
+
+S = load(); navigator.storage?.persist?.().catch(() => {});
+PRODUCTS.concat(GUESTS).forEach(x => { new Image().src = `art/${x.id}.webp`; });
+['basket', 'shelf', 'truck'].forEach(n => { new Image().src = `art/${n}.webp`; });
+welcome();
+if (S.name === null && !S.today) $('first').showModal();
+</script>
+</body>
+</html>
