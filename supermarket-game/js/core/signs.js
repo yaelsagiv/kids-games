@@ -1,5 +1,9 @@
 // Coordinates follow the 400 x 225 painted department backgrounds.
 const engravings={
+ milk:[
+ 'M1 12L17 2L24 10V22H1ZM1 12L24 10M6 16h1M16 15h1M12 19h1M14 7h1',
+ 'M7 1H19V5H7ZM8 5V9Q4 11 4 15V23H22V15Q22 11 18 9V5M5 14H21'],
+
  fruit:[
  'M1 16Q16 19 21 3L20 0L23 -1L24 3C27 23 5 28 1 16ZM6 19Q17 21 22 9',
  'M13 7C-2 -2 -3 25 9 23Q12 21 15 23C26 25 30 0 13 7ZM13 8L10 0M13 5Q15 -2 23 0Q20 6 13 5M6 11L5 14'],
@@ -13,8 +17,8 @@ const engravings={
 function departmentSign(id,title){
  const [left,right]=engravings[id]
  const board='M119 10Q200 -5 281 10Q290 11 288 21L285 36Q284 45 273 43Q200 31 127 43Q116 45 115 35L112 20Q110 12 119 10Z'
- const label=shopText(title).replace('class="shopText"','class="woodLabel"').replace(/width="\d+" height="77"/,'x="154" y="4" width="92" height="29"')
- return `<svg class="sign" viewBox="0 0 400 225" aria-label="${title}" role="img">
+ const label=shopText(title,true).replace('class="shopText"','class="woodLabel"').replace(/width="\d+" height="77"/,'x="154" y="4" width="92" height="29"')
+ return `<svg class="sign sign-${id}" viewBox="0 0 400 225" aria-label="${title}" role="img">
  <defs>
  <linearGradient id="timber" x2="0" y2="1"><stop stop-color="#f8ac62"/><stop offset=".24" stop-color="#ed9149"/><stop offset=".63" stop-color="#ffca79"/><stop offset="1" stop-color="#da7732"/></linearGradient>
  <linearGradient id="shine"><stop stop-color="#a2420d" stop-opacity=".3"/><stop offset=".48" stop-color="#fff4c3" stop-opacity=".32"/><stop offset="1" stop-color="#ad491c" stop-opacity=".32"/></linearGradient>

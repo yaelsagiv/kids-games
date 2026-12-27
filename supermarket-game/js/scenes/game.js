@@ -18,11 +18,36 @@ if(s.phase==='pay'){
 }
 const order='אפשר בבקשה מלפפון אחד ויוגורט אחד?'
 const lines={hello:order,map:'בחרו מחלקה',veg:'ירקות',milk:'מוצרי חלב',bread:'לחם וביצים',fruit:'פירות',scan:'העבירו את המוצרים בסורק',total:'כמה עולה הכל ביחד?',get pay(){return 'הלקוח שילם '+s.paid+' מטבעות. שימו 3 מטבעות בקופה.'},quiz:'כמה עודף נשאר?',give:'החזירו את העודף ללקוח',bye:'תודה רבה! להתראות!'}
-function say(t){
+function changeExplanation(state){
+ const number=['אפס','אחד','שניים','שלושה','ארבעה','חמישה','שישה','שבעה','שמונה','תשעה','עשרה']
+ const left=state.paid-count(state,'drawer')
+ const result=left===0?'אפס. אין עודף.':left===1?'מטבע אחד.':number[left]+' מטבעות.'
+ return number[state.paid]+' מטבעות פחות '+number[count(state,'drawer')]+', שָׁוֶה '+result
+}
+let pendingVoice
+function stopVoice(){
+ clearTimeout(pendingVoice)
  voice?.cancel()
- const v=voice?.getVoices().find(v=>v.localService&&/^(he|iw)/i.test(v.lang))
- if(!v||muted)return
- let u=new SpeechSynthesisUtterance(t);u.voice=v;u.lang='he-IL';u.rate=.88;voice.speak(u)
+}
+function say(t,queue=false){
+ if(!queue)stopVoice()
+ if(muted||!voice)return
+ function speak(attempt){
+  const v=voice.getVoices().find(v=>v.localService&&/^(he|iw)/i.test(v.lang))
+  if(!v){
+   if(attempt<20)pendingVoice=setTimeout(()=>speak(attempt+1),100)
+   return
+  }
+  const u=new SpeechSynthesisUtterance(t)
+  u.voice=v
+  u.lang='he-IL'
+  u.rate=.88
+  voice.speak(u)
+ }
+ speak(0)
+}
+function speakChange(){
+ say(changeExplanation(s)+' '+lines[s.phase])
 }
 function beep(freq=610){
  if(muted||!window.AudioContext)return
@@ -40,16 +65,31 @@ function flash(t,ms){
 }
 function note(t){flash(t,3500);say(t)}
 
-
-
 const hintButton=()=>btn('hint','רמז','','tile lamp'+(s.help?' call':''))
+function settle(item,from,dragged){
+ if(!item||!item.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+ const dest=item.getBoundingClientRect()
+ const dx=from.left+from.width/2-dest.left-dest.width/2
+ const dy=from.top+from.height/2-dest.top-dest.height/2
+ const arc=Math.min(stage.clientHeight*.21,Math.hypot(dx,dy)*.31)
+ const start=Math.min(from.width,from.height)/Math.min(dest.width,dest.height)
+ const at=(x,y,scale,angle)=>'translate('+x+'px,'+y+'px) rotate('+angle+'deg) scale('+scale+')'
+ const move=item.animate([
+  {transform:at(dx,dy,start,0),easing:'ease-out'},
+  {transform:at(dx*.52,dy*.52-arc,1.09,dx>0?-8:8),offset:.42,easing:'ease-in'},
+  {transform:'scale(1.05,.93)',offset:.76,easing:'ease-out'},
+  {transform:'translateY(-5%) scale(.98,1.02)',offset:.88},
+  {transform:'none'}
+ ],{duration:dragged?320:530})
+ move.finished.catch(()=>{})
+}
 function render(){
- let p=s.phase,html='',controls='',bg={hello:'shop.webp',map:'map.png',fruit:'fruit.png',bread:'bread.png',veg:'veg.png',milk:'3.png',scan:'0.png',total:'0.png',pay:'1.png',quiz:'1.png',give:'1.png',bye:'4.png'}[p]
- if(stage.dataset.bg!==bg){stage.dataset.bg=bg;stage.style.backgroundImage='url(assets/'+bg+')';stage.style.animation='none';void stage.offsetWidth;stage.style.animation='arrive .32s'}
+ let p=s.phase,html='',controls='',bg=scenery[p]
+ if(stage.dataset.bg!==bg){stage.dataset.bg=bg;stage.style.backgroundImage='url(assets/'+bg+')'}
  const list=goods.map((g,i)=>'<span class="'+(s.hint&&!s.basket.some(id=>kind(id)===i)?'missing':'')+'">'+pic(g)+'1</span>').join('')
  if(p==='hello'){
-   html+=box(loc(25,3,50,12),shopText('הסופר שלי'),'display')+box(loc(4,21,26,54),pic('seller'),'alive')+box(loc(69,25,28,51),pic('triceratops'),'alive')+box(loc(38,44,24,34),pic('basket'))
-   html+=btn('again','הזמנה',shopText('אפשר בבקשה?')+list,'',loc(27,21,46,21))
+   html+=box(loc(33,3,36,11),woodTitle('הסופר שלי'),'woodTitle')+box(loc(4,21,26,54),pic('seller'),'alive')+box(loc(69,25,28,51),pic('triceratops'),'alive')+box(loc(38,44,24,34),pic('basket'))
+   html+=btn('again','הזמנה',speechShape+'<span class="orderPics">'+list+'</span>','clear greeting',loc(34,16,35,27))
    controls=btn('map','לסופר',pic('basket')+shopText('לסופר'),'ivory')
  }else if(p==='map'||departments[p]){
    const needed=goods.findIndex((g,i)=>!s.basket.some(id=>kind(id)===i))
@@ -58,7 +98,7 @@ function render(){
 
     Object.keys(departments).forEach((id,i)=>html+=btn(id,lines[id],'','clear entrance'+(s.hint&&departments[id].includes(needed)?' glow':''),loc([9,31,52,72][i],14,20,48)))
    }else{
-    if(!fridge)html+=departmentSign(p,lines[p])
+    html+=departmentSign(p,lines[p])
     departments[p].forEach((type,row)=>{
      const x=fridge?43:32.5,w=fridge?5.25:7.1,h=fridge?9.3:11.4
      const y=fridge?30+row*20:31+row*30
@@ -69,14 +109,16 @@ function render(){
      }
     })
    }
+
    html+=btn('order','רשימת קניות',list,'',map?loc(37,1,26,13):loc(73,16,26,22))
    const x=map?36:70,y=map?61:54
    html+=box(loc(x,y,29,39),'','zone basket')
    s.basket.forEach((id,j)=>{
     const i=kind(id),extra=s.hint&&(i>1||s.basket.slice(0,j).some(v=>kind(v)===i))
-    html+=btn('remove','להחזיר '+labels[i],pic(types[i]),'clear packed'+(extra?' extra':''),loc(x+2+j%3*8.4,y+17-Math.floor(j/3)*14,8.4,15),id)
+    html+=btn('remove','להחזיר '+labels[i],pic(types[i]),'clear packed'+(j<3?' front':'')+(extra?' extra':''),loc((map?37.6:72.1)+[1,0,2][j%3]*7.4,(map?76:71.5)-(j>=3?10:0)-(j%3?1.4:0),8,15),id)
    })
-   controls=hintButton()+(map?'':btn('map','מחלקות','','tile departments'+(s.hint&&needed>=0&&!departments[p].includes(needed)?' glow':'')))+btn('checkout','לקופה','','tile checkout')
+   html+=box(loc(0,0,100,100),'','rim '+(map?'mapRim':'shopRim'))
+   controls=hintButton()+(map?'':btn('map','לסופר',pic('basket')+shopText('לסופר'),'ivory'+(s.hint&&needed>=0&&!departments[p].includes(needed)?' glow':'')))+btn('checkout','לקופה','','tile checkout')
  }else if(p==='scan'||p==='total'){
   const display=s.scan.map(i=>i+1).join(' + ')+(p==='total'?' = '+(s.answer||'?'):'')
   html+=box(loc(8,31,21,11),display||'—','display')
@@ -101,6 +143,7 @@ function render(){
  }else controls=btn('reset','שחקו שוב',shopText('שחקו שוב'),'ivory')
  html+=box(loc(85,2,14,10),pic('coin')+s.wallet,'tag')
  banner();stage.innerHTML=html
+
  bar.innerHTML=controls+btn('mute',muted?'הפעלת צליל':'השתקת צליל',muted?'<span aria-hidden="true">×</span>':'','tile speaker silence'+(muted?' muted':''))
 }
 function save(){
@@ -115,13 +158,23 @@ function fly(src,r,to){
  const run=im.animate([{transform:'none'},{transform:'translate('+dx/2+'px,'+(dy/2-48)+'px)'},{transform:'translate('+dx+'px,'+dy+'px) scale(.6)'}],{duration:340})
  run.onfinish=()=>im.remove()
 }
-function act(b,z,r){
- if(busy)return
+async function act(b,z,r){
+ if(busy){
+  if((b?.closest('footer'))&&stage.parentNode.querySelector('.previousRoom')){
+   for(const el of [stage,...stage.parentNode.querySelectorAll('.previousRoom')]){
+    for(const animation of el.getAnimations())animation.finish()
+   }
+   setTimeout(()=>{if(b.isConnected&&!busy)act(b,z,r)},0)
+  }
+  return
+ }
+ const before=JSON.stringify(s)
  let flight
  let a=b?.dataset.a,n=Number(b?.dataset.n),old=s.phase
  clearTimeout(timer);feedback='';banner()
  if(!a)return
- if(a==='mute'){muted=!muted;voice?.cancel();if(!muted)say(old==='map'||departments[old]?order:lines[old])}
+
+ if(a==='mute'){muted=!muted;stopVoice();if(!muted&&old==='give')speakChange();else if(!muted)say(old==='map'||departments[old]?order:lines[old])}
  else if(a==='again'||a==='order'){const text=a==='order'||old==='map'||departments[old]?order:lines[old];flash(text,3500);say(text);return}
  else if(a==='wrong'){note('נחפש את המוצרים שברשימה');return}
  else if(a==='extra'){note('לחצו על המוצר המיותר בסל');return}
@@ -131,8 +184,8 @@ function act(b,z,r){
   if(a==='coin'&&!z)z=old==='pay'?'drawer':'tray'
   const el=a==='coin'?$('[data-a=coin][data-n="'+n+'"] img'):b?.querySelector('img')
   const from=r||el?.getBoundingClientRect(),src=el?.src
-  if(a==='add'||a==='remove'){voice?.cancel();s.hint=false;s.help=false}
-  if(a==='add'&&s.basket.length>=6){flash('הסל מלא',1400);return}
+  if(a==='add'||a==='remove'){stopVoice();s.hint=false;s.help=false}
+  if(a==='add'&&s.basket.length>=6){if(r)settle(b,r,true);flash('הסל מלא',1400);return}
   if(a==='add'||a==='remove')flight={src,from}
   let msg=change(s,a,n,z)
   
@@ -149,17 +202,42 @@ function act(b,z,r){
    
   }
  }
- save();beep(a==='scan'?1100:650)
+ const travelling=scenery[old]!==scenery[s.phase]
+ let motion
+ if(travelling){
+  busy=true
+  cancel()
+  try{await prepareRoom(s.phase)}
+  catch{
+   s=JSON.parse(before)
+   busy=false
+   note('לא הצלחנו לפתוח את התמונה. נסו שוב')
+   return
+  }
+
+  motion=camera(stage,old,s.phase)
+  warmRooms(s.phase)
+ }
+ save();if(!flight)beep(a==='scan'?1100:650)
  if(s.phase!==old){
-  if(s.phase==='map')voice?.cancel()
+  if(s.phase==='map')stopVoice()
+  else if(old==='quiz')speakChange()
+  else if(old==='give'&&s.phase==='bye')say(lines.bye,true)
   else say((old==='total'?'נכון, שלושה מטבעות! ':'')+lines[s.phase])
  }
  render()
+ if(travelling){
+  await motion
+  busy=false
+  if(s.phase!== 'bye')return
+ }
  if(flight){
   const end=$('[data-a='+(a==='add'?'remove':'add')+'][data-n="'+n+'"]')
-  if(end){
-   fly(flight.src,flight.from,end)
-   end.animate([{opacity:0},{opacity:0,offset:.78},{opacity:1}],370)
+  settle(end,flight.from,!!r)
+  if(!muted){
+   if(window.AudioContext){audio??=new AudioContext();audio.resume()}
+   const delay=end&&!matchMedia('(prefers-reduced-motion: reduce)').matches?(r?243:403):0
+   setTimeout(()=>{if(!document.hidden&&s.phase===old)beep(a==='add'?445:330)},delay)
   }
  }
  if(s.phase==='bye'&&old!=='bye'){
@@ -168,14 +246,16 @@ function act(b,z,r){
 }
 document.onpointerdown=e=>{
  suppress=null
- if(!e.isPrimary||e.button!==0)return
- const b=e.target.closest('button');if(!b||!['add','remove','coin','scan'].includes(b.dataset.a))return
+ if(busy||!e.isPrimary||e.button!==0)return
+ const b=e.target.closest('button');
+ if(!b||!['add','remove','coin','scan'].includes(b.dataset.a))return
  drag={b,x:e.clientX,y:e.clientY,id:e.pointerId};b.setPointerCapture(e.pointerId)
 }
 document.onpointermove=e=>{
  if(!drag||drag.id!==e.pointerId)return
+
  if(!drag.im&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>9){
-  let im=drag.im=drag.b.querySelector('img').cloneNode();drag.b.classList.add('moving');im.className='fly';im.style.width=im.style.height='9cqw';document.body.append(im)
+  let im=drag.im=drag.b.querySelector('img').cloneNode();drag.b.classList.add('moving');im.className='fly';im.style.width=im.style.height=stage.clientWidth*.095+'px';document.body.append(im)
  }
  if(drag.im){drag.im.style.left=e.clientX-drag.im.offsetWidth/2+'px';drag.im.style.top=e.clientY-drag.im.offsetHeight/2+'px'}
 }
@@ -184,19 +264,33 @@ function cancel(){drag?.b.classList.remove('moving');drag?.im?.remove();drag=nul
 document.onpointercancel=cancel
 document.onpointerup=e=>{
  if(!drag||drag.id!==e.pointerId)return
+
  let {b,im}=drag,r=im?.getBoundingClientRect();cancel()
  if(!im)return
  suppress=b
  let dest=document.elementFromPoint(e.clientX,e.clientY),a=b.dataset.a
- if(!dest)return
+ if(!dest){settle(b,r,true);return}
  const zone=dest.closest('[data-zone]')?.dataset.zone
  if(a==='coin'&&zone||a==='add'&&dest.closest('.basket,[data-a=remove]')||a==='remove'&&dest.closest('.returnArea,.unit,.entrance,[data-a=map]')||a==='scan'&&dest.closest('.scanner'))act(b,zone,r)
+ else if(a==='add'||a==='remove')settle(b,r,true)
 }
 document.onclick=e=>{
  if(e.detail&&e.target.closest("button")===suppress&&suppress){suppress=null;return}
  const b=e.target.closest('button')
  act(b,b?null:e.target.closest('[data-zone]')?.dataset.zone)
 }
-document.onvisibilitychange=()=>{cancel();voice?.cancel()}
-for(const i of [0,1,3,4,'map','fruit','veg','bread'])new Image().src='assets/'+i+'.png'
-render()
+document.onvisibilitychange=()=>{cancel();stopVoice()}
+async function openShop(){
+ busy=true
+ try{
+  await prepareRoom(s.phase)
+  render()
+  warmRooms(s.phase)
+ }catch{
+  bar.innerHTML=btn('retry','נסו שוב',shopText('נסו שוב'))
+  bar.firstChild.onclick=e=>{e.stopPropagation();openShop()}
+ }
+ busy=false
+}
+openShop()
+
