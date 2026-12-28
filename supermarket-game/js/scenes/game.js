@@ -25,7 +25,64 @@ function changeExplanation(state){
  return number[state.paid]+' מטבעות פחות '+number[count(state,'drawer')]+', שָׁוֶה '+result
 }
 let pendingVoice
+let characterSource,voiceTurn=0,welcomed=false
+const recordings=new Map()
+const characterRates={0:1.21,1:1.21*.94,2:1.21*.99,5:1.21}
+function recording(id){
+ if(!recordings.has(id)){
+  const data=fetch('audio/'+id+'.wav').then(response=>{
+   if(!response.ok)throw Error('Missing character recording')
+   return response.arrayBuffer()
+  })
+  recordings.set(id,data)
+  data.catch(()=>recordings.delete(id))
+ }
+ return recordings.get(id)
+}
+async function characterSpeech(ids,followUp){
+ stopVoice()
+ if(muted)return
+ const turn=voiceTurn
+ const ordering=ids.includes(1)&&s.phase==='hello'
+ if(ordering)bar.classList.add('ordering')
+ try{
+  wakeAudio()
+  if(!audio)throw Error('Audio unavailable')
+  for(const id of ids){
+   const data=await recording(id)
+   if(turn!==voiceTurn||document.hidden)return
+   const buffer=await new Promise((resolve,reject)=>audio.decodeAudioData(data.slice(0),resolve,reject))
+   if(turn!==voiceTurn||document.hidden)return
+   const source=characterSource=audio.createBufferSource()
+   source.buffer=buffer
+   source.playbackRate.value=characterRates[id]
+   source.connect(audio.destination)
+   await new Promise(resolve=>{
+    source.onended=resolve
+    source.start(0)
+   })
+   source.disconnect()
+   if(turn!==voiceTurn)return
+   characterSource=null
+  }
+ }catch{
+  if(turn===voiceTurn&&!followUp)say(ids.includes(5)?lines.bye:order)
+ }
+ if(turn!==voiceTurn)return
+ if(ordering)bar.classList.remove('ordering')
+ if(followUp)say(followUp)
+}
+function requestOrder(){
+ const first=!welcomed
+ welcomed=true
+ characterSpeech(first?[0,1]:[1])
+}
 function stopVoice(){
+ voiceTurn++
+ if(characterSource){
+  characterSource.stop()
+  characterSource=null
+ }
  clearTimeout(pendingVoice)
  if(bar.classList)bar.classList.remove('ordering')
  if(voice)voice.cancel()
@@ -59,7 +116,7 @@ const AudioEngine=window.AudioContext||window.webkitAudioContext
 function wakeAudio(){
  if(muted||!AudioEngine)return
  if(!audio)audio=new AudioEngine()
- if(audio.state==='suspended')audio.resume()
+ if(audio.state==='suspended'||audio.state==='interrupted')audio.resume()
 }
 function beep(freq=610){
  if(muted||!AudioEngine)return
@@ -79,21 +136,21 @@ function note(t){flash(t,3500);say(t)}
 
 const hintButton=()=>btn('hint','רמז','','tile lamp'+(s.help?' call':''))
 function settle(item,from,dragged){
- if(!item||!item.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+ if(!canMove(item))return
  const dest=item.getBoundingClientRect()
  const dx=from.left+from.width/2-dest.left-dest.width/2
  const dy=from.top+from.height/2-dest.top-dest.height/2
  const arc=Math.min(stage.clientHeight*.21,Math.hypot(dx,dy)*.31)
  const start=Math.min(from.width,from.height)/Math.min(dest.width,dest.height)
  const at=(x,y,scale,angle)=>'translate('+x+'px,'+y+'px) rotate('+angle+'deg) scale('+scale+')'
- const move=item.animate([
+ playMotion(item,[
   {transform:at(dx,dy,start,0),easing:'ease-out'},
   {transform:at(dx*.52,dy*.52-arc,1.09,dx>0?-8:8),offset:.42,easing:'ease-in'},
   {transform:'scale(1.05,.93)',offset:.76,easing:'ease-out'},
   {transform:'translateY(-5%) scale(.98,1.02)',offset:.88},
   {transform:'none'}
  ],{duration:dragged?320:530})
- move.finished.catch(()=>{})
+
 }
 function shoppingNote(map){
  const items=shoppingProgress(s)
@@ -185,13 +242,13 @@ function save(){
  try{localStorage.setItem(key,JSON.stringify(s));localStorage.setItem(key+'-mute',muted?'1':'0')}catch{note('השמירה אינה זמינה')}
 }
 function fly(src,r,to){
- if(!to||!to.animate)return
+ if(!canMove(to))return
  const b=to.getBoundingClientRect(),im=new Image();im.src=src;im.className='fly'
  Object.assign(im.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'})
  document.body.append(im)
  const dx=b.left+b.width/2-r.left-r.width/2,dy=b.top+b.height/2-r.top-r.height/2
- const run=im.animate([{transform:'none'},{transform:'translate('+dx/2+'px,'+(dy/2-48)+'px)'},{transform:'translate('+dx+'px,'+dy+'px) scale(.6)'}],{duration:340})
- run.onfinish=()=>im.remove()
+ playMotion(im,[{transform:'none'},{transform:'translate('+dx/2+'px,'+(dy/2-48)+'px)'},{transform:'translate('+dx+'px,'+dy+'px) scale(.6)'}],{duration:340}).then(()=>im.remove())
+
 }
 let nextScan=null
 async function act(b,z,r){
@@ -199,7 +256,7 @@ async function act(b,z,r){
   if(b&&b.dataset.a==='scan'&&b.style.visibility!=='hidden'&&$('.reading'))nextScan=Number(b.dataset.n)
   if(b&&stage.parentNode.querySelector('.previousRoom')){
    for(const el of [stage,...stage.parentNode.querySelectorAll('.previousRoom')]){
-    for(const animation of el.getAnimations())animation.finish()
+    finishMotion(el)
    }
    setTimeout(()=>{if(b.isConnected&&!busy)act(b,z,r)},0)
   }
@@ -218,9 +275,19 @@ async function act(b,z,r){
    renderControls('')
    return
   }
-  if(!muted&&old==='give')speakChange();else if(!muted)say(old==='map'||departments[old]?order:lines[old])}
+  if(!muted){
+   if(old==='give')speakChange()
+   else if(old==='hello'||old==='map'||departments[old])requestOrder()
+   else if(old==='bye')characterSpeech([5])
+   else say(lines[old])
+  }
+ }
  else if(a==='order'&&ready(s)){say('כל המוצרים בסל. אפשר לגשת לקופה!');return}
- else if(a==='again'||a==='order'){const text=a==='order'||old==='map'||departments[old]?order:lines[old];flash(text,3500);say(text);return}
+ else if(a==='again'||a==='order'){
+  if(old!=='hello')flash(order,3500)
+  requestOrder()
+  return
+ }
  else if(a==='wrong'){note('נחפש את המוצרים שברשימה');return}
  else if(a==='extra'){note('לחצו על המוצר המיותר בסל');return}
  else if(a==='reset'){
@@ -245,14 +312,17 @@ async function act(b,z,r){
    try{await scanItem(b,from,n)}finally{busy=false}
   }
   let msg=change(s,a,n,z)
-  
-  
+
+
   if(a==='hint'){
    const missing=goods.findIndex((g,i)=>!s.basket.some(id=>kind(id)===i))
    msg={pay:'העבירו מטבע אחד בכל פעם למגירה',quiz:'ספרו את המטבעות שבאמצע',give:'העבירו את מה שנשאר למגש',total:'ספרו את המטבעות למטה'}[old]||
     (s.basket.length>2||s.basket.length>new Set(s.basket.map(kind)).size||s.basket.some(id=>kind(id)>1)?'נחזיר את המוצרים המיותרים למדף':missing<0?'אפשר לגשת לקופה':missing===0?'נחפש מלפפון בירקות':'נחפש יוגורט במוצרי החלב')
   }
-  if(msg)note(msg)
+  if(msg&&a==='checkout'){
+   flash(msg,4500)
+   characterSpeech([2],msg)
+  }else if(msg)note(msg)
   if(a==='coin'&&!msg)fly(src,from,$('[data-zone='+z+']'))
  }
  const travelling=scenery[old]!==scenery[s.phase]
@@ -274,12 +344,20 @@ async function act(b,z,r){
  }
  save();if(!flight&&a!=='scan'&&s.phase!=='receipt'&&old!=='receipt')beep(650)
  if(s.phase!==old){
-  if(s.phase==='map')stopVoice()
+  if(s.phase==='map'){
+   if(old==='hello'&&!welcomed)requestOrder()
+   else if(old!=='hello')stopVoice()
+  }
+  else if(s.phase==='hello'){
+   welcomed=false
+   requestOrder()
+  }
+  else if(s.phase==='bye')characterSpeech([5])
   else if(old==='quiz')speakChange()
   else if(old==='give'&&s.phase==='receipt')say(lines.receipt,true)
   else say((old==='total'?'נכון, שלושה מטבעות! ':'')+lines[s.phase])
  }
- const animateCredit=old==='receipt'&&s.phase==='bye'&&stage.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches
+ const animateCredit=old==='receipt'&&s.phase==='bye'&&canMove(stage)
  render(animateCredit?s.wallet-3:s.wallet)
  if(s.phase==='receipt'&&old!==s.phase)printReceipt()
  if(old==='scan'&&nextScan!==null){
@@ -297,8 +375,8 @@ async function act(b,z,r){
  }
  if(travelling){
   await motion
-  if(animateCredit)await creditShop(s.wallet)
   busy=false
+  if(animateCredit)await creditShop(s.wallet)
   return
  }
  if(flight){
@@ -378,6 +456,7 @@ if(typeof document.addEventListener==='function'&&!window.PointerEvent){
  document.addEventListener('touchcancel',cancel)
 }
 document.onclick=e=>{
+ wakeAudio()
  if(e.detail&&e.target.closest("button")===suppress&&suppress){suppress=null;return}
  const b=e.target.closest('button')
  act(b,b?null:zoneAt(e.target))
@@ -398,6 +477,9 @@ async function openShop(){
   await prepareRoom(s.phase)
   render()
   warmRooms(s.phase)
+  if(typeof fetch==='function'&&AudioEngine){
+   for(const id of [0,1,2,5])recording(id)
+  }
  }catch{
   bar.innerHTML=btn('retry','נסו שוב',shopText('נסו שוב'))
   bar.firstChild.onclick=e=>{e.stopPropagation();openShop()}

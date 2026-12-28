@@ -61,7 +61,7 @@ output:empty{display:none}
 [data-bg="map.png"] [data-a=order] img{width:5rem;height:5rem}
 
 @keyframes tip{to{transform:translateY(-5%)}}
-@keyframes swing{from{rotate:-3deg}to{rotate:3deg}}
+@keyframes swing{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
 [data-a=map] img{animation:swing 1s ease-in-out alternate infinite}
 
 
@@ -130,7 +130,7 @@ footer .ivory{height:7.55rem;min-width:18rem;border-radius:1.12rem;border:.23rem
 
 
 .missing img{filter:drop-shadow(0 0 .5rem #ffb000);animation:tip .7s ease-in-out alternate infinite}
-@keyframes liftItem{to{translate:0 -8%;rotate:4deg}}
+@keyframes liftItem{to{transform:translateY(-8%) rotate(4deg)}}
 @keyframes pointDown{to{transform:translateY(16%)}}
 
 .entrance:hover,.entrance.glow{outline:none;box-shadow:none}
@@ -293,3 +293,12 @@ button.receipt{left:10%;bottom:33.5%;width:17%;padding:0;display:block;backgroun
 .legacy .silence span{height:40%}
 .legacy .sign{z-index:1;filter:none}
 .legacy .unit,.legacy .shoppingNote{z-index:1}
+
+/* Keep moving layers small on the older iPad GPU. */
+.legacy .unit img,.legacy .packed img,.legacy .reading,.legacy .fly,.legacy [data-a=scan]{filter:none}
+.legacy .belt{animation:none}
+.legacy .previousRoom,.legacy .reading,.legacy .paper{will-change:transform}
+.legacy .keys.yourTurn{animation:none}
+.legacy .tile.checkoutReady,.legacy .orderReady{animation:tabletLight 1.5s ease-in-out infinite alternate}
+@keyframes tabletLight{to{box-shadow:0 0 1.55rem .32rem #ffe570}}
+.legacy footer.ordering .orderReady{animation:none}
