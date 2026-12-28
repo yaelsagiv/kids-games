@@ -2,7 +2,7 @@ const $=q=>document.querySelector(q),stage=$('#stage'),bar=$('#bar'),out=$('outp
 const key='shop-game-2-prototype',voice=window.speechSynthesis
 let s=start(),muted=false,drag,timer,audio,busy=false
 try{s=JSON.parse(localStorage.getItem(key))||s;muted=localStorage.getItem(key+'-mute')==='1'}catch{}
-const pic=x=>'<img draggable="false" alt="" src="assets/'+x+(x==='coin'?'.png':'.webp')+'">'
+const pic=x=>'<img draggable="false" alt="" src="'+assetPath(x+(x==='coin'?'.png':'.webp'))+'">'
 const loc=(x,y,w,h)=>'style="left:'+x+'%;top:'+y+'%;width:'+w+'%;height:'+h+'%"'
 const btn=(a,label,content,cls='',pos='',n=-1)=>'<button aria-label="'+label+'" data-a="'+a+'" data-n="'+n+'" class="'+cls+'" '+pos+'>'+content+'</button>'
 const box=(pos,c,cls='')=>'<div '+pos+' class="'+cls+'">'+c+'</div>'
@@ -27,8 +27,8 @@ function changeExplanation(state){
 let pendingVoice
 function stopVoice(){
  clearTimeout(pendingVoice)
- bar.classList?.remove('ordering')
- voice?.cancel()
+ if(bar.classList)bar.classList.remove('ordering')
+ if(voice)voice.cancel()
 }
 function say(t,queue=false){
  if(!queue)stopVoice()
@@ -55,9 +55,15 @@ function say(t,queue=false){
 function speakChange(){
  say(changeExplanation(s)+' '+lines[s.phase])
 }
+const AudioEngine=window.AudioContext||window.webkitAudioContext
+function wakeAudio(){
+ if(muted||!AudioEngine)return
+ if(!audio)audio=new AudioEngine()
+ if(audio.state==='suspended')audio.resume()
+}
 function beep(freq=610){
- if(muted||!window.AudioContext)return
- audio??=new AudioContext();audio.resume()
+ if(muted||!AudioEngine)return
+ wakeAudio()
  let osc=audio.createOscillator(),g=audio.createGain();osc.frequency.value=freq
  osc.connect(g);g.connect(audio.destination);g.gain.value=.07;g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.16);osc.start();osc.stop(audio.currentTime+.17)
 }
@@ -104,7 +110,7 @@ function shoppingNote(map){
 }
 function render(displayBalance=s.wallet){
  let p=s.phase,html='',controls='',bg=scenery[p]
- if(stage.dataset.bg!==bg){stage.dataset.bg=bg;stage.style.backgroundImage='url(assets/'+bg+')'}
+ if(stage.dataset.bg!==bg){stage.dataset.bg=bg;stage.style.backgroundImage='url('+assetPath(bg)+')'}
  const list=goods.map((g,i)=>'<span class="'+(s.hint&&!s.basket.some(id=>kind(id)===i)?'missing':'')+'">'+pic(g)+'1</span>').join('')
  if(p==='hello'){
    html+=box(loc(33,3,36,11),woodTitle('הסופר שלי'),'woodTitle')+box(loc(4,21,26,54),pic('seller'),'alive')+box(loc(69,25,28,51),pic('triceratops'),'alive')+box(loc(38,44,24,34),pic('basket'))
@@ -179,7 +185,7 @@ function save(){
  try{localStorage.setItem(key,JSON.stringify(s));localStorage.setItem(key+'-mute',muted?'1':'0')}catch{note('השמירה אינה זמינה')}
 }
 function fly(src,r,to){
- if(!to)return
+ if(!to||!to.animate)return
  const b=to.getBoundingClientRect(),im=new Image();im.src=src;im.className='fly'
  Object.assign(im.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'})
  document.body.append(im)
@@ -190,7 +196,7 @@ function fly(src,r,to){
 let nextScan=null
 async function act(b,z,r){
  if(busy){
-  if(b?.dataset.a==='scan'&&b.style.visibility!=='hidden'&&$('.reading'))nextScan=Number(b.dataset.n)
+  if(b&&b.dataset.a==='scan'&&b.style.visibility!=='hidden'&&$('.reading'))nextScan=Number(b.dataset.n)
   if(b&&stage.parentNode.querySelector('.previousRoom')){
    for(const el of [stage,...stage.parentNode.querySelectorAll('.previousRoom')]){
     for(const animation of el.getAnimations())animation.finish()
@@ -201,7 +207,7 @@ async function act(b,z,r){
  }
  const before=JSON.stringify(s)
  let flight
- let a=b?.dataset.a,n=Number(b?.dataset.n),old=s.phase
+ let a=b&&b.dataset.a,n=Number(b&&b.dataset.n),old=s.phase
  clearTimeout(timer);feedback='';banner()
  if(!a)return
 
@@ -226,14 +232,14 @@ async function act(b,z,r){
  else{
   if(a==='coin'&&z==='mat'){s.help=true;render();return}
   if(a==='coin'&&!z)z=old==='pay'?'drawer':'tray'
-  const el=a==='coin'?$('[data-a=coin][data-n="'+n+'"] img'):b?.querySelector('img')
-  const from=r||el?.getBoundingClientRect(),src=el?.src
+  const el=a==='coin'?$('[data-a=coin][data-n="'+n+'"] img'):b&&b.querySelector('img')
+  const from=r||el&&el.getBoundingClientRect(),src=el&&el.src
   if(a==='add'||a==='remove'){stopVoice();s.hint=false;s.help=false}
   if(a==='add'&&s.basket.length>=6){if(r)settle(b,r,true);flash('הסל מלא',1400);return}
   if(a==='add'||a==='remove')flight={src,from}
   if(a==='scan'){
    if(old!=='scan'||s.scan.includes(n))return
-   if(!muted&&window.AudioContext){audio??=new AudioContext();audio.resume()}
+   if(!muted)wakeAudio()
    busy=true
    stopVoice()
    try{await scanItem(b,from,n)}finally{busy=false}
@@ -299,19 +305,23 @@ async function act(b,z,r){
   const end=$('[data-a='+(a==='add'?'remove':'add')+'][data-n="'+n+'"]')
   settle(end,flight.from,!!r)
   if(!muted){
-   if(window.AudioContext){audio??=new AudioContext();audio.resume()}
+   wakeAudio()
    const delay=end&&!matchMedia('(prefers-reduced-motion: reduce)').matches?(r?243:403):0
    setTimeout(()=>{if(!document.hidden&&s.phase===old)beep(a==='add'?445:330)},delay)
   }
  }
 
 }
+function zoneAt(element){
+ const zone=element.closest('[data-zone]')
+ return zone&&zone.dataset.zone
+}
 document.onpointerdown=e=>{
  suppress=null
  if(busy||!e.isPrimary||e.button!==0)return
  const b=e.target.closest('button');
  if(!b||!['add','remove','coin','scan'].includes(b.dataset.a))return
- drag={b,x:e.clientX,y:e.clientY,id:e.pointerId};b.setPointerCapture(e.pointerId)
+ drag={b,x:e.clientX,y:e.clientY,id:e.pointerId};if(b.setPointerCapture)b.setPointerCapture(e.pointerId)
 }
 document.onpointermove=e=>{
  if(!drag||drag.id!==e.pointerId)return
@@ -330,26 +340,58 @@ document.onpointermove=e=>{
  if(drag.im){drag.im.style.left=e.clientX-drag.im.offsetWidth/2+'px';drag.im.style.top=e.clientY-drag.im.offsetHeight/2+'px'}
 }
 let suppress=null
-function cancel(){drag?.b.classList.remove('moving');drag?.im?.remove();drag=null}
+function cancel(){if(!drag)return;drag.b.classList.remove('moving');if(drag.im)drag.im.remove();drag=null}
 document.onpointercancel=cancel
 document.onpointerup=e=>{
  if(!drag||drag.id!==e.pointerId)return
 
- let {b,im}=drag,r=im?.getBoundingClientRect();cancel()
+ let {b,im}=drag,r=im&&im.getBoundingClientRect();cancel()
  if(!im)return
  suppress=b
  let dest=document.elementFromPoint(e.clientX,e.clientY),a=b.dataset.a
  if(!dest){settle(b,r,true);return}
- const zone=dest.closest('[data-zone]')?.dataset.zone
+ const zone=zoneAt(dest)
  if(a==='coin'&&zone||a==='add'&&dest.closest('.basket,[data-a=remove]')||a==='remove'&&dest.closest('.returnArea,.unit,.entrance,[data-a=map]')||a==='scan'&&dest.closest('.scanner'))act(b,zone,r)
  else if(a==='add'||a==='remove'||a==='scan')settle(b,r,true)
+}
+// iOS 12 exposes touch events but no pointer events.
+if(typeof document.addEventListener==='function'&&!window.PointerEvent){
+ const touchPoint=touch=>({
+  target:touch.target,clientX:touch.clientX,clientY:touch.clientY,
+  pointerId:touch.identifier,isPrimary:true,button:0
+ })
+ document.addEventListener('touchstart',event=>{
+  if(event.touches.length!==1)return
+  wakeAudio()
+  document.onpointerdown(touchPoint(event.changedTouches[0]))
+ },{passive:true})
+ document.addEventListener('touchmove',event=>{
+  if(!drag)return
+  event.preventDefault()
+  document.onpointermove(touchPoint(event.changedTouches[0]))
+ },{passive:false})
+ document.addEventListener('touchend',event=>{
+  if(!drag)return
+  if(drag.im)event.preventDefault()
+  document.onpointerup(touchPoint(event.changedTouches[0]))
+ },{passive:false})
+ document.addEventListener('touchcancel',cancel)
 }
 document.onclick=e=>{
  if(e.detail&&e.target.closest("button")===suppress&&suppress){suppress=null;return}
  const b=e.target.closest('button')
- act(b,b?null:e.target.closest('[data-zone]')?.dataset.zone)
+ act(b,b?null:zoneAt(e.target))
 }
 document.onvisibilitychange=()=>{nextScan=null;cancel();stopVoice()}
+if(legacyLayout){
+ document.documentElement.classList.add('legacy')
+ function fitScreen(){
+  const width=Math.min(window.innerWidth,window.innerHeight*1.5)
+  document.documentElement.style.fontSize=width/100+'px'
+ }
+ fitScreen()
+ window.addEventListener('resize',fitScreen)
+}
 async function openShop(){
  busy=true
  try{

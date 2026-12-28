@@ -17,8 +17,8 @@ function count(s,place){return s.coins.filter(x=>x===place).length}
 function change(s,action,n,target){
  const p=s.phase, shopping=p==='map'||!!departments[p]
  if((p==='hello'||shopping)&&action==='map')s.phase='map'
- if(p==='map'&&Object.hasOwn(departments,action))s.phase=action
- if(action==='add'&&departments[p]?.includes(kind(n))&&Number.isInteger(n)&&n>=0&&n<100&&!s.basket.includes(n)&&s.basket.length<6){
+ if(p==='map'&&Object.prototype.hasOwnProperty.call(departments,action))s.phase=action
+ if(action==='add'&&departments[p]&&departments[p].includes(kind(n))&&Number.isInteger(n)&&n>=0&&n<100&&!s.basket.includes(n)&&s.basket.length<6){
   s.basket.push(n);s.review=false
  }
  if(shopping&&action==='remove'&&s.basket.includes(n)){

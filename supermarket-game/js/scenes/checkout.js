@@ -40,7 +40,7 @@ async function scanItem(button,from,i){
   await move([center,{left:'50%',top:'41%',transform:'translate(-50%,-50%) scale(.94)'},{left:(51+7*i)+'%',top:'33%',transform:'translate(-50%,-50%) scale(.64)'}],350)
  }finally{
   item.remove()
-  scanner.replaceChildren()
+  scanner.textContent=''
   scanner.classList.remove('readingNow')
   button.style.visibility=''
  }
@@ -69,8 +69,8 @@ async function handOver(paper){
   for(const animation of paper.getAnimations())animation.finish()
   const delivery=paper.animate([
    {transform:'rotate(-4deg)'},
-   {transform:'translate(23cqw,-13cqw) rotate(6deg) scale(.65)',offset:.52},
-   {transform:'translate(41.3cqw,-9.6cqw) rotate(9deg) scale(.25)'}
+   {transform:'translate(23rem,-13rem) rotate(6deg) scale(.65)',offset:.52},
+   {transform:'translate(41.3rem,-9.6rem) rotate(9deg) scale(.25)'}
   ],{duration:800,easing:'ease-in-out',fill:'forwards'})
   await delivery.finished.catch(()=>{})
  }
@@ -78,7 +78,7 @@ async function handOver(paper){
  stage.insertAdjacentHTML('beforeend',receiptStub())
  if(motion){
   const tuck=stage.querySelector('.basketReceipt').animate([
-   {translate:'0 -3cqw'},{translate:'0 0'}
+   {transform:'translateY(-3rem) rotate(9deg)'},{transform:'rotate(9deg)'}
   ],{duration:330,easing:'ease-out'})
   await tuck.finished.catch(()=>{})
  }
@@ -86,7 +86,7 @@ async function handOver(paper){
 }
 async function creditShop(balance){
  const tag=$('.tag')
- if(!tag?.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+ if(!tag||!tag.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return
  const value=tag.querySelector('span')
  const target=tag.querySelector('img').getBoundingClientRect()
  const area=stage.getBoundingClientRect()
@@ -101,7 +101,7 @@ async function creditShop(balance){
   const dy=target.top+target.height/2-start.top-start.height/2
   const motion=coin.animate([
    {transform:'translate(0,0) scale(.6)',opacity:0},
-   {transform:'translate(15cqw,-15cqw) scale(1.12)',opacity:1,offset:.32},
+   {transform:'translate(15rem,-15rem) scale(1.12)',opacity:1,offset:.32},
    {transform:'translate('+dx+'px,'+dy+'px) scale(.85)',opacity:1}
   ],{delay:index*230,duration:680,fill:'both',easing:'ease-in-out'})
   await motion.finished.catch(()=>{})
