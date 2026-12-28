@@ -142,7 +142,7 @@ function render(displayBalance=s.wallet){
     const i=kind(id),extra=s.hint&&(i>1||s.basket.slice(0,j).some(v=>kind(v)===i))
     html+=btn('remove','להחזיר '+labels[i],pic(types[i]),'clear packed'+(j<3?' front':'')+(extra?' extra':''),loc((map?37.6:72.1)+[1,0,2][j%3]*7.4,(map?76:71.5)-(j>=3?10:0)-(j%3?1.4:0),8,15),id)
    })
-   html+=box(loc(0,0,100,100),'','rim '+(map?'mapRim':'shopRim'))
+   if(s.basket.length)html+=box('','','rim '+(map?'mapRim':'shopRim'))
    controls=hintButton()+(map?'':btn('map','לסופר',pic('basket')+shopText('לסופר'),'ivory'+(s.hint&&needed>=0&&!departments[p].includes(needed)?' glow':'')))+btn('checkout','לקופה','','tile checkout'+(ready(s)?' checkoutReady':''))
  }else if(p==='scan'||p==='total'){
   html+=box(loc(8,31,21,11),equation(s)||'—','display equation')
