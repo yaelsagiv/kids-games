@@ -1,13 +1,28 @@
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
-/* One rem is one percent of the fitted game width, including on older iPads. */
-html{background:radial-gradient(#86502b,#321c12);font-size:1vw;-webkit-text-size-adjust:100%}
-@supports(height:100dvh){
- html{font-size:min(1vw,1.5dvh)}
+/* One landscape coordinate system, including when the device is upright. */
+html,body{
+ width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:none;
+ background:#321c12;-webkit-text-size-adjust:100%;-webkit-touch-callout:none;
 }
-body{margin:0;height:100vh;background:radial-gradient(#86502b,#321c12);display:grid;place-items:center;height:100dvh;font:bold 2.2vw Arial;color:#50280f;overflow:hidden}
-main{width:100rem;position:relative}
-section{height:56.25rem;position:relative;background-size:100% 100%;overflow:hidden;box-shadow:0 0 4rem #26140780}
-footer{height:10rem;display:flex;align-items:center;justify-content:center;gap:1rem;background:linear-gradient(#ad622f,#733817);border-top:.45rem solid #efb369;padding:1rem}
+html{font-size:1vw}
+body{position:fixed;top:0;left:0;font:bold 2.2rem Arial;color:#50280f}
+main{
+ position:absolute;top:50%;left:50%;width:100%;height:100%;overflow:hidden;
+ transform:translate(-50%,-50%);
+ --scene-height:56.25rem;--scene-top:0px;--bar-height:10rem;
+}
+main.portrait{transform:translate(-50%,-50%) rotate(90deg)}
+/* Extend the painted scene on very wide or square displays. */
+main.extended:before{
+ content:"";position:absolute;top:0;left:0;width:100%;bottom:var(--bar-height);
+ background:linear-gradient(#43230c33,#43230c66),var(--room-art) center / cover no-repeat;
+ filter:blur(1.3rem);transform:scale(1.08);pointer-events:none;
+}
+section{
+ width:100rem;height:var(--scene-height);position:absolute;left:50%;margin-left:-50rem;
+ top:var(--scene-top);background-size:100% 100%;overflow:hidden;
+}
+footer{width:100%;height:var(--bar-height);display:flex;align-items:center;justify-content:center;gap:1rem;background:linear-gradient(#ad622f,#733817);border-top:.45rem solid #efb369;padding:1rem}
 button,.tag,output{background:linear-gradient(#fff9dd,#ffdfa6);border:.23rem solid #fff1ce;border-radius:1.6rem;box-shadow:0 .45rem #a66228,0 .65rem .65rem #401b1044;color:#532811;font:bold 2.3rem Arial;cursor:pointer;display:flex;gap:.55rem;align-items:center;justify-content:center;padding:.4rem 1.3rem;min-height:6rem}
 button{-webkit-appearance:none}button:active{scale:.96}button:focus-visible{outline:.4rem solid cyan}
 img{height:100%;width:100%;object-fit:contain;pointer-events:none}
@@ -34,7 +49,7 @@ output:empty{display:none}
 @keyframes arrive{from{opacity:.4;transform:scale(1.04)}}
 @keyframes breathe{to{transform:translateY(-1.5%) rotate(-1deg)}}
 .alive{animation:breathe 1.6s ease-in-out infinite alternate;transform-origin:bottom}
-.fly{position:fixed;pointer-events:none;z-index:30;filter:drop-shadow(0 6px 6px #4317)}
+.fly{position:absolute;pointer-events:none;z-index:30;filter:drop-shadow(0 6px 6px #4317)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 .sound{width:6rem;height:6rem}footer{color:#fff3cc;font-size:2.3rem}.row img{pointer-events:none}.zone button{min-height:0}.zone[data-zone=mat] button{width:24%}.tag{cursor:default}.keys button{line-height:1}.display{white-space:nowrap}
 [data-a=again] img,[data-a=order] img{width:6.5rem;height:6.5rem}
@@ -49,7 +64,7 @@ output:empty{display:none}
 .tag{background:#522915;color:#fff1c8;border-radius:4rem;min-height:0}
 .zone[data-zone=tray] button{width:24%}
 .keys{grid-template-rows:repeat(4,1fr)}
-@media(max-aspect-ratio: 1/1){body{align-items:center}}
+
 
 .returnArea{pointer-events:auto}
 
@@ -90,8 +105,8 @@ footer svg{width:4.6rem;height:4.6rem}
 .prices img{width:5rem;height:4.4rem;filter:drop-shadow(0 .1rem .08rem #522a1166)}
 .prices>div>div img{width:3.7rem;height:3.7rem}
 
-main output{top:.75rem;bottom:auto;min-height:0;max-width:67%;padding:.48rem 1.5rem;font-size:2rem;line-height:1.18;border:.2rem solid #a4622c;border-radius:1.1rem;box-shadow:0 .22rem .42rem #51280555;background:#fff2d2}
-#stage[data-bg="map.png"]~output{top:8.3rem}
+main output{top:calc(var(--scene-top) + .75rem);bottom:auto;min-height:0;max-width:67%;padding:.48rem 1.5rem;font-size:2rem;line-height:1.18;border:.2rem solid #a4622c;border-radius:1.1rem;box-shadow:0 .22rem .42rem #51280555;background:#fff2d2}
+#stage[data-bg="map.png"]~output{top:calc(var(--scene-top) + var(--scene-height) * .1475)}
 
 /* Approved artwork, native size 1881 x 836. Each button shows its own rectangle. */
 footer{background:#944819 url(../assets/toolbar.png) center 69.2% / 100% 2780% no-repeat;gap:1.24rem;padding:.85rem;border-top:.28rem solid #fac481;box-shadow:inset 0 .35rem .55rem #4d1a0977,inset 0 -.5rem .85rem #3c160a88}
@@ -167,17 +182,17 @@ footer .ivory .shopText{-webkit-text-stroke:0}
 .greeting[data-a=again] img{width:8.3rem;height:8.3rem}
 .woodLabel{overflow:visible;mix-blend-mode:multiply}
 /* Keep the camera within the storefront. */
-main{overflow:hidden}
-.previousRoom{position:absolute;top:0;right:0;left:0;height:56.25rem;pointer-events:none;z-index:10}
+
+.previousRoom{pointer-events:none;z-index:10}
 
 
-footer{position:relative;z-index:11}
+footer{position:absolute;left:0;bottom:0;z-index:11}
 
 
 /* Only the basket's foreground may cover the interactive artwork. */
 .rim,.customerRim{
  position:absolute;pointer-events:none;
- background:inherit;background-size:100rem 56.25rem;background-repeat:no-repeat;
+ background:inherit;background-size:100rem var(--scene-height);background-repeat:no-repeat;
  -webkit-clip-path:var(--edge);clip-path:var(--edge);
 }
 .rim{z-index:4}
@@ -186,12 +201,12 @@ footer{position:relative;z-index:11}
 }
 .shopRim{
  left:70%;top:75%;width:29%;height:25%;
- background-position:-70rem -42.1875rem;
+ background-position:-70rem calc(var(--scene-height) * -0.75);
  --edge:polygon(0.000% 0.000%,6.897% 16.000%,17.241% 24.000%,34.483% 27.600%,51.724% 28.400%,68.966% 26.400%,82.759% 22.000%,93.103% 12.000%,100.000% 0.000%,100.000% 100.000%,0.000% 100.000%);
 }
 .mapRim{
  left:36%;top:84%;width:28%;height:16%;
- background-position:-36rem -47.25rem;
+ background-position:-36rem calc(var(--scene-height) * -0.84);
  --edge:polygon(0.000% 6.250%,7.143% 16.250%,21.429% 22.500%,46.429% 24.375%,75.000% 22.500%,89.286% 16.250%,100.000% 0.000%,100.000% 100.000%,0.000% 100.000%);
 }
 .packed{z-index:2;transform-origin:50% 75%}
@@ -238,7 +253,7 @@ footer .tile.checkoutReady{outline:.25rem solid #fff7af;box-shadow:0 0 1rem .2re
 .keys.yourTurn{animation:keysLight .8s ease-in-out 2}
 @keyframes keysLight{50%{filter:drop-shadow(0 0 .8rem #ffdc46) brightness(1.13);transform:scale(1.025)}}
 .openingDrawer{pointer-events:none;left:7%;top:66%;width:29%;height:29%;background:linear-gradient(#5d321b,#9a5934);-webkit-clip-path:polygon(0 11%,91% 0,100% 90%,7% 100%);clip-path:polygon(0 11%,91% 0,100% 90%,7% 100%);overflow:hidden}
-.openingDrawer:before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;background:url(../assets/1.png) -7rem -37.125rem / 100rem 56.25rem;animation:drawerSlide .63s .48s both cubic-bezier(.25,.8,.3,1)}
+.openingDrawer:before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;background:url(../assets/1.png) -7rem calc(var(--scene-height) * -.66) / 100rem var(--scene-height);animation:drawerSlide .63s .48s both cubic-bezier(.25,.8,.3,1)}
 @keyframes drawerSlide{from{transform:translateY(-43%)}to{transform:translateY(0)}}
 .printerSlot{left:8%;top:65%;width:21%;height:2.3%;transform:rotate(-4deg);border-radius:1rem;background:#332014;border:.22rem solid #d9ac64;box-shadow:0 .2rem .2rem #29150555}
 button.receipt{left:10%;bottom:33.5%;width:17%;padding:0;display:block;background:none;border:0;box-shadow:none;transform:rotate(-4deg);z-index:6;filter:drop-shadow(.35rem .55rem .44rem #32180977)}
@@ -266,17 +281,17 @@ button.receipt{left:10%;bottom:33.5%;width:17%;padding:0;display:block;backgroun
 /* Restore the painted products in front of the paper in each basket. */
 .customerRim{
  left:66%;top:58%;width:12%;height:12%;
- background-position:-66rem -32.625rem;
+ background-position:-66rem calc(var(--scene-height) * -0.58);
  --edge:polygon(0.000% 16.667%,16.667% 16.667%,33.333% 29.167%,56.667% 52.500%,50.000% 16.667%,58.333% 0.000%,100.000% 0.000%,100.000% 100.000%,0.000% 100.000%);
 }
 [data-bg="1.png"] .customerRim{
  left:54%;top:36%;width:12%;height:17%;
- background-position:-54rem -20.25rem;
+ background-position:-54rem calc(var(--scene-height) * -0.36);
  --edge:polygon(0.000% 0.000%,33.333% 0.000%,50.000% 5.882%,54.167% 17.647%,45.833% 29.412%,41.667% 47.059%,58.333% 23.529%,75.000% 5.882%,100.000% 5.882%,100.000% 100.000%,0.000% 100.000%);
 }
 
 /* iOS 12 has no flex gap or dynamic viewport height. */
-.legacy body{background:radial-gradient(#86502b,#321c12);position:fixed;top:0;left:0;right:0;bottom:0;height:auto;display:flex;align-items:center;justify-content:center}
+.legacy main.extended:before{filter:blur(.8rem);opacity:.85}
 .legacy footer>*+*{margin-right:1.24rem}
 .legacy .ivory img{margin-left:.55rem}
 .legacy .woodTitle svg+svg{margin-right:1.15rem}

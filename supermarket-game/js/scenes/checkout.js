@@ -15,7 +15,7 @@ function receipt(state){
 async function scanItem(button,from,i){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  const scanner=$('.scanner')
- const area=stage.getBoundingClientRect()
+ const area=gameRect(stage)
  const item=button.querySelector('img').cloneNode()
  item.className='reading'
  stage.append(item)
@@ -72,10 +72,14 @@ async function handOver(paper){
  if(motion){
   finishMotion(paper.firstElementChild)
   paper.style.overflow=''
+  const target=gameRect(stage)
+  const source=gameRect(paper)
+  const dx=target.left+target.width*.598-source.left-source.width/2
+  const dy=target.top+target.height*.365-source.top-source.height/2
   await playMotion(paper,[
    {transform:'rotate(-4deg)'},
-   {transform:'translate(23rem,-13rem) rotate(6deg) scale(.65)',offset:.52},
-   {transform:'translate(41.3rem,-9.6rem) rotate(9deg) scale(.25)'}
+   {transform:'translate('+dx*.56+'px,'+(dy*.52-target.height*.14)+'px) rotate(6deg) scale(.65)',offset:.52},
+   {transform:'translate('+dx+'px,'+dy+'px) rotate(9deg) scale(.25)'}
   ],{duration:800,easing:'ease-in-out',fill:'forwards'})
  }
  paper.remove()
@@ -91,15 +95,15 @@ async function creditShop(balance){
  const tag=$('.tag')
  if(!canMove(tag))return
  const value=tag.querySelector('span')
- const target=tag.querySelector('img').getBoundingClientRect()
- const area=stage.getBoundingClientRect()
+ const target=gameRect(tag.querySelector('img'))
+ const area=gameRect(stage)
  const count=3
  value.textContent=balance-count
  const flights=Array.from({length:count},async(_,index)=>{
   const coin=tag.querySelector('img').cloneNode()
   coin.className='earning'
   stage.append(coin)
-  const start=coin.getBoundingClientRect()
+  const start=gameRect(coin)
   const dx=target.left+target.width/2-start.left-start.width/2
   const dy=target.top+target.height/2-start.top-start.height/2
   await playMotion(coin,[

@@ -1,4 +1,4 @@
-const $=q=>document.querySelector(q),stage=$('#stage'),bar=$('#bar'),out=$('output')
+const $=q=>document.querySelector(q),stage=$('#stage'),bar=$('#bar'),out=$('output'),screenArea=$('main')
 const key='shop-game-2-prototype',voice=window.speechSynthesis
 let s=start(),muted=false,drag,timer,audio,busy=false
 try{s=JSON.parse(localStorage.getItem(key))||s;muted=localStorage.getItem(key+'-mute')==='1'}catch{}
@@ -137,7 +137,7 @@ function note(t){flash(t,3500);say(t)}
 const hintButton=()=>btn('hint','רמז','','tile lamp'+(s.help?' call':''))
 function settle(item,from,dragged){
  if(!canMove(item))return
- const dest=item.getBoundingClientRect()
+ const dest=gameRect(item)
  const dx=from.left+from.width/2-dest.left-dest.width/2
  const dy=from.top+from.height/2-dest.top-dest.height/2
  const arc=Math.min(stage.clientHeight*.21,Math.hypot(dx,dy)*.31)
@@ -167,7 +167,14 @@ function shoppingNote(map){
 }
 function render(displayBalance=s.wallet){
  let p=s.phase,html='',controls='',bg=scenery[p]
- if(stage.dataset.bg!==bg){stage.dataset.bg=bg;stage.style.backgroundImage='url('+assetPath(bg)+')'}
+ if(stage.dataset.bg!==bg){
+  stage.dataset.bg=bg
+  stage.style.backgroundImage='url('+assetPath(bg)+')'
+  if(screenArea.style.setProperty){
+   const url=new URL(assetPath(bg),document.baseURI)
+   screenArea.style.setProperty('--room-art','url("'+url.href+'")')
+  }
+ }
  const list=goods.map((g,i)=>'<span class="'+(s.hint&&!s.basket.some(id=>kind(id)===i)?'missing':'')+'">'+pic(g)+'1</span>').join('')
  if(p==='hello'){
    html+=box(loc(33,3,36,11),woodTitle('הסופר שלי'),'woodTitle')+box(loc(4,21,26,54),pic('seller'),'alive')+box(loc(69,25,28,51),pic('triceratops'),'alive')+box(loc(38,44,24,34),pic('basket'))
@@ -243,9 +250,9 @@ function save(){
 }
 function fly(src,r,to){
  if(!canMove(to))return
- const b=to.getBoundingClientRect(),im=new Image();im.src=src;im.className='fly'
+ const b=gameRect(to),im=new Image();im.src=src;im.className='fly'
  Object.assign(im.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'})
- document.body.append(im)
+ screenArea.append(im)
  const dx=b.left+b.width/2-r.left-r.width/2,dy=b.top+b.height/2-r.top-r.height/2
  playMotion(im,[{transform:'none'},{transform:'translate('+dx/2+'px,'+(dy/2-48)+'px)'},{transform:'translate('+dx+'px,'+dy+'px) scale(.6)'}],{duration:340}).then(()=>im.remove())
 
@@ -300,7 +307,7 @@ async function act(b,z,r){
   if(a==='coin'&&z==='mat'){s.help=true;render();return}
   if(a==='coin'&&!z)z=old==='pay'?'drawer':'tray'
   const el=a==='coin'?$('[data-a=coin][data-n="'+n+'"] img'):b&&b.querySelector('img')
-  const from=r||el&&el.getBoundingClientRect(),src=el&&el.src
+  const from=r||el&&gameRect(el),src=el&&el.src
   if(a==='add'||a==='remove'){stopVoice();s.hint=false;s.help=false}
   if(a==='add'&&s.basket.length>=6){if(r)settle(b,r,true);flash('הסל מלא',1400);return}
   if(a==='add'||a==='remove')flight={src,from}
@@ -405,17 +412,20 @@ document.onpointermove=e=>{
  if(!drag||drag.id!==e.pointerId)return
 
  if(!drag.im&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>9){
-  let im=drag.im=drag.b.querySelector('img').cloneNode();drag.b.classList.add('moving');im.className='fly';im.style.width=im.style.height=stage.clientWidth*.095+'px';document.body.append(im)
+  let im=drag.im=drag.b.querySelector('img').cloneNode();drag.b.classList.add('moving');im.className='fly';im.style.width=im.style.height=stage.clientWidth*.095+'px';screenArea.append(im)
  }
- if(drag.im&&drag.b.dataset.a==='scan'){
+ if(!drag.im)return
+ const point=gamePoint(e.clientX,e.clientY)
+ const r={left:point.x-drag.im.offsetWidth/2,top:point.y-drag.im.offsetHeight/2,width:drag.im.offsetWidth,height:drag.im.offsetHeight}
+ if(drag.b.dataset.a==='scan'){
   const rect=$('.scanner').getBoundingClientRect()
   if(e.clientX>=rect.left&&e.clientX<=rect.right&&e.clientY>=rect.top&&e.clientY<=rect.bottom){
    const b=drag.b
-   const r={left:e.clientX-drag.im.offsetWidth/2,top:e.clientY-drag.im.offsetHeight/2,width:drag.im.offsetWidth,height:drag.im.offsetHeight}
    cancel();suppress=b;act(b,null,r);return
   }
  }
- if(drag.im){drag.im.style.left=e.clientX-drag.im.offsetWidth/2+'px';drag.im.style.top=e.clientY-drag.im.offsetHeight/2+'px'}
+ drag.im.style.left=r.left+'px'
+ drag.im.style.top=r.top+'px'
 }
 let suppress=null
 function cancel(){if(!drag)return;drag.b.classList.remove('moving');if(drag.im)drag.im.remove();drag=null}
@@ -423,7 +433,7 @@ document.onpointercancel=cancel
 document.onpointerup=e=>{
  if(!drag||drag.id!==e.pointerId)return
 
- let {b,im}=drag,r=im&&im.getBoundingClientRect();cancel()
+ let {b,im}=drag,r=im&&gameRect(im);cancel()
  if(!im)return
  suppress=b
  let dest=document.elementFromPoint(e.clientX,e.clientY),a=b.dataset.a
@@ -462,14 +472,71 @@ document.onclick=e=>{
  act(b,b?null:zoneAt(e.target))
 }
 document.onvisibilitychange=()=>{nextScan=null;cancel();stopVoice()}
-if(legacyLayout){
- document.documentElement.classList.add('legacy')
- function fitScreen(){
-  const width=Math.min(window.innerWidth,window.innerHeight*1.5)
-  document.documentElement.style.fontSize=width/100+'px'
+let rotated=false
+function fitScreen(){
+ const viewportWidth=window.innerWidth,viewportHeight=window.innerHeight
+ if(!viewportWidth||!viewportHeight)return
+ const width=Math.max(viewportWidth,viewportHeight)
+ const height=Math.min(viewportWidth,viewportHeight)
+ rotated=viewportHeight>viewportWidth
+ const unit=Math.min(width/100,height/56.25)
+ const toolbar=Math.min(12.5*unit,Math.max(10*unit,height-62.5*unit))
+ const sceneHeight=Math.min(height-toolbar,unit*62.5)
+ const top=(height-toolbar-sceneHeight)/2
+ document.documentElement.style.fontSize=unit+'px'
+ screenArea.style.width=width+'px'
+ screenArea.style.height=height+'px'
+ screenArea.style.setProperty('--bar-height',toolbar+'px')
+ screenArea.style.setProperty('--scene-height',sceneHeight+'px')
+ screenArea.style.setProperty('--scene-top',top+'px')
+ screenArea.classList.toggle('portrait',rotated)
+ screenArea.classList.toggle('extended',width>100*unit+1||top>1)
+ cancel()
+}
+// Transform pointer and element coordinates back to the game's landscape axes.
+function gamePoint(x,y){
+ const bounds=screenArea.getBoundingClientRect()
+ return rotated?{x:y-bounds.top,y:bounds.right-x}:{x:x-bounds.left,y:y-bounds.top}
+}
+function gameRect(element){
+ const r=element.getBoundingClientRect()
+ const p=gamePoint(rotated?r.right:r.left,r.top)
+ return {left:p.x,top:p.y,width:rotated?r.height:r.width,height:rotated?r.width:r.height}
+}
+// Browsers require a user gesture before entering full screen.
+function enterFullscreen(){
+ const root=document.documentElement
+ const orientation=window.screen&&window.screen.orientation
+ const lock=()=>{
+  if(orientation&&orientation.lock)orientation.lock('landscape').catch(()=>{})
  }
+ if(window.navigator.standalone||matchMedia('(display-mode: standalone)').matches){
+  lock()
+  return
+ }
+ const request=root.requestFullscreen||root.webkitRequestFullscreen
+ if(!request||document.fullscreenElement||document.webkitFullscreenElement)return
+ try{
+  const result=request.call(root)
+  if(result&&result.then)result.then(lock).catch(()=>{})
+ }catch{}
+}
+if(legacyLayout)document.documentElement.classList.add('legacy')
+if(typeof window.addEventListener==='function'){
  fitScreen()
  window.addEventListener('resize',fitScreen)
+ document.addEventListener('click',enterFullscreen,{once:true})
+ window.addEventListener('orientationchange',()=>requestAnimationFrame(fitScreen))
+ const prevent=event=>{if(event.cancelable)event.preventDefault()}
+ for(const name of ['gesturestart','gesturechange','gestureend','touchmove','dblclick','wheel']){
+  document.addEventListener(name,prevent,{passive:false})
+ }
+ document.addEventListener('touchstart',event=>{
+  if(event.touches.length>1){cancel();prevent(event)}
+ },{passive:false})
+ document.addEventListener('keydown',event=>{
+  if((event.ctrlKey||event.metaKey)&&['+','=','-','0'].includes(event.key))prevent(event)
+ })
 }
 async function openShop(){
  busy=true
