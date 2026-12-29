@@ -12,7 +12,11 @@
 <link rel="apple-touch-icon" href="icon-180.png" sizes="180x180">
 <link rel="icon" href="icon-192.png" sizes="192x192">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="styles/game.css?v=play11">
+<script>
+var legacyArtwork=!CSS.supports('width','1cqw')
+if(legacyArtwork)document.documentElement.classList.add('legacy')
+</script>
+<link rel="stylesheet" href="styles/game.css?v=play13">
 </head>
 <body>
 <button id="startup" type="button" onclick="location.replace('./?retry='+Date.now())">טוענים את הסופר…</button>
@@ -27,7 +31,7 @@ setTimeout(function(){
  if(!startupButton.hidden&&startupButton.textContent==='טוענים את הסופר…'){
   startupButton.textContent='נסו שוב · טעינה'
  }
-},9000)
+},20000)
 </script>
 <div id="turn" role="status" hidden>
  <svg aria-hidden="true" viewBox="0 0 160 160" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
@@ -37,15 +41,17 @@ setTimeout(function(){
  <strong>סובבו את המכשיר לרוחב</strong>
 </div>
 <main><section id="stage"></section><footer id="bar"></footer><output aria-live="polite"></output></main>
-<script src="js/shop.js?v=play11"></script>
+<script src="js/shop.js?v=play13"></script>
 <script>
 if('serviceWorker' in navigator){
  window.addEventListener('load',function(){
-  setTimeout(function(){
-   navigator.serviceWorker.register('./sw.js').catch(function(error){
+  function installOffline(){
+   if(!startupButton.hidden){setTimeout(installOffline,2000);return}
+   navigator.serviceWorker.register('./sw.js'+(legacyArtwork?'?legacy=1':'')).catch(function(error){
     console.warn('Offline installation failed',error)
    })
-  },1500)
+  }
+  setTimeout(installOffline,1500)
  })
 }
 </script>

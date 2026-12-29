@@ -290,6 +290,7 @@
       const nextRooms = { hello: ["map"], map: ["veg", "milk", "fruit", "bread", "scan"], veg: ["map", "scan"], milk: ["map", "scan"], bread: ["map", "scan"], fruit: ["map", "scan"], scan: ["pay"], pay: ["bye"], bye: ["hello"] };
       const legacyLayout = typeof CSS !== "undefined" && !CSS.supports("width", "1cqw");
       function assetPath(file) {
+        if (legacyLayout && /^(map|bread|fruit|veg|[0134])\.png$/.test(file)) return "assets/legacy/" + file.replace(".png", ".jpg");
         if (legacyLayout && file === "shop.webp") return "assets/legacy/shop.jpg";
         if (legacyLayout && file.endsWith(".webp")) return "assets/legacy/" + file.replace(".webp", ".png");
         return "assets/" + file;
@@ -353,49 +354,107 @@
         });
       }
       const roomFrames = /* @__PURE__ */ new Map();
+      let activePictures = /* @__PURE__ */ new Map();
+      const toolbarPath = legacyLayout ? "assets/legacy/toolbar.jpg" : "assets/toolbar.png";
+      function loadPicture(url, image = new Image(), decode = true) {
+        return new Promise((resolve, reject) => {
+          let decoding = false, finished = false, fallback;
+          function finish(error) {
+            if (finished) return;
+            finished = true;
+            clearTimeout(timeout);
+            clearTimeout(fallback);
+            if (check !== null) clearInterval(check);
+            image.onload = image.onerror = null;
+            if (error) reject(error);
+            else resolve(image);
+          }
+          function loaded() {
+            if (decoding || finished) return;
+            decoding = true;
+            if (!decode) return finish();
+            function drawSample() {
+              if (finished) return;
+              try {
+                const sample = document.createElement("canvas");
+                sample.width = sample.height = 1;
+                sample.getContext("2d").drawImage(image, 0, 0, 1, 1);
+                finish();
+              } catch (error) {
+                finish(error);
+              }
+            }
+            if (typeof image.decode === "function") {
+              if (legacyLayout) fallback = setTimeout(drawSample, 700);
+              image.decode().then(() => finish(), () => legacyLayout ? drawSample() : finish(new Error("Cannot decode " + url)));
+            } else if (legacyLayout) drawSample();
+            else finish();
+          }
+          function checkSize() {
+            if (image.complete && image.naturalWidth > 0) loaded();
+          }
+          const timeout = setTimeout(() => finish(new Error("Timed out loading " + url)), 15e3);
+          const check = typeof setInterval === "function" ? setInterval(checkSize, 150) : null;
+          image.onload = loaded;
+          image.onerror = () => finish(new Error("Cannot load " + url));
+          if (!image.getAttribute || image.getAttribute("src") !== url) image.src = url;
+          checkSize();
+        });
+      }
       function prepareRoom(room) {
         const file = scenery[room];
-        if (roomFrames.has(file)) return roomFrames.get(file);
-        const image = new Image();
-        const loaded = new Promise((resolve, reject) => {
-          const timeout = setTimeout(reject, 8e3);
-          image.onerror = () => {
-            clearTimeout(timeout);
-            reject();
-          };
-          image.onload = async () => {
-            try {
-              if (!legacyLayout && image.decode) await image.decode();
-              resolve(legacyLayout ? true : image);
-            } catch (error) {
-              reject(error);
-            } finally {
-              clearTimeout(timeout);
-            }
-          };
-          image.src = assetPath(file);
+        if (roomFrames.has(file)) {
+          const cached = roomFrames.get(file);
+          roomFrames.delete(file);
+          roomFrames.set(file, cached);
+          return cached;
+        }
+        const url = assetPath(file);
+        const loading = loadPicture(url).catch((error) => {
+          if (legacyLayout && file.endsWith(".png")) return loadPicture("assets/" + file);
+          if (legacyLayout && room === "hello") return loadPicture("assets/legacy/shop.png");
+          throw error;
         });
-        roomFrames.set(file, loaded);
-        loaded.catch(() => roomFrames.delete(file));
-        return loaded;
+        roomFrames.set(file, loading);
+        if (roomFrames.size > (legacyLayout ? 2 : 4)) roomFrames.delete(roomFrames.keys().next().value);
+        loading.catch(() => {
+          if (roomFrames.get(file) === loading) roomFrames.delete(file);
+        });
+        return loading;
       }
       function warmRooms(room) {
-        const rooms = nextRooms[room] || [];
-        if (legacyLayout) return;
-        for (const next of rooms) prepareRoom(next);
+        const next = nextRooms[room] || [];
+        if (room === "map") return;
+        if (next.length) prepareRoom(next[0]);
+      }
+      async function preparePictures(room, urls) {
+        const pictures = /* @__PURE__ */ new Map();
+        const pending = Array.from(/* @__PURE__ */ new Set([toolbarPath, ...urls]));
+        const background = await prepareRoom(room);
+        pictures.set(assetPath(scenery[room]), background);
+        async function loadNext() {
+          while (pending.length) {
+            const url = pending.shift();
+            const cached = activePictures.get(url);
+            const image = cached && cached.complete && cached.naturalWidth ? cached : await loadPicture(url);
+            pictures.set(url, image);
+          }
+        }
+        await Promise.all(Array.from({ length: legacyLayout ? 2 : 4 }, loadNext));
+        return pictures;
       }
       function camera(stage2, from, to) {
-        if (!canMove(stage2)) return;
+        if (legacyLayout || !canMove(stage2)) return;
         const origin = { fruit: 19, veg: 41, milk: 62, bread: 82 };
         const returning = to === "map" && origin[from];
         const focus = origin[to] || returning || (to === "scan" ? 22 : 50);
-        const layer = stage2.cloneNode(!legacyLayout);
+        const layer = stage2.cloneNode(true);
         layer.removeAttribute("id");
         layer.className = "previousRoom";
         layer.setAttribute("aria-hidden", "true");
         layer.inert = true;
         stage2.after(layer);
-        const timing = { duration: legacyLayout ? returning ? 480 : 570 : returning ? 730 : 850, easing: "cubic-bezier(.32,.05,.18,1)" };
+        const timing = { duration: returning ? 730 : 850, easing: "cubic-bezier(.32,.05,.18,1)" };
         layer.style.transformOrigin = stage2.style.transformOrigin = focus + "% 38%";
         playMotion(stage2, [{ transform: "scale(" + (returning ? 1.38 : 1.065) + ")" }, { transform: "scale(1)" }], timing);
         const movement = playMotion(layer, [
@@ -527,6 +586,7 @@
             { transform: "translate(" + dx + "px," + dy + "px) scale(.85)", opacity: 1 }
           ], { delay: index * Math.min(230, 650 / count2), duration: 680, fill: "both", easing: "ease-in-out" });
           coin.remove();
+          if (!tag.isConnected) return;
           value.textContent = balance - count2 + index + 1;
           playMotion(tag, [{ transform: "scale(1)" }, { transform: "scale(1.08)" }, { transform: "scale(1)" }], { duration: 190 });
           if (!document.hidden) beep(640 + index * 155);
@@ -770,12 +830,8 @@
         const top = 44 - 5 * column + offset;
         return 'style="left:' + left + "%;top:" + top + '%"';
       }
-      function render(displayBalance = s.wallet) {
+      function sceneMarkup(displayBalance = s.wallet) {
         let p = s.phase, html = "", controls = "", bg = scenery[p];
-        if (stage.dataset.bg !== bg) {
-          stage.dataset.bg = bg;
-          stage.style.backgroundImage = "url(" + assetPath(bg) + ")";
-        }
         const items = shoppingProgress(s);
         const list = items.map((item) => "<span>" + pic(item.product) + item.want + "</span>").join("");
         if (p === "hello") {
@@ -814,7 +870,7 @@
           html += box(loc(35, 49, 31, 28), "", "zone scanner");
           if (p === "scan") html += box(loc(67, 51, 33, 19), "", "belt");
           s.order.forEach((id, i) => {
-            const position = s.order.length === 3 ? loc(68 + i * 10.5, 53, 10, 20) : loc(69 + i * 15, 53, 14, 20);
+            const position = s.order.length === 3 ? loc(71.5 + i * 9.4, 52.5, 9.4, 16.8) : loc(72.2 + i * 13.8, 52.5, 12.8, 16.8);
             const name = labels[id] + (s.order.indexOf(id) === s.order.lastIndexOf(id) ? "" : " " + (i + 1));
             html += s.scan.includes(i) ? box(scanSlot(s, i), pic(types[id])) : btn("scan", name, pic(types[id]), "clear", position, i);
           });
@@ -843,12 +899,76 @@
           controls = btn("reset", "שחקו שוב", shopText("שחקו שוב"), "ivory");
         }
         html += box(loc(85, 2, 14, 10), pic("coin") + "<span>" + displayBalance + "</span>", "tag");
-        banner();
-        stage.innerHTML = html;
-        renderControls(controls);
+        return { html, controls, bg };
       }
-      function renderControls(controls) {
-        bar.innerHTML = controls + btn("mute", muted ? "הפעלת צליל" : "השתקת צליל", muted ? '<span aria-hidden="true">×</span>' : "", "tile speaker silence" + (muted ? " muted" : ""));
+      function controlMarkup(controls) {
+        return controls + btn("mute", muted ? "הפעלת צליל" : "השתקת צליל", muted ? '<span aria-hidden="true">×</span>' : "", "tile speaker silence" + (muted ? " muted" : ""));
+      }
+      function fragment(html) {
+        const template = document.createElement("template");
+        template.innerHTML = html;
+        return template.content;
+      }
+      async function prepareScene(balance) {
+        const view = sceneMarkup(balance);
+        const panel = fragment(view.html), buttons = fragment(controlMarkup(view.controls));
+        const images = [...panel.querySelectorAll("img"), ...buttons.querySelectorAll("img")];
+        const urls = images.map((image) => image.getAttribute("src"));
+        if (panel.querySelector(".emptyBasket")) urls.push("assets/basket-" + (s.phase === "bye" ? "bye" : "pay") + ".png");
+        if (view.bg === scenery.pay) urls.push(assetPath("triceratops.webp"));
+        view.pictures = await preparePictures(s.phase, urls);
+        view.panel = document.adoptNode(panel);
+        view.buttons = document.adoptNode(buttons);
+        await Promise.all(images.map((image) => {
+          const url = image.getAttribute("src");
+          if (!image.complete || !image.naturalWidth) image.src = url;
+          return image.complete && image.naturalWidth ? null : loadPicture(url, image, false);
+        }));
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        return view;
+      }
+      function patchChildren(parent, html) {
+        const old = new Set(Array.from(parent.children));
+        const desired = Array.from(fragment(html).children, (node) => {
+          for (const child of old) {
+            if (child.isEqualNode(node)) {
+              old.delete(child);
+              return child;
+            }
+          }
+          return node;
+        });
+        for (const child of old) {
+          finishMotion(child);
+          child.remove();
+        }
+        desired.forEach((node, i) => {
+          if (parent.children[i] !== node) parent.insertBefore(node, parent.children[i] || null);
+        });
+      }
+      let lastControls;
+      function renderControls(controls, prepared) {
+        const markup = controlMarkup(controls);
+        if (markup === lastControls) return;
+        lastControls = markup;
+        if (prepared) {
+          bar.textContent = "";
+          bar.appendChild(prepared);
+        } else if (bar.children) patchChildren(bar, markup);
+        else bar.innerHTML = markup;
+      }
+      function render(displayBalance = s.wallet, prepared) {
+        const view = prepared || sceneMarkup(displayBalance);
+        if (prepared) {
+          activePictures = view.pictures;
+          stage.style.backgroundImage = 'url("' + activePictures.get(assetPath(view.bg)).src + '")';
+          stage.textContent = "";
+          stage.appendChild(view.panel);
+        } else if (stage.children) patchChildren(stage, view.html);
+        else stage.innerHTML = view.html;
+        stage.dataset.bg = view.bg;
+        renderControls(view.controls, view.buttons);
+        banner();
       }
       function save() {
         try {
@@ -979,21 +1099,34 @@
           if (a === "coin" && !msg) coinFlight = { from, index: n };
         }
         const travelling = scenery[old] !== scenery[s.phase];
-        let motion;
+        const animateCredit = old === "receipt" && s.phase === "bye" && canMove(stage);
+        const balance = animateCredit ? s.wallet - totalOf(s) : s.wallet;
+        let motion, prepared;
         if (travelling) {
           busy = true;
           cancel();
+          const main = stage.parentNode;
+          main.setAttribute("aria-busy", "true");
+          const waiting = setTimeout(() => {
+            out.textContent = "טוענים…";
+          }, 650);
           try {
-            if (!legacyLayout) await prepareRoom(s.phase);
+            prepared = await prepareScene(balance);
           } catch (error) {
+            console.warn("Cannot prepare scene", error);
             s = JSON.parse(before);
             busy = false;
             note("לא הצלחנו לפתוח את התמונה. נסו שוב");
             return;
+          } finally {
+            clearTimeout(waiting);
+            main.removeAttribute("aria-busy");
           }
-          if (old === "receipt" && b.dataset.a === "deliver") await handOver(b);
+          if (old === "receipt" && b.dataset.a === "deliver") {
+            out.textContent = "";
+            await handOver(b);
+          }
           motion = camera(stage, old, s.phase);
-          warmRooms(s.phase);
         }
         save();
         if (!flight && a !== "scan" && s.phase !== "receipt" && old !== "receipt") beep(650);
@@ -1010,8 +1143,8 @@
           else if (s.phase === "pay") say("נכון, " + coinWords(totalOf(s)) + "! הלקוח שילם " + coinWords(s.paid) + ". שימו " + coinWords(totalOf(s)) + " בקופה.");
           else say(lines[s.phase]);
         }
-        const animateCredit = old === "receipt" && s.phase === "bye" && canMove(stage);
-        render(animateCredit ? s.wallet - totalOf(s) : s.wallet);
+        render(balance, prepared);
+        if (travelling) warmRooms(s.phase);
         if (coinFlight) fly(coinFlight.from, $('[data-coin="' + coinFlight.index + '"] img'));
         if (s.phase === "receipt" && old !== s.phase) printReceipt();
         if (old === "scan" && queuedScans.length) {
@@ -1196,9 +1329,10 @@
       async function openShop() {
         busy = true;
         const status = $("#startup");
+        if (status) status.disabled = true;
         try {
-          if (!legacyLayout) await prepareRoom(s.phase);
-          render();
+          const prepared = await prepareScene(s.wallet);
+          render(s.wallet, prepared);
           if (status) status.hidden = true;
           warmRooms(s.phase);
           if (!legacyLayout && typeof fetch === "function" && AudioEngine) {
@@ -1207,6 +1341,7 @@
         } catch (error) {
           console.error("Cannot open shop", error);
           if (status) {
+            status.disabled = false;
             status.hidden = false;
             status.textContent = "נסו שוב · מסך המשחק";
             status.onclick = () => {

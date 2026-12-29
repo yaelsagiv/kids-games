@@ -117,6 +117,7 @@ async function creditShop(balance,count){
   ],{delay:index*Math.min(230,650/count),duration:680,fill:'both',easing:'ease-in-out'})
 
   coin.remove()
+  if(!tag.isConnected)return
   value.textContent=balance-count+index+1
   playMotion(tag,[{transform:'scale(1)'},{transform:'scale(1.08)'},{transform:'scale(1)'}],{duration:190})
   if(!document.hidden)beep(640+index*155)

@@ -198,9 +198,8 @@ function drawerSlot(index,total){
  const top=44-5*column+offset
  return 'style="left:'+left+'%;top:'+top+'%"'
 }
-function render(displayBalance=s.wallet){
+function sceneMarkup(displayBalance=s.wallet){
  let p=s.phase,html='',controls='',bg=scenery[p]
- if(stage.dataset.bg!==bg){stage.dataset.bg=bg;stage.style.backgroundImage='url('+assetPath(bg)+')'}
  const items=shoppingProgress(s)
  const list=items.map(item=>'<span>'+pic(item.product)+item.want+'</span>').join('')
  if(p==='hello'){
@@ -241,7 +240,9 @@ function render(displayBalance=s.wallet){
   html+=box(loc(35,49,31,28),'','zone scanner')
   if(p==='scan')html+=box(loc(67,51,33,19),'','belt')
   s.order.forEach((id,i)=>{
-   const position=s.order.length===3?loc(68+i*10.5,53,10,20):loc(69+i*15,53,14,20)
+   const position=s.order.length===3
+    ?loc(71.5+i*9.4,52.5,9.4,16.8)
+    :loc(72.2+i*13.8,52.5,12.8,16.8)
    const name=labels[id]+(s.order.indexOf(id)===s.order.lastIndexOf(id)?'':' '+(i+1))
    html+=s.scan.includes(i)?box(scanSlot(s,i),pic(types[id])):btn('scan',name,pic(types[id]),'clear',position,i)
   })
@@ -273,12 +274,79 @@ function render(displayBalance=s.wallet){
   controls=btn('reset','שחקו שוב',shopText('שחקו שוב'),'ivory')
  }
  html+=box(loc(85,2,14,10),pic('coin')+'<span>'+displayBalance+'</span>','tag')
- banner();stage.innerHTML=html
-
- renderControls(controls)
+ return {html,controls,bg}
 }
-function renderControls(controls){
- bar.innerHTML=controls+btn('mute',muted?'הפעלת צליל':'השתקת צליל',muted?'<span aria-hidden="true">×</span>':'','tile speaker silence'+(muted?' muted':''))
+function controlMarkup(controls){
+ return controls+btn('mute',muted?'הפעלת צליל':'השתקת צליל',muted?'<span aria-hidden="true">×</span>':'','tile speaker silence'+(muted?' muted':''))
+}
+function fragment(html){
+ const template=document.createElement('template')
+ template.innerHTML=html
+ return template.content
+}
+async function prepareScene(balance){
+ const view=sceneMarkup(balance)
+ const panel=fragment(view.html),buttons=fragment(controlMarkup(view.controls))
+ const images=[...panel.querySelectorAll('img'),...buttons.querySelectorAll('img')]
+ const urls=images.map(image=>image.getAttribute('src'))
+ // Include CSS artwork and images that appear later on this same background.
+ if(panel.querySelector('.emptyBasket'))urls.push('assets/basket-'+(s.phase==='bye'?'bye':'pay')+'.png')
+ if(view.bg===scenery.pay)urls.push(assetPath('triceratops.webp'))
+ view.pictures=await preparePictures(s.phase,urls)
+ // Adopt only after preloading unique URLs. Shelf copies share one decoded resource.
+ view.panel=document.adoptNode(panel)
+ view.buttons=document.adoptNode(buttons)
+ await Promise.all(images.map(image=>{
+  const url=image.getAttribute('src')
+  if(!image.complete||!image.naturalWidth)image.src=url
+  return image.complete&&image.naturalWidth?null:loadPicture(url,image,false)
+ }))
+ await new Promise(resolve=>requestAnimationFrame(resolve))
+ return view
+}
+// Keep unchanged shelf slots, buttons and basket layers mounted across taps.
+function patchChildren(parent,html){
+ const old=new Set(Array.from(parent.children))
+ const desired=Array.from(fragment(html).children,node=>{
+  for(const child of old){
+   if(child.isEqualNode(node)){
+    old.delete(child)
+    return child
+   }
+  }
+  return node
+ })
+ for(const child of old){
+  finishMotion(child)
+  child.remove()
+ }
+ desired.forEach((node,i)=>{
+  if(parent.children[i]!==node)parent.insertBefore(node,parent.children[i]||null)
+ })
+}
+let lastControls
+function renderControls(controls,prepared){
+ const markup=controlMarkup(controls)
+ if(markup===lastControls)return
+ lastControls=markup
+ if(prepared){
+  bar.textContent=''
+  bar.appendChild(prepared)
+ }else if(bar.children)patchChildren(bar,markup)
+ else bar.innerHTML=markup
+}
+function render(displayBalance=s.wallet,prepared){
+ const view=prepared||sceneMarkup(displayBalance)
+ if(prepared){
+  activePictures=view.pictures
+  stage.style.backgroundImage='url("'+activePictures.get(assetPath(view.bg)).src+'")'
+  stage.textContent=''
+  stage.appendChild(view.panel)
+ }else if(stage.children)patchChildren(stage,view.html)
+ else stage.innerHTML=view.html
+ stage.dataset.bg=view.bg
+ renderControls(view.controls,view.buttons)
+ banner()
 }
 function save(){
  try{localStorage.setItem(key,JSON.stringify(s));localStorage.setItem(key+'-mute',muted?'1':'0')}catch(error){note('השמירה אינה זמינה')}
@@ -384,21 +452,32 @@ async function act(b,z,r){
   if(a==='coin'&&!msg)coinFlight={from,index:n}
  }
  const travelling=scenery[old]!==scenery[s.phase]
- let motion
+ const animateCredit=old==='receipt'&&s.phase==='bye'&&canMove(stage)
+ const balance=animateCredit?s.wallet-totalOf(s):s.wallet
+ let motion,prepared
  if(travelling){
   busy=true
   cancel()
-  try{if(!legacyLayout)await prepareRoom(s.phase)}
-  catch(error){
+  const main=stage.parentNode
+  main.setAttribute('aria-busy','true')
+  const waiting=setTimeout(()=>{out.textContent='טוענים…'},650)
+  try{
+   prepared=await prepareScene(balance)
+  }catch(error){
+   console.warn('Cannot prepare scene',error)
    s=JSON.parse(before)
    busy=false
    note('לא הצלחנו לפתוח את התמונה. נסו שוב')
    return
+  }finally{
+   clearTimeout(waiting)
+   main.removeAttribute('aria-busy')
   }
-
-  if(old==='receipt'&&b.dataset.a==='deliver')await handOver(b)
+  if(old==='receipt'&&b.dataset.a==='deliver'){
+   out.textContent=''
+   await handOver(b)
+  }
   motion=camera(stage,old,s.phase)
-  warmRooms(s.phase)
  }
  save();if(!flight&&a!=='scan'&&s.phase!=='receipt'&&old!=='receipt')beep(650)
  if(s.phase!==old){
@@ -416,8 +495,8 @@ async function act(b,z,r){
   else if(s.phase==='pay')say('נכון, '+coinWords(totalOf(s))+'! הלקוח שילם '+coinWords(s.paid)+'. שימו '+coinWords(totalOf(s))+' בקופה.')
   else say(lines[s.phase])
  }
- const animateCredit=old==='receipt'&&s.phase==='bye'&&canMove(stage)
- render(animateCredit?s.wallet-totalOf(s):s.wallet)
+ render(balance,prepared)
+ if(travelling)warmRooms(s.phase)
  if(coinFlight)fly(coinFlight.from,$('[data-coin="'+coinFlight.index+'"] img'))
  if(s.phase==='receipt'&&old!==s.phase)printReceipt()
  if(old==='scan'&&queuedScans.length){
@@ -568,10 +647,10 @@ if(typeof window.addEventListener==='function'){
 async function openShop(){
  busy=true
  const status=$('#startup')
+ if(status)status.disabled=true
  try{
-  // Safari 12 can miss image load events. The CSS background loads independently.
-  if(!legacyLayout)await prepareRoom(s.phase)
-  render()
+  const prepared=await prepareScene(s.wallet)
+  render(s.wallet,prepared)
   if(status)status.hidden=true
   warmRooms(s.phase)
   if(!legacyLayout&&typeof fetch==='function'&&AudioEngine){
@@ -580,6 +659,7 @@ async function openShop(){
  }catch(error){
   console.error('Cannot open shop',error)
   if(status){
+   status.disabled=false
    status.hidden=false
    status.textContent='נסו שוב · מסך המשחק'
    status.onclick=()=>{status.textContent='טוענים את הסופר…';openShop()}

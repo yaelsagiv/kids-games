@@ -229,8 +229,21 @@ footer:not(.ordering) .orderReady,
 footer .tile.checkoutReady{outline:.25rem solid #fff7af;box-shadow:0 0 1rem .2rem #ffcf39;animation:readyLight 1.5s ease-in-out infinite alternate}
 @keyframes readyLight{to{box-shadow:0 0 1.55rem .32rem #ffe570;filter:brightness(1.08)}}
 /* Checkout */
-.belt{pointer-events:none;overflow:hidden;-webkit-clip-path:polygon(0 0,100% 0,100% 100%,8% 100%);clip-path:polygon(0 0,100% 0,100% 100%,8% 100%);background:repeating-linear-gradient(67deg,#302829 0 2%,#615259 2.5%,#493d41 5% 19%,#312727 20%);background-size:155% 100%;animation:roll 4s linear infinite;box-shadow:inset 0 0 1.4rem #1f1615}
-@keyframes roll{to{background-position:calc(-10.23rem - 1.25rem) 0}}
+.belt{
+ pointer-events:none;
+ overflow:hidden;
+ /* Keep the painted rollers, metal lip and foreground leaves exposed. */
+ --surface:polygon(14% 3.5%,100% 3.5%,100% 90.5%,97% 91%,94% 93%,92% 95%,27% 95%);
+ -webkit-clip-path:var(--surface);
+ clip-path:var(--surface);
+ background:repeating-linear-gradient(67deg,#292326 0 .35rem,#53494b .52rem,#433a3d 2.63rem);
+ background-size:130% 100%;
+ background-repeat:no-repeat;
+ box-shadow:inset 0 0 1.4rem #1f1615;
+ animation:roll 4s linear infinite;
+}
+@keyframes roll{to{background-position:-6.73rem 0}}
+@media(prefers-reduced-motion:reduce){.belt{animation:none}}
 [data-a=scan],.reading{filter:drop-shadow(.2rem .65rem .32rem #210f0b99)}
 [data-a=scan]{cursor:grab}
 .reading{pointer-events:none;width:13%;height:21%;z-index:3;left:50%;top:61%;transform:translate(-50%,-50%)}
@@ -305,7 +318,11 @@ button.receipt{left:10%;bottom:33.5%;width:17%;padding:0;display:block;backgroun
 /* Keep moving layers small on the older iPad GPU. */
 .legacy .unit img,.legacy .packed img,.legacy .reading,.legacy .fly,.legacy [data-a=scan]{filter:none}
 .legacy .belt{animation:none}
-.legacy .previousRoom,.legacy .reading,.legacy .paper{will-change:transform}
+main[aria-busy="true"]{pointer-events:none}
+.legacy footer,.legacy footer .tile{background-image:url(../assets/legacy/toolbar.jpg)}
+.legacy .openingDrawer:before{background-image:url(../assets/legacy/1.jpg)}
+.legacy .zone button img,.legacy .customerGoods img,.legacy .sign [filter]{filter:none}
+.legacy .reading,.legacy .paper{will-change:transform}
 .legacy .keys.yourTurn{animation:none}
 .legacy .tile.checkoutReady,.legacy .orderReady{animation:tabletLight 1.5s ease-in-out infinite alternate}
 @keyframes tabletLight{to{box-shadow:0 0 1.55rem .32rem #ffe570}}

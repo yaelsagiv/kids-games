@@ -1,11 +1,12 @@
-const version='supermarket-play11'
+const legacy=new URL(self.location.href).searchParams.has('legacy')
+const version='supermarket-play13'+(legacy?'-legacy':'')
 const files=[
  './',
  'icon-180.png',
  'icon-192.png',
  'manifest.webmanifest',
- 'styles/game.css?v=play11',
- 'js/shop.js?v=play11',
+ 'styles/game.css?v=play13',
+ 'js/shop.js?v=play13',
  'icon-512.png',
  'audio/0.wav',
  'audio/1.wav',
@@ -50,16 +51,20 @@ const files=[
  'assets/legacy/triceratops.png',
  'assets/veg.png',
  'assets/yogurt.webp',
- 'assets/legacy/yogurt.png'
-]
+ 'assets/legacy/yogurt.png',
+ ...['0','1','3','4','map','veg','fruit','bread','toolbar'].map(name=>'assets/legacy/'+name+'.jpg')
+].filter(file=>{
+ if(!legacy)return !file.startsWith('assets/legacy/')
+ return !file.endsWith('.webp')&&!/^assets\/(0|1|3|4|map|veg|fruit|bread|toolbar)\.png$/.test(file)
+})
 // The home-screen app has a separate offline cache on older iPads.
 const root=new URL('./',self.location.href).href
 const assets=new Set(files.map(file=>new URL(file,root).href))
 self.addEventListener('install',event=>{
  event.waitUntil(caches.open(version).then(async cache=>{
   // Keep concurrent downloads low on older tablets.
-  for(let i=0;i<files.length;i+=3){
-   await cache.addAll(files.slice(i,i+3))
+  for(let i=0;i<files.length;i+=2){
+   await cache.addAll(files.slice(i,i+2))
   }
   await self.skipWaiting()
  }))
@@ -79,5 +84,5 @@ self.addEventListener('fetch',event=>{
   return
  }
  if(!assets.has(request.url))return
- event.respondWith(caches.open(version).then(cache=>cache.match(request)).then(hit=>hit||fetch(request)))
+ event.respondWith(caches.open(version).then(cache=>cache.match(request)).catch(()=>null).then(hit=>hit||fetch(request)))
 })
