@@ -34,34 +34,41 @@ let pendingVoice
 let characterSource,voiceTurn=0,welcomed=false
 const recordings=new Map()
 const characterRates={0:1.21,1:1.21*.94,2:1.21*.99,5:1.21}
-function recording(id){
- if(!recordings.has(id)){
-  const data=fetch('audio/'+id+'.wav').then(response=>{
+function recording(name){
+ if(!recordings.has(name)){
+  const data=fetch('audio/'+name).then(response=>{
    if(!response.ok)throw Error('Missing character recording')
-   return response.arrayBuffer()
+   return name.endsWith('.json')?response.json():response.arrayBuffer()
   })
-  recordings.set(id,data)
-  data.catch(()=>recordings.delete(id))
+  recordings.set(name,data)
+  data.catch(()=>recordings.delete(name))
  }
- return recordings.get(id)
+ return recordings.get(name)
+}
+// Each order is a complete MP3 sentence. Decode only the requested byte range.
+async function characterClip(id){
+ if(typeof id==='number')return (await recording(id+'.wav')).slice(0)
+ const [index,pack]=await Promise.all([recording('orders-index.json'),recording('orders.bin')])
+ const [start,end]=index[id]
+ return pack.slice(start,end)
 }
 async function characterSpeech(ids,followUp){
  stopVoice()
  if(muted)return
  const turn=voiceTurn
- const ordering=(ids.includes(1)||followUp===orderText())&&s.phase==='hello'
+ const ordering=s.phase==='hello'&&(ids.includes(1)||typeof ids[ids.length-1]==='string')
  if(ordering)bar.classList.add('ordering')
  try{
   wakeAudio()
   if(!audio)throw Error('Audio unavailable')
   for(const id of ids){
-   const data=await recording(id)
+   const data=await characterClip(id)
    if(turn!==voiceTurn||document.hidden)return
-   const buffer=await new Promise((resolve,reject)=>audio.decodeAudioData(data.slice(0),resolve,reject))
+   const buffer=await new Promise((resolve,reject)=>audio.decodeAudioData(data,resolve,reject))
    if(turn!==voiceTurn||document.hidden)return
    const source=characterSource=audio.createBufferSource()
    source.buffer=buffer
-   source.playbackRate.value=characterRates[id]
+   source.playbackRate.value=typeof id==='string'?characterRates[1]:characterRates[id]
    source.connect(audio.destination)
    await new Promise(resolve=>{
     source.onended=resolve
@@ -72,18 +79,17 @@ async function characterSpeech(ids,followUp){
    characterSource=null
   }
  }catch{
-  if(turn===voiceTurn&&!followUp)say(ids.includes(5)?lines.bye:orderText())
+  if(turn===voiceTurn&&!followUp)say(ids.includes(5)?lines.bye:orderText(),false,true)
  }
  if(turn!==voiceTurn)return
  if(ordering)bar.classList.remove('ordering')
- if(followUp)say(followUp,false,ordering||followUp===orderText())
+ if(followUp)say(followUp)
 }
 function requestOrder(){
  const first=!welcomed
  welcomed=true
- if(recordedOrder(s))characterSpeech(first?[0,1]:[1])
- else if(first)characterSpeech([0],orderText())
- else say(orderText(),false,true)
+ const id=recordedOrder(s)?1:s.order.slice().sort().join('')
+ characterSpeech(first?[0,id]:[id])
 }
 function stopVoice(){
  voiceTurn++
@@ -560,7 +566,7 @@ async function openShop(){
   render()
   warmRooms(s.phase)
   if(typeof fetch==='function'&&AudioEngine){
-   for(const id of [0,1,2,5])recording(id)
+   for(const name of ['0.wav','1.wav','2.wav','5.wav','orders-index.json','orders.bin'])recording(name)
   }
  }catch{
   bar.innerHTML=btn('retry','נסו שוב',shopText('נסו שוב'))

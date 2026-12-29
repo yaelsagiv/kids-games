@@ -69,13 +69,13 @@ function printReceipt(){
  }
 }
 function customerBasket(state){
- if(recordedOrder(state))return ''
+ const rim='<div class="customerRim"></div>'
+ if(recordedOrder(state))return rim
  const goods=state.order.map(id=>pic(types[id])).join('')
- const basket=assetPath('basket.webp')
- return '<div class="customerGoods" style="background-image:url('+basket+')">'+goods+'</div>'
+ return '<div class="emptyBasket"></div><div class="customerGoods">'+goods+'</div>'+rim
 }
 function receiptStub(){
- return '<div class="basketReceipt" role="img" aria-label="קבלה בסל"></div><div class="customerRim"></div>'
+ return '<div class="basketReceipt" role="img" aria-label="קבלה בסל"></div>'
 }
 async function handOver(paper){
  const motion=canMove(paper)
