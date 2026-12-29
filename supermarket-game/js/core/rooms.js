@@ -74,7 +74,7 @@ function prepareRoom(room){
   const timeout=setTimeout(reject,8000)
   image.onerror=()=>{clearTimeout(timeout);reject()}
   image.onload=async()=>{
-   try{if(!legacyLayout&&image.decode)await image.decode();resolve(legacyLayout?true:image)}catch{reject()}finally{clearTimeout(timeout)}
+   try{if(!legacyLayout&&image.decode)await image.decode();resolve(legacyLayout?true:image)}catch(error){reject(error)}finally{clearTimeout(timeout)}
   }
   image.src=assetPath(file)
  })

@@ -12,9 +12,16 @@
 <link rel="apple-touch-icon" href="icon-180.png" sizes="180x180">
 <link rel="icon" href="icon-192.png" sizes="192x192">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="styles/game.css?v=play09">
+<link rel="stylesheet" href="styles/game.css?v=play10">
 </head>
 <body>
+<button id="startup" type="button" onclick="location.reload()">טוענים את הסופר…</button>
+<script>
+setTimeout(function(){
+ var button=document.getElementById('startup')
+ if(!button.hidden)button.textContent='נסו שוב'
+},9000)
+</script>
 <div id="turn" role="status" hidden>
  <svg aria-hidden="true" viewBox="0 0 160 160" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
   <rect x="47" y="32" width="64" height="108" rx="12" fill="#fff4d6"/>
@@ -23,18 +30,18 @@
  <strong>סובבו את המכשיר לרוחב</strong>
 </div>
 <main><section id="stage"></section><footer id="bar"></footer><output aria-live="polite"></output></main>
-<script src="js/core/lettering.js?v=play09"></script>
-<script src="js/core/signs.js?v=play09"></script>
-<script src="js/core/order.js?v=play09"></script>
-<script src="js/core/rooms.js?v=play09"></script>
-<script src="js/scenes/checkout.js?v=play09"></script>
-<script src="js/scenes/game.js?v=play09"></script>
+<script src="js/core/lettering.js?v=play10"></script>
+<script src="js/core/signs.js?v=play10"></script>
+<script src="js/core/order.js?v=play10"></script>
+<script src="js/core/rooms.js?v=play10"></script>
+<script src="js/scenes/checkout.js?v=play10"></script>
+<script src="js/scenes/game.js?v=play10"></script>
 <script>
 if('serviceWorker' in navigator){
  window.addEventListener('load',function(){
-  navigator.serviceWorker.register('./sw.js').catch(function(error){
+  setTimeout(function(){navigator.serviceWorker.register('./sw.js').catch(function(error){
    console.warn('Offline installation failed',error)
-  })
+  })},1500)
  })
 }
 </script>

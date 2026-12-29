@@ -1,7 +1,7 @@
 const $=q=>document.querySelector(q),stage=$('#stage'),bar=$('#bar'),out=$('output')
 const key='shop-game-2-prototype',voice=window.speechSynthesis
 let s=start(),muted=false,drag,timer,audio,busy=false
-try{s=JSON.parse(localStorage.getItem(key))||s;muted=localStorage.getItem(key+'-mute')==='1'}catch{}
+try{s=JSON.parse(localStorage.getItem(key))||s;muted=localStorage.getItem(key+'-mute')==='1'}catch(error){}
 const pic=x=>'<img draggable="false" alt="" src="'+assetPath(x+(x==='coin'?'.png':'.webp'))+'">'
 const loc=(x,y,w,h)=>'style="left:'+x+'%;top:'+y+'%;width:'+w+'%;height:'+h+'%"'
 const btn=(a,label,content,cls='',pos='',n=-1)=>'<button aria-label="'+label+'" data-a="'+a+'" data-n="'+n+'" class="'+cls+'" '+pos+'>'+content+'</button>'
@@ -78,7 +78,7 @@ async function characterSpeech(ids,followUp){
    if(turn!==voiceTurn)return
    characterSource=null
   }
- }catch{
+ }catch(error){
   if(turn===voiceTurn&&!followUp)say(ids.includes(5)?lines.bye:orderText(),false,true)
  }
  if(turn!==voiceTurn)return
@@ -89,6 +89,11 @@ function requestOrder(){
  const first=!welcomed
  welcomed=true
  const id=recordedOrder(s)?1:s.order.slice().sort().join('')
+ // Start downloading the requested sentence while the greeting plays.
+ if(!muted&&AudioEngine&&typeof id==='string'){
+  recording('orders-index.json')
+  recording('orders.bin')
+ }
  characterSpeech(first?[0,id]:[id])
 }
 function stopVoice(){
@@ -133,7 +138,7 @@ function wakeAudio(){
  try{
   if(!audio)audio=new AudioEngine()
   if(audio.state==='suspended'||audio.state==='interrupted')audio.resume()
- }catch{audio=null}
+ }catch(error){audio=null}
 }
 function beep(freq=610){
  if(muted||!AudioEngine)return
@@ -276,7 +281,7 @@ function renderControls(controls){
  bar.innerHTML=controls+btn('mute',muted?'הפעלת צליל':'השתקת צליל',muted?'<span aria-hidden="true">×</span>':'','tile speaker silence'+(muted?' muted':''))
 }
 function save(){
- try{localStorage.setItem(key,JSON.stringify(s));localStorage.setItem(key+'-mute',muted?'1':'0')}catch{note('השמירה אינה זמינה')}
+ try{localStorage.setItem(key,JSON.stringify(s));localStorage.setItem(key+'-mute',muted?'1':'0')}catch(error){note('השמירה אינה זמינה')}
 }
 function fly(from,coin){
  if(!from||!canMove(coin))return
@@ -384,7 +389,7 @@ async function act(b,z,r){
   busy=true
   cancel()
   try{await prepareRoom(s.phase)}
-  catch{
+  catch(error){
    s=JSON.parse(before)
    busy=false
    note('לא הצלחנו לפתוח את התמונה. נסו שוב')
@@ -548,6 +553,7 @@ if(typeof window.addEventListener==='function'){
   resizeFrame=requestAnimationFrame(fitScreen)
  }
  fitScreen()
+ window.addEventListener('load',resize)
  window.addEventListener('resize',resize)
  window.addEventListener('orientationchange',resize)
  window.addEventListener('pageshow',resize)
@@ -561,18 +567,22 @@ if(typeof window.addEventListener==='function'){
 }
 async function openShop(){
  busy=true
+ const status=$('#startup')
  try{
   await prepareRoom(s.phase)
   render()
-  warmRooms(s.phase)
+  if(status)status.hidden=true
+  if(!legacyLayout)warmRooms(s.phase)
   if(typeof fetch==='function'&&AudioEngine){
-   for(const name of ['0.wav','1.wav','2.wav','5.wav','orders-index.json','orders.bin'])recording(name)
+   for(const name of ['0.wav','1.wav','2.wav','5.wav'])recording(name)
   }
- }catch{
-  bar.innerHTML=btn('retry','נסו שוב',shopText('נסו שוב'))
-  bar.firstChild.onclick=e=>{e.stopPropagation();openShop()}
- }
- busy=false
+ }catch(error){
+  console.error('Cannot open shop',error)
+  if(status){
+   status.hidden=false
+   status.textContent='נסו שוב'
+   status.onclick=()=>{status.textContent='טוענים את הסופר…';openShop()}
+  }
+ }finally{busy=false}
 }
 openShop()
-

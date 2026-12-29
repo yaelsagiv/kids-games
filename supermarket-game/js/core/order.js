@@ -15,11 +15,23 @@ function start(paid=7,order=[0,1]){
   wallet:60,stock:types.map(()=>10),served:0,hint:false,slots:true,history:[]}
 }
 function restore(state){
- if(!state||!state.phase||!Array.isArray(state.basket)||!Array.isArray(state.coins))return start()
+ if(!state||typeof state!=='object')return start()
+ const validPhase=['hello','map','scan','total','pay','quiz','give','receipt','bye'].includes(state.phase)||
+  Object.prototype.hasOwnProperty.call(departments,state.phase)
+ const validOrder=!state.order||Array.isArray(state.order)&&state.order.length>=2&&state.order.length<=3&&
+  state.order.every(id=>Number.isInteger(id)&&id>=0&&id<types.length)
+ if(!validPhase||!validOrder||!Array.isArray(state.basket)||!Array.isArray(state.coins)){
+  // Recover an unreadable transaction without discarding the shop balance.
+  const fresh=start()
+  if(Number.isInteger(state.wallet)&&state.wallet>=0)fresh.wallet=state.wallet
+  if(Number.isInteger(state.served)&&state.served>=0)fresh.served=state.served
+  return fresh
+ }
+ if(!Array.isArray(state.scan))state.scan=[]
  if(!state.order)state.order=[0,1]
  if(!state.slots)state.basket=state.basket.map((id,i)=>id+i*10)
  state.slots=true
- state.history=state.history||[]
+ state.history=Array.isArray(state.history)?state.history:[]
  const stock=state.stock||[]
  state.stock=types.map((_,i)=>Number.isInteger(stock[i])?Math.max(0,stock[i]):10)
  if(state.phase==='pay'){

@@ -10,6 +10,8 @@ body{
 @supports(height:100svh){body{height:100svh}}
 main{width:100rem;height:66.25rem;flex:none;position:relative}
 [hidden]{display:none!important}
+#startup{position:fixed;z-index:100;top:50%;left:50%;transform:translate(-50%,-50%);font-size:22px;min-height:54px;white-space:nowrap}
+#startup:not([hidden])~main{visibility:hidden}
 #turn{width:90%;text-align:center;color:#fff2ca;font:700 24px Arial,sans-serif;font-size:clamp(20px,5vw,34px)}
 #turn svg{width:140px;width:clamp(108px,32vw,180px);display:block;margin:0 auto 1em;color:#ffc760}
 #turn svg rect,#turn svg path{stroke:#ffcf77}
