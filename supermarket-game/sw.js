@@ -1,16 +1,11 @@
-const version='supermarket-play10'
+const version='supermarket-play11'
 const files=[
  './',
  'icon-180.png',
  'icon-192.png',
  'manifest.webmanifest',
- 'styles/game.css?v=play10',
- 'js/core/lettering.js?v=play10',
- 'js/core/signs.js?v=play10',
- 'js/core/order.js?v=play10',
- 'js/core/rooms.js?v=play10',
- 'js/scenes/checkout.js?v=play10',
- 'js/scenes/game.js?v=play10',
+ 'styles/game.css?v=play11',
+ 'js/shop.js?v=play11',
  'icon-512.png',
  'audio/0.wav',
  'audio/1.wav',
@@ -47,7 +42,7 @@ const files=[
  'assets/seller.webp',
  'assets/legacy/seller.png',
  'assets/shop.webp',
- 'assets/legacy/shop.png',
+ 'assets/legacy/shop.jpg',
  'assets/tomato.webp',
  'assets/legacy/tomato.png',
  'assets/toolbar.png',

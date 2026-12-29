@@ -1,0 +1,1225 @@
+(() => {
+  var __getOwnPropNames = Object.getOwnPropertyNames;
+  var __commonJS = (cb, mod) => function __require() {
+    try {
+      return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+    } catch (e) {
+      throw mod = 0, e;
+    }
+  };
+  var require_stdin = __commonJS({
+    "<stdin>"(exports, module) {
+      const shopLetters = {
+        "א": [43, "M1 1H13L28 21Q33 17 31 1H42Q44 23 34 28L43 45H31L15 23Q10 27 12 45H1Q-1 21 9 16Z"],
+        "ב": [42, "M2 1H21Q37 1 37 18V36H42V45H1V36H26V18Q26 10 19 10H2Z"],
+        "ג": [31, "M7 1H17Q25 1 25 11L30 45H19L17 34Q12 44 1 45V34Q17 31 14 15Q14 10 10 10H7Z"],
+        "ד": [41, "M1 1H40V10H35V45H24V10H1Z"],
+        "ה": [43, "M1 1H23Q42 1 42 19V45H31V19Q31 10 22 10H1ZM2 22H13V45H2Z"],
+        "ו": [15, "M1 1Q14 -2 14 10V45H3V14Q3 9 1 9Z"],
+        "ז": [28, "M1 1H27V10H19Q14 20 22 45H10Q3 24 8 10H1Z"],
+        "ח": [42, "M1 1H23Q41 1 41 19V45H30V19Q30 10 21 10H12V45H1Z"],
+        "ט": [44, "M1 1H12V25Q12 36 22 36Q32 36 32 22Q32 5 19 12V2Q43 -6 43 21Q43 46 21 46Q1 46 1 26Z"],
+        "י": [15, "M1 1Q14 -2 14 10V21H3V13Q3 9 1 9Z"],
+        "כ": [37, "M1 1H15Q36 1 36 23T15 45H1V35H14Q25 35 25 23T14 11H1Z"],
+        "ך": [37, "M1 1H19Q36 1 36 19V59H25V19Q25 10 17 10H1Z"],
+        "ל": [37, "M1 -11H12V1H28Q40 1 35 17L19 45L9 41L24 14Q26 10 21 10H1Z"],
+        "מ": [46, "M0 2Q11 -3 13 9Q17 0 28 0Q45 0 45 23Q45 45 29 45H20V36H26Q34 36 34 23Q34 10 26 10Q19 10 17 22L12 45H1L7 18Z"],
+        "ם": [43, "M1 1H24Q42 1 42 18V45H1ZM12 10V36H31V19Q31 10 22 10Z"],
+        "נ": [28, "M7 1H15Q26 1 26 14V45H1V36H15V16Q15 10 10 10H7Z"],
+        "ן": [15, "M1 1Q14 -2 14 10V59H3V14Q3 9 1 9Z"],
+        "ס": [43, "M1 1H23Q42 1 42 22Q42 46 21 46Q1 46 1 24ZM12 10V24Q12 36 21 36Q31 36 31 22Q31 10 22 10Z"],
+        "ע": [42, "M1 1H13L20 33Q30 31 30 1H41Q41 37 24 41L1 46V36L9 35Z"],
+        "פ": [44, "M2 35Q32 42 32 22Q32 10 20 9Q11 9 12 17Q12 21 19 20V27Q1 31 1 15Q1 -1 20 0Q43 0 43 22Q43 51 2 45Z"],
+        "ף": [43, "M19 27Q1 31 1 15Q1 0 20 0Q42 0 42 22V59H31V22Q31 9 20 9Q12 9 12 16Q12 21 19 20Z"],
+        "צ": [41, "M1 1H13L24 20Q31 17 29 1H40Q42 20 30 27L39 38V45H1V36H24Z"],
+        "ץ": [41, "M1 1H13L24 20Q31 17 29 1H40Q42 20 30 27L35 34V59H24V36Z"],
+        "ק": [42, "M1 1H29Q52 1 30 42L20 38Q35 10 26 10H1ZM1 21H12V59H1Z"],
+        "ר": [37, "M1 1H17Q36 1 36 19V45H25V19Q25 10 16 10H1Z"],
+        "ש": [52, "M1 1H11V21Q21 21 21 11V1H31V12Q31 28 12 29Q13 37 25 37Q41 37 41 20V1H51V21Q51 46 25 46Q1 46 1 23Z"],
+        "ת": [47, "M2 1H27Q46 1 46 19V45H35V19Q35 10 26 10H18V34Q18 48 1 45V36Q7 37 7 31V10H2Z"],
+        "?": [31, "M1 5Q6 0 16 0Q30 0 30 12Q30 19 23 23Q18 26 18 30H9Q9 21 15 17Q24 9 15 9Q10 9 5 13ZM9 36H19V45H9Z"],
+        "!": [14, "M1 1H13L11 30H3ZM2 36H12V45H2Z"],
+        " ": [14, ""]
+      };
+      function shopText(text, arch = false) {
+        const shapes = Array.from(text, (ch) => shopLetters[ch]);
+        if (shapes.some((g) => !g)) return text;
+        const width = shapes.reduce((v, [w]) => v + w + 7, 3);
+        let x = 3;
+        const paths = shapes.reverse().map(([w, d]) => {
+          const u = (x + w / 2) / width - 0.5;
+          const rise = arch ? width * 0.17 * (u * u - 0.071) : 0;
+          const tilt = arch ? Math.atan(0.34 * u) * 180 / Math.PI : 0;
+          const path = d ? '<path transform="translate(' + x + " " + rise + ") rotate(" + tilt + " " + w / 2 + ' 23)" d="' + d + '"/>' : "";
+          x += w + 7;
+          return path;
+        }).join("");
+        return '<svg class="shopText" role="img" aria-label="' + text + '" viewBox="0 -15 ' + x + ' 77" width="' + x + '" height="77" fill="currentColor" fill-rule="evenodd" stroke="currentColor" stroke-width="3.35" stroke-linejoin="round">' + paths + "</svg>";
+      }
+      function woodTitle(text) {
+        const track = '<svg class="track" viewBox="0 0 60 60" aria-hidden="true"><path fill="currentColor" d="M29 54C18 52 1 31 5 25Q9 18 24 33C21 21 21 4 28 4Q37 3 36 32C42 23 52 12 56 19Q60 28 41 49Q36 55 29 54"/></svg>';
+        return track + shopText(text, true) + track;
+      }
+      const speechShape = '<svg class="cloud" viewBox="0 0 420 232" preserveAspectRatio="none" aria-hidden="true"><defs><radialGradient id="paper" cx=".42" cy=".38" r=".74"><stop stop-color="#fffef9"/><stop offset=".76" stop-color="#fff8ee"/><stop offset="1" stop-color="#f7e7ce"/></radialGradient></defs><path fill="url(#paper)" stroke="#80432a" stroke-width="2.6" d="M300 198C258 209 211 211 162 208C65 202 7 168 7 108C7 41 82 7 195 6C309 3 387 36 389 103Q391 148 348 178Q351 204 407 224Q337 225 300 198Z"/></svg>';
+      const engravings = {
+        milk: [
+          "M1 12L17 2L24 10V22H1ZM1 12L24 10M6 16h1M16 15h1M12 19h1M14 7h1",
+          "M7 1H19V5H7ZM8 5V9Q4 11 4 15V23H22V15Q22 11 18 9V5M5 14H21"
+        ],
+        fruit: [
+          "M1 16Q16 19 21 3L20 0L23 -1L24 3C27 23 5 28 1 16ZM6 19Q17 21 22 9",
+          "M13 7C-2 -2 -3 25 9 23Q12 21 15 23C26 25 30 0 13 7ZM13 8L10 0M13 5Q15 -2 23 0Q20 6 13 5M6 11L5 14"
+        ],
+        veg: [
+          "M2 16Q6 10 17 3C24 -1 28 7 22 12Q15 20 6 22Q-1 22 2 16ZM6 17Q13 14 20 7M11 10L12 10M15 15L16 15",
+          "M8 6C-3 7 -1 23 12 23C27 23 27 6 17 6ZM12 6L14 0M12 6L5 3L8 7L5 10L12 8L18 11L17 7L21 4Z"
+        ],
+        bread: [
+          "M2 15C3 7 17 -3 23 5Q30 14 12 22Q0 26 2 15ZM7 9Q11 9 13 14M12 5Q16 5 18 10M3 14Q7 14 8 18",
+          "M13 10C10 -5 0 5 1 16Q2 23 11 20M11 16C13 3 23 0 24 15C25 26 9 26 11 16Z"
+        ]
+      };
+      function departmentSign(id, title) {
+        const [left, right] = engravings[id];
+        const board = "M119 10Q200 -5 281 10Q290 11 288 21L285 36Q284 45 273 43Q200 31 127 43Q116 45 115 35L112 20Q110 12 119 10Z";
+        const label = shopText(title, true).replace('class="shopText"', 'class="woodLabel"').replace(/width="\d+" height="77"/, 'x="154" y="4" width="92" height="29"');
+        return `<svg class="sign sign-${id}" viewBox="0 0 400 225" aria-label="${title}" role="img">
+ <defs>
+ <linearGradient id="timber" x2="0" y2="1"><stop stop-color="#f8ac62"/><stop offset=".24" stop-color="#ed9149"/><stop offset=".63" stop-color="#ffca79"/><stop offset="1" stop-color="#da7732"/></linearGradient>
+ <linearGradient id="shine"><stop stop-color="#a2420d" stop-opacity=".3"/><stop offset=".48" stop-color="#fff4c3" stop-opacity=".32"/><stop offset="1" stop-color="#ad491c" stop-opacity=".32"/></linearGradient>
+ <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".048 .83" numOctaves="3"/></filter>
+ <clipPath id="edge"><path d="${board}"/></clipPath>
+ </defs>
+ <path d="${board}" transform="translate(0 2)" fill="#8b350e" stroke="#652707"/>
+ <path d="${board}" fill="url(#timber)" stroke="#b6531b" stroke-width="1.2"/>
+ <g clip-path="url(#edge)">
+ <path d="${board}" fill="url(#shine)"/>
+ <path d="${board}" fill="none" stroke="#ffdd97" stroke-width="2"/>
+ <path d="${board}" filter="url(#grain)" opacity=".21"/>
+ <path d="M114 18Q196 2 288 17M112 34Q149 26 176 30T288 32M120 23Q153 17 166 19M231 12Q250 12 285 21" stroke="#ab4810" opacity=".15" fill="none" stroke-width=".6"/>
+ </g>
+ ${[133, 268].map((x) => `<g transform="translate(${x} 0)"><circle cy="10" r="3.1" fill="#672604"/><path d="M0 -2V10" stroke="#713516" stroke-width="4" stroke-linecap="round"/><path d="M-.7 0V9" stroke="#d08a47" stroke-width="1.1"/></g>`).join("")}
+ <g fill="#ffcd79" fill-opacity=".48" stroke="#80350e" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round">
+ <path transform="translate(121 16) rotate(-9) scale(.95)" d="${left}"/>
+ <path transform="translate(254 12) rotate(9) scale(.95)" d="${right}"/>
+ </g>${label}</svg>`;
+      }
+      const departments = { fruit: [2, 3], veg: [4, 0], milk: [5, 1, 6], bread: [7, 8] };
+      const types = ["cucumber", "yogurt", "apple", "banana", "tomato", "milk", "cheese", "bread", "eggs"];
+      const labels = ["מלפפון", "יוגורט", "תפוח", "בננה", "עגבנייה", "חלב", "גבינה", "לחם", "ביצים"];
+      const prices = [1, 2, 2, 1, 1, 3, 3, 2, 1];
+      const limit = 10;
+      const kind = (id) => id % 10;
+      const priceOf = (state, line) => prices[state.order[line]];
+      const totalOf = (state) => state.order.reduce((sum, id) => sum + prices[id], 0);
+      const signature = (items) => items.slice().sort().join(",");
+      const recordedOrder = (state) => signature(state.order) === "0,1";
+      const pick = (items) => items[Math.floor(Math.random() * items.length)];
+      function start(paid = 7, order = [0, 1]) {
+        return {
+          paid,
+          order,
+          phase: "hello",
+          basket: [],
+          scan: [],
+          answer: "",
+          coins: Array(paid).fill("mat"),
+          wallet: 60,
+          stock: types.map(() => 10),
+          served: 0,
+          hint: false,
+          slots: true,
+          history: []
+        };
+      }
+      function restore(state) {
+        if (!state || typeof state !== "object") return start();
+        const validPhase = ["hello", "map", "scan", "total", "pay", "quiz", "give", "receipt", "bye"].includes(state.phase) || Object.prototype.hasOwnProperty.call(departments, state.phase);
+        const validOrder = !state.order || Array.isArray(state.order) && state.order.length >= 2 && state.order.length <= 3 && state.order.every((id) => Number.isInteger(id) && id >= 0 && id < types.length);
+        if (!validPhase || !validOrder || !Array.isArray(state.basket) || !Array.isArray(state.coins)) {
+          const fresh = start();
+          if (Number.isInteger(state.wallet) && state.wallet >= 0) fresh.wallet = state.wallet;
+          if (Number.isInteger(state.served) && state.served >= 0) fresh.served = state.served;
+          return fresh;
+        }
+        if (!Array.isArray(state.scan)) state.scan = [];
+        if (!state.order) state.order = [0, 1];
+        if (!state.slots) state.basket = state.basket.map((id, i) => id + i * 10);
+        state.slots = true;
+        state.history = Array.isArray(state.history) ? state.history : [];
+        const stock = state.stock || [];
+        state.stock = types.map((_, i) => Number.isInteger(stock[i]) ? Math.max(0, stock[i]) : 10);
+        if (state.phase === "pay") {
+          state.coins = state.coins.map((v) => v === "tray" ? "mat" : v);
+          if (count(state, "drawer") > totalOf(state)) state.coins.fill("mat");
+          if (count(state, "drawer") === totalOf(state)) state.phase = "quiz";
+        }
+        return state;
+      }
+      function nextRound(previous) {
+        const stock = previous.stock.slice();
+        const history = [signature(previous.order), ...previous.history].slice(0, 6);
+        function available() {
+          const orders2 = [];
+          function extend(items, first, sum) {
+            if (items.length >= 2 && signature(items) !== history[0]) orders2.push(items);
+            if (items.length === 3) return;
+            for (let id = first; id < types.length; id++) {
+              if (sum + prices[id] > limit || items.filter((x) => x === id).length >= stock[id]) continue;
+              extend(items.concat(id), id, sum + prices[id]);
+            }
+          }
+          extend([], 0, 0);
+          return orders2;
+        }
+        let orders = available();
+        if (!orders.length) {
+          stock.fill(10);
+          orders = available();
+        }
+        const fresh = orders.filter((items) => !history.includes(signature(items)));
+        if (fresh.length) orders = fresh;
+        const size = previous.served % 3 === 2 ? 3 : 2;
+        const same = previous.served % 4 === 1;
+        const preferred = orders.filter((items) => items.length === size && new Set(items).size === 1 === same);
+        const order = pick(preferred.length ? preferred : orders);
+        const total = order.reduce((sum, id) => sum + prices[id], 0);
+        const payments = [];
+        for (let paid2 = total; paid2 <= limit; paid2++) if (paid2 !== previous.paid || total === limit) payments.push(paid2);
+        const paid = previous.served % 5 === 3 ? total : pick(payments);
+        return Object.assign(start(paid, order), { stock, history, wallet: previous.wallet, served: previous.served });
+      }
+      function shoppingProgress(s2) {
+        return Array.from(new Set(s2.order), (id) => ({
+          id,
+          product: types[id],
+          name: labels[id],
+          want: s2.order.filter((x) => x === id).length,
+          have: s2.basket.filter((slot) => kind(slot) === id).length
+        }));
+      }
+      function extraItem(s2, index) {
+        const id = kind(s2.basket[index]);
+        return s2.basket.slice(0, index + 1).filter((slot) => kind(slot) === id).length > s2.order.filter((x) => x === id).length;
+      }
+      function ready(s2) {
+        return s2.basket.length === s2.order.length && shoppingProgress(s2).every((item) => item.have === item.want);
+      }
+      function count(s2, place) {
+        return s2.coins.filter((x) => x === place).length;
+      }
+      function choices(s2) {
+        const answer = s2.paid - totalOf(s2);
+        const first = Math.max(0, Math.min(answer - 1, limit - 2));
+        return [first, first + 1, first + 2];
+      }
+      function change(s2, action, n, target) {
+        const p = s2.phase, shopping = p === "map" || !!departments[p];
+        const total = totalOf(s2);
+        if ((p === "hello" || shopping) && action === "map") s2.phase = "map";
+        if (p === "map" && Object.prototype.hasOwnProperty.call(departments, action)) s2.phase = action;
+        if (action === "add" && departments[p] && Number.isInteger(n) && n >= 0 && departments[p].includes(kind(n)) && Math.floor(n / 10) < s2.stock[kind(n)] && !s2.basket.includes(n) && s2.basket.length < 6) {
+          s2.basket.push(n);
+          s2.review = false;
+        }
+        if (shopping && action === "remove" && s2.basket.includes(n)) {
+          s2.basket.splice(s2.basket.indexOf(n), 1);
+          s2.review = false;
+        }
+        if (shopping && action === "checkout") {
+          if (ready(s2)) s2.phase = "scan";
+          else {
+            s2.review = true;
+            s2.help = true;
+            s2.hint = false;
+            if (s2.basket.some((_, i) => extraItem(s2, i))) return "אוי, יש בסל מוצר שהלקוח לא ביקש. בואו נבדוק את הסל.";
+            return "משהו חסר בסל. בואו נבדוק את הרשימה.";
+          }
+        }
+        if (action === "scan" && p === "scan" && Number.isInteger(n) && n >= 0 && n < s2.order.length && !s2.scan.includes(n)) {
+          s2.scan.push(n);
+          if (s2.scan.length === s2.order.length) s2.phase = "total";
+        }
+        if (action === "hint") {
+          s2.hint = true;
+          s2.help = false;
+        }
+        if (p === "total") {
+          if (action === "key" && Number.isInteger(n) && n >= 0 && n <= 9) s2.answer = s2.answer === "1" && n === 0 ? "10" : String(n);
+          if (action === "erase") s2.answer = "";
+          if (action === "ok") {
+            if (s2.answer !== String(total)) {
+              s2.answer = "";
+              s2.help = true;
+              const words = ["אפס", "אחד", "שתיים", "שלוש"];
+              return "נסו שוב. כמה זה " + s2.scan.map((i) => words[priceOf(s2, i)]).join(" ועוד ") + "?";
+            }
+            s2.phase = "pay";
+          }
+        }
+        if ((p === "pay" || p === "give") && action === "coin" && s2.coins[n] === "mat") {
+          const goal = p === "pay" ? "drawer" : "tray";
+          if (target !== goal) {
+            s2.help = true;
+            return goal === "drawer" ? "קודם נשים מטבעות בקופה" : "את העודף מחזירים ללקוח";
+          }
+          s2.coins[n] = goal;
+          if (p === "pay" && count(s2, "drawer") === total) s2.phase = "quiz";
+          if (p === "give" && !count(s2, "mat")) s2.phase = "receipt";
+        }
+        if (p === "quiz" && action === "choose") {
+          if (n !== count(s2, "mat")) {
+            s2.help = true;
+            return "נספור שוב את המטבעות שנשארו";
+          }
+          s2.phase = n === 0 ? "receipt" : "give";
+        }
+        if (p === "receipt" && action === "deliver") s2.phase = "bye";
+        if (p !== s2.phase) {
+          s2.hint = false;
+          s2.help = false;
+          if (s2.phase === "bye") {
+            s2.wallet += total;
+            for (const id of s2.order) s2.stock[id]--;
+            s2.served++;
+          }
+        }
+      }
+      if (typeof module !== "undefined") module.exports = { start, restore, nextRound, change, ready, count, shoppingProgress, choices, priceOf, totalOf, types, prices, departments, limit };
+      const scenery = { hello: "shop.webp", map: "map.png", fruit: "fruit.png", bread: "bread.png", veg: "veg.png", milk: "3.png", scan: "0.png", total: "0.png", pay: "1.png", quiz: "1.png", give: "1.png", receipt: "1.png", bye: "4.png" };
+      const nextRooms = { hello: ["map"], map: ["veg", "milk", "fruit", "bread", "scan"], veg: ["map", "scan"], milk: ["map", "scan"], bread: ["map", "scan"], fruit: ["map", "scan"], scan: ["pay"], pay: ["bye"], bye: ["hello"] };
+      const legacyLayout = typeof CSS !== "undefined" && !CSS.supports("width", "1cqw");
+      function assetPath(file) {
+        if (legacyLayout && file === "shop.webp") return "assets/legacy/shop.jpg";
+        if (legacyLayout && file.endsWith(".webp")) return "assets/legacy/" + file.replace(".webp", ".png");
+        return "assets/" + file;
+      }
+      const activeMotion = /* @__PURE__ */ new WeakMap();
+      let motionNumber = 0;
+      function canMove(element) {
+        return !!element && !matchMedia("(prefers-reduced-motion: reduce)").matches && (typeof element.animate === "function" || typeof document !== "undefined" && !!document.head);
+      }
+      function finishMotion(element) {
+        const finish = activeMotion.get(element);
+        if (finish) finish();
+      }
+      function playMotion(element, frames, options) {
+        finishMotion(element);
+        if (!canMove(element)) return Promise.resolve();
+        if (element.animate && !legacyLayout) {
+          const animation = element.animate(frames, options);
+          if (animation.finished) {
+            const finish = () => animation.finish();
+            activeMotion.set(element, finish);
+            return animation.finished.catch(() => {
+            }).then(() => {
+              if (activeMotion.get(element) === finish) activeMotion.delete(element);
+            });
+          }
+          animation.cancel();
+        }
+        const name = "gameMotion" + ++motionNumber;
+        const sheet = document.createElement("style");
+        const rules = frames.map((frame, index) => {
+          const pct = 100 * (frame.offset === void 0 ? index / (frames.length - 1) : frame.offset);
+          const properties = Object.keys(frame).filter((key2) => key2 !== "offset").map((key2) => {
+            const prop = key2 === "easing" ? "animation-timing-function" : key2;
+            return prop + ":" + frame[key2];
+          });
+          return pct + "%{" + properties.join(";") + "}";
+        });
+        sheet.textContent = "@keyframes " + name + "{" + rules.join("") + "}";
+        document.head.appendChild(sheet);
+        return new Promise((resolve) => {
+          const previous = element.style.animation;
+          const finish = (event) => {
+            if (event && event.animationName !== name) return;
+            clearTimeout(timeout);
+            element.removeEventListener("animationend", finish);
+            if (options.fill === "forwards") {
+              const last = frames[frames.length - 1];
+              for (const key2 of Object.keys(last)) if (key2 !== "offset" && key2 !== "easing") element.style[key2] = last[key2];
+            }
+            element.style.animation = previous;
+            sheet.remove();
+            activeMotion.delete(element);
+            resolve();
+          };
+          const delay = options.delay || 0;
+          const timeout = setTimeout(finish, options.duration + delay + 120);
+          activeMotion.set(element, finish);
+          element.addEventListener("animationend", finish);
+          element.style.animation = name + " " + options.duration + "ms " + (options.easing || "ease") + " " + delay + "ms both";
+        });
+      }
+      const roomFrames = /* @__PURE__ */ new Map();
+      function prepareRoom(room) {
+        const file = scenery[room];
+        if (roomFrames.has(file)) return roomFrames.get(file);
+        const image = new Image();
+        const loaded = new Promise((resolve, reject) => {
+          const timeout = setTimeout(reject, 8e3);
+          image.onerror = () => {
+            clearTimeout(timeout);
+            reject();
+          };
+          image.onload = async () => {
+            try {
+              if (!legacyLayout && image.decode) await image.decode();
+              resolve(legacyLayout ? true : image);
+            } catch (error) {
+              reject(error);
+            } finally {
+              clearTimeout(timeout);
+            }
+          };
+          image.src = assetPath(file);
+        });
+        roomFrames.set(file, loaded);
+        loaded.catch(() => roomFrames.delete(file));
+        return loaded;
+      }
+      function warmRooms(room) {
+        const rooms = nextRooms[room] || [];
+        if (legacyLayout) return;
+        for (const next of rooms) prepareRoom(next);
+      }
+      function camera(stage2, from, to) {
+        if (!canMove(stage2)) return;
+        const origin = { fruit: 19, veg: 41, milk: 62, bread: 82 };
+        const returning = to === "map" && origin[from];
+        const focus = origin[to] || returning || (to === "scan" ? 22 : 50);
+        const layer = stage2.cloneNode(!legacyLayout);
+        layer.removeAttribute("id");
+        layer.className = "previousRoom";
+        layer.setAttribute("aria-hidden", "true");
+        layer.inert = true;
+        stage2.after(layer);
+        const timing = { duration: legacyLayout ? returning ? 480 : 570 : returning ? 730 : 850, easing: "cubic-bezier(.32,.05,.18,1)" };
+        layer.style.transformOrigin = stage2.style.transformOrigin = focus + "% 38%";
+        playMotion(stage2, [{ transform: "scale(" + (returning ? 1.38 : 1.065) + ")" }, { transform: "scale(1)" }], timing);
+        const movement = playMotion(layer, [
+          { opacity: 1, transform: "scale(1)" },
+          { opacity: 0.96, offset: 0.27 },
+          { opacity: 0, transform: "scale(" + (returning ? 1.03 : 1.42) + ")" }
+        ], timing);
+        return movement.then(() => {
+          layer.remove();
+          stage2.style.transformOrigin = "";
+        });
+      }
+      function equation(state) {
+        const prices2 = state.scan.map((index) => priceOf(state, index)).join(" + ");
+        return state.phase === "total" ? prices2 + " = " + (state.answer || "?") : prices2;
+      }
+      function receipt(state) {
+        const price = (value) => '<span class="receiptPrice">' + pic("coin") + value + "</span>";
+        const rows = state.scan.map((index) => "<div>" + pic(types[state.order[index]]) + price(priceOf(state, index)) + "</div>");
+        const total = totalOf(state);
+        const label = state.scan.map((index) => labels[state.order[index]] + ", " + coinWords(priceOf(state, index))).join(". ");
+        const paper = '<span class="paper' + (state.order.length === 3 ? " three" : "") + '"><span class="brand">' + pic("triceratops") + shopText("קבלה") + "</span>" + rows.join("") + '<div><span class="totalLabel">' + shopText("סה") + "״" + shopText("כ") + "</span>" + price(total) + "</div></span>";
+        return btn("deliver", "מסירת קבלה. " + label + ". סך הכל " + total + " מטבעות", paper, "receipt");
+      }
+      function scanSlot(state, i) {
+        const three = state.order.length === 3;
+        return loc(three ? 46 + i * 5.3 : 47 + i * 7, 26, three ? 6.3 : 8, 13);
+      }
+      async function scanItem(button, from, i) {
+        const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const scanner = $(".scanner");
+        const area = stage.getBoundingClientRect();
+        const item = button.querySelector("img").cloneNode();
+        item.className = "reading";
+        stage.append(item);
+        const left = from.left + from.width / 2 - area.left;
+        const top = from.top + from.height / 2 - area.top;
+        const at = (x, y, scale) => ({
+          transform: "translate(-50%,-50%) translate(" + (x - area.width * 0.5) + "px," + (y - area.height * 0.61) + "px) scale(" + scale + ")"
+        });
+        button.style.visibility = "hidden";
+        const move = async (frames, duration) => {
+          if (!reduced) await playMotion(item, frames, { duration, fill: "forwards", easing: "ease-in-out" });
+        };
+        const center = at(area.width * 0.5, area.height * 0.61, 1.18);
+        try {
+          await move([at(left, top, 1), center], left > area.width * 0.67 ? 430 : 150);
+          scanner.classList.add("readingNow");
+          beep(1320);
+          if (!reduced) setTimeout(() => {
+            if (scanner.isConnected && !document.hidden) beep(1760);
+          }, 85);
+          const price = document.createElement("div");
+          price.className = "pricePop";
+          price.innerHTML = pic("coin") + priceOf(s, i);
+          scanner.append(price);
+          await move([center, center], 480);
+          scanner.classList.remove("readingNow");
+          await move([center, at(area.width * 0.5, area.height * 0.41, 0.94), at(area.width * (s.order.length === 3 ? 0.4915 + 0.053 * i : 0.51 + 0.07 * i), area.height * 0.33, 0.64)], 350);
+        } finally {
+          item.remove();
+          scanner.textContent = "";
+          scanner.classList.remove("readingNow");
+          button.style.visibility = "";
+        }
+      }
+      function printReceipt() {
+        const paper = $(".receipt");
+        if (!canMove(paper)) return;
+        paper.style.overflow = "hidden";
+        playMotion(paper.firstElementChild, [
+          { transform: "translateY(100%)" },
+          { transform: "translateY(0)" }
+        ], { duration: 950, easing: "ease-out" }).then(() => {
+          paper.style.overflow = "";
+        });
+        for (let tick = 0; tick < 7; tick++) {
+          setTimeout(() => {
+            if (paper.isConnected && s.phase === "receipt" && !document.hidden) beep(230 + tick % 2 * 60);
+          }, tick * 110);
+        }
+      }
+      function customerBasket(state) {
+        const rim = '<div class="customerRim"></div>';
+        if (recordedOrder(state)) return rim;
+        const goods = state.order.map((id) => pic(types[id])).join("");
+        return '<div class="emptyBasket"></div><div class="customerGoods">' + goods + "</div>" + rim;
+      }
+      function receiptStub() {
+        return '<div class="basketReceipt" role="img" aria-label="קבלה בסל"></div>';
+      }
+      async function handOver(paper) {
+        const motion = canMove(paper);
+        if (motion) {
+          finishMotion(paper.firstElementChild);
+          paper.style.overflow = "";
+          await playMotion(paper, [
+            { transform: "rotate(-4deg)" },
+            { transform: "translate(23rem,-13rem) rotate(6deg) scale(.65)", offset: 0.52 },
+            { transform: "translate(41.3rem,-9.6rem) rotate(9deg) scale(.25)" }
+          ], { duration: 800, easing: "ease-in-out", fill: "forwards" });
+        }
+        paper.remove();
+        stage.insertAdjacentHTML("beforeend", receiptStub());
+        if (motion) {
+          await playMotion(stage.querySelector(".basketReceipt"), [
+            { transform: "translateY(-3rem) rotate(9deg)" },
+            { transform: "rotate(9deg)" }
+          ], { duration: 330, easing: "ease-out" });
+        }
+        if (motion) await new Promise((resolve) => setTimeout(resolve, legacyLayout ? 280 : 650));
+      }
+      async function creditShop(balance, count2) {
+        const tag = $(".tag");
+        if (!canMove(tag)) return;
+        const value = tag.querySelector("span");
+        const target = tag.querySelector("img").getBoundingClientRect();
+        value.textContent = balance - count2;
+        const flights = Array.from({ length: count2 }, async (_, index) => {
+          const coin = tag.querySelector("img").cloneNode();
+          coin.className = "earning";
+          stage.append(coin);
+          const start2 = coin.getBoundingClientRect();
+          const dx = target.left + target.width / 2 - start2.left - start2.width / 2;
+          const dy = target.top + target.height / 2 - start2.top - start2.height / 2;
+          await playMotion(coin, [
+            { transform: "translate(0,0) scale(.6)", opacity: 0 },
+            { transform: "translate(15rem,-15rem) scale(1.12)", opacity: 1, offset: 0.32 },
+            { transform: "translate(" + dx + "px," + dy + "px) scale(.85)", opacity: 1 }
+          ], { delay: index * Math.min(230, 650 / count2), duration: 680, fill: "both", easing: "ease-in-out" });
+          coin.remove();
+          value.textContent = balance - count2 + index + 1;
+          playMotion(tag, [{ transform: "scale(1)" }, { transform: "scale(1.08)" }, { transform: "scale(1)" }], { duration: 190 });
+          if (!document.hidden) beep(640 + index * 155);
+        });
+        await Promise.all(flights);
+        value.textContent = balance;
+      }
+      const $ = (q) => document.querySelector(q);
+      const stage = $("#stage");
+      const bar = $("#bar");
+      const out = $("output");
+      const key = "shop-game-2-prototype";
+      const voice = window.speechSynthesis;
+      let s = start();
+      let muted = false;
+      let drag;
+      let timer;
+      let audio;
+      let busy = false;
+      try {
+        s = JSON.parse(localStorage.getItem(key)) || s;
+        muted = localStorage.getItem(key + "-mute") === "1";
+      } catch (error) {
+      }
+      const pic = (x) => '<img draggable="false" alt="" src="' + assetPath(x + (x === "coin" ? ".png" : ".webp")) + '">';
+      const loc = (x, y, w, h) => 'style="left:' + x + "%;top:" + y + "%;width:" + w + "%;height:" + h + '%"';
+      const btn = (a, label, content, cls = "", pos = "", n = -1) => '<button aria-label="' + label + '" data-a="' + a + '" data-n="' + n + '" class="' + cls + '" ' + pos + ">" + content + "</button>";
+      const box = (pos, c, cls = "") => "<div " + pos + ' class="' + cls + '">' + c + "</div>";
+      s = restore(s);
+      const orderWords = [
+        ["מלפפון אחד", "שני מלפפונים", "שלושה מלפפונים"],
+        ["יוגורט אחד", "שני יוגורטים", "שלושה יוגורטים"],
+        ["תפוח אחד", "שני תפוחים", "שלושה תפוחים"],
+        ["בננה אחת", "שתי בננות", "שלוש בננות"],
+        ["עגבנייה אחת", "שתי עגבניות", "שלוש עגבניות"],
+        ["קרטון חלב אחד", "שני קרטוני חלב", "שלושה קרטוני חלב"],
+        ["גבינה אחת", "שתי גבינות", "שלוש גבינות"],
+        ["כיכר לחם אחת", "שתי כיכרות לחם", "שלוש כיכרות לחם"],
+        ["ביצה אחת", "שתי ביצים", "שלוש ביצים"]
+      ];
+      const number = ["אפס", "אחד", "שניים", "שלושה", "ארבעה", "חמישה", "שישה", "שבעה", "שמונה", "תשעה", "עשרה"];
+      const coinWords = (n) => n === 1 ? "מטבע אחד" : n === 2 ? "שני מטבעות" : number[n] + " מטבעות";
+      function orderText() {
+        const list = shoppingProgress(s).map((item) => orderWords[item.id][item.want - 1]);
+        return "אפשר בבקשה " + (list.length === 1 ? list[0] : list.slice(0, -1).join(", ") + " ו" + list[list.length - 1]) + "?";
+      }
+      const lines = { get hello() {
+        return orderText();
+      }, map: "בחרו מחלקה", veg: "ירקות", milk: "מוצרי חלב", bread: "לחם וביצים", fruit: "פירות", scan: "העבירו את המוצרים בסורק", total: "כמה עולה הכל ביחד?", get pay() {
+        return "הלקוח שילם " + s.paid + " מטבעות. שימו " + totalOf(s) + " מטבעות בקופה.";
+      }, quiz: "כמה עודף נשאר?", give: "החזירו את העודף ללקוח", receipt: "לחצו על הקבלה כדי למסור אותה ללקוח", bye: "תודה רבה! להתראות!" };
+      function changeExplanation(state) {
+        const left = state.paid - count(state, "drawer");
+        const result = left === 0 ? "אפס. אין עודף." : coinWords(left) + ".";
+        return coinWords(state.paid) + " פחות " + number[count(state, "drawer")] + ", שָׁוֶה " + result;
+      }
+      let pendingVoice;
+      let characterSource;
+      let voiceTurn = 0;
+      let welcomed = false;
+      const recordings = /* @__PURE__ */ new Map();
+      const characterRates = { 0: 1.21, 1: 1.21 * 0.94, 2: 1.21 * 0.99, 5: 1.21 };
+      function recording(name) {
+        if (!recordings.has(name)) {
+          const data = fetch("audio/" + name).then((response) => {
+            if (!response.ok) throw Error("Missing character recording");
+            return name.endsWith(".json") ? response.json() : response.arrayBuffer();
+          });
+          recordings.set(name, data);
+          data.catch(() => recordings.delete(name));
+        }
+        return recordings.get(name);
+      }
+      async function characterClip(id) {
+        if (typeof id === "number") return (await recording(id + ".wav")).slice(0);
+        const [index, pack] = await Promise.all([recording("orders-index.json"), recording("orders.bin")]);
+        const [start2, end] = index[id];
+        return pack.slice(start2, end);
+      }
+      async function characterSpeech(ids, followUp) {
+        stopVoice();
+        if (muted) return;
+        const turn = voiceTurn;
+        const ordering = s.phase === "hello" && (ids.includes(1) || typeof ids[ids.length - 1] === "string");
+        if (ordering) bar.classList.add("ordering");
+        try {
+          wakeAudio();
+          if (!audio) throw Error("Audio unavailable");
+          for (const id of ids) {
+            const data = await characterClip(id);
+            if (turn !== voiceTurn || document.hidden) return;
+            const buffer = await new Promise((resolve, reject) => audio.decodeAudioData(data, resolve, reject));
+            if (turn !== voiceTurn || document.hidden) return;
+            const source = characterSource = audio.createBufferSource();
+            source.buffer = buffer;
+            source.playbackRate.value = typeof id === "string" ? characterRates[1] : characterRates[id];
+            source.connect(audio.destination);
+            await new Promise((resolve) => {
+              source.onended = resolve;
+              source.start(0);
+            });
+            source.disconnect();
+            if (turn !== voiceTurn) return;
+            characterSource = null;
+          }
+        } catch (error) {
+          if (turn === voiceTurn && !followUp) say(ids.includes(5) ? lines.bye : orderText(), false, true);
+        }
+        if (turn !== voiceTurn) return;
+        if (ordering) bar.classList.remove("ordering");
+        if (followUp) say(followUp);
+      }
+      function requestOrder() {
+        const first = !welcomed;
+        welcomed = true;
+        const id = recordedOrder(s) ? 1 : s.order.slice().sort().join("");
+        if (!muted && AudioEngine && typeof id === "string") {
+          recording("orders-index.json");
+          recording("orders.bin");
+        }
+        characterSpeech(first ? [0, id] : [id]);
+      }
+      function stopVoice() {
+        voiceTurn++;
+        if (characterSource) {
+          characterSource.stop();
+          characterSource = null;
+        }
+        clearTimeout(pendingVoice);
+        if (bar.classList) bar.classList.remove("ordering");
+        if (voice) voice.cancel();
+      }
+      function say(t, queue = false, customer = false) {
+        if (!queue) stopVoice();
+        if (muted || !voice) return;
+        const ordering = s.phase === "hello" && t === orderText();
+        if (ordering) bar.classList.add("ordering");
+        function finishOrder() {
+          bar.classList.remove("ordering");
+        }
+        function speak(attempt) {
+          const voices = voice.getVoices();
+          const v = voices.find((v2) => v2.localService && /^(he|iw)/i.test(v2.lang)) || voices.find((v2) => /^(he|iw)/i.test(v2.lang));
+          if (!v && attempt < 20) {
+            pendingVoice = setTimeout(() => speak(attempt + 1), 100);
+            return;
+          }
+          const u = new SpeechSynthesisUtterance(t);
+          if (v) u.voice = v;
+          u.lang = "he-IL";
+          u.rate = customer ? 1.05 : 0.88;
+          if (customer) u.pitch = 1.35;
+          if (ordering) u.onend = u.onerror = finishOrder;
+          voice.speak(u);
+        }
+        speak(0);
+      }
+      function speakChange() {
+        say(changeExplanation(s) + " " + lines[s.phase]);
+      }
+      const AudioEngine = window.AudioContext || window.webkitAudioContext;
+      function wakeAudio() {
+        if (muted || !AudioEngine) return;
+        try {
+          if (!audio) audio = new AudioEngine();
+          if (audio.state === "suspended" || audio.state === "interrupted") audio.resume();
+        } catch (error) {
+          audio = null;
+        }
+      }
+      function beep(freq = 610) {
+        if (muted || !AudioEngine) return;
+        wakeAudio();
+        if (!audio) return;
+        let osc = audio.createOscillator(), g = audio.createGain();
+        osc.frequency.value = freq;
+        osc.connect(g);
+        g.connect(audio.destination);
+        g.gain.value = 0.07;
+        g.gain.exponentialRampToValueAtTime(1e-3, audio.currentTime + 0.16);
+        osc.start();
+        osc.stop(audio.currentTime + 0.17);
+      }
+      let feedback = "";
+      function banner() {
+        out.textContent = feedback || (["scan", "total", "pay", "quiz", "give", "receipt"].includes(s.phase) ? lines[s.phase] : "");
+      }
+      function flash(t, ms) {
+        clearTimeout(timer);
+        feedback = t;
+        banner();
+        timer = setTimeout(() => {
+          feedback = "";
+          banner();
+        }, ms);
+      }
+      function note(t) {
+        flash(t, 3500);
+        say(t);
+      }
+      const hintButton = () => btn("hint", "רמז", "", "tile lamp" + (s.help ? " call" : ""));
+      function settle(item, from, dragged) {
+        if (!canMove(item) || !from) return;
+        const dest = item.getBoundingClientRect();
+        const dx = from.left + from.width / 2 - dest.left - dest.width / 2;
+        const dy = from.top + from.height / 2 - dest.top - dest.height / 2;
+        const arc = Math.min(stage.clientHeight * 0.21, Math.hypot(dx, dy) * 0.31);
+        const start2 = Math.min(from.width, from.height) / Math.min(dest.width, dest.height);
+        const at = (x, y, scale, angle) => "translate(" + x + "px," + y + "px) rotate(" + angle + "deg) scale(" + scale + ")";
+        playMotion(item, [
+          { transform: at(dx, dy, start2, 0), easing: "ease-out" },
+          { transform: at(dx * 0.52, dy * 0.52 - arc, 1.09, dx > 0 ? -8 : 8), offset: 0.42, easing: "ease-in" },
+          { transform: "scale(1.05,.93)", offset: 0.76, easing: "ease-out" },
+          { transform: "translateY(-5%) scale(.98,1.02)", offset: 0.88 },
+          { transform: "none" }
+        ], { duration: dragged ? 320 : 530 });
+      }
+      function shoppingNote(map) {
+        const items = shoppingProgress(s);
+        const complete = ready(s);
+        const description = items.map((i) => i.want + " " + i.name + (i.have === i.want ? " נאסף" : "")).join(", ");
+        const cards = items.map(({ product, have, want }) => {
+          const done = have === want;
+          const mark = done ? '<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-11" fill="none" stroke="white" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>' : "";
+          return '<span class="requestItem' + (done ? " collected" : !have && s.hint ? " missing" : "") + '"><i>' + pic(product) + (done ? "<em>" + mark + "</em>" : "") + '</i><b dir="ltr">' + want + "</b></span>";
+        }).join("");
+        return btn(
+          "order",
+          "רשימת קניות, " + description + (complete ? ", ההזמנה מוכנה" : ""),
+          cards,
+          "shoppingNote" + (items.length === 3 ? " many" : "") + (complete ? " allDone" : ""),
+          map ? loc(36, 1, 28, 13) : loc(73, 16, 26, 19)
+        );
+      }
+      function drawerSlot(index, total) {
+        const column = index % 3;
+        const row = Math.floor(index / 3);
+        const rows = Math.ceil(total / 3);
+        const offset = (row - (rows - 1) / 2) * (rows === 3 ? 19.5 : 28);
+        const left = 17.5 + 28 * column + offset * 0.18;
+        const top = 44 - 5 * column + offset;
+        return 'style="left:' + left + "%;top:" + top + '%"';
+      }
+      function render(displayBalance = s.wallet) {
+        let p = s.phase, html = "", controls = "", bg = scenery[p];
+        if (stage.dataset.bg !== bg) {
+          stage.dataset.bg = bg;
+          stage.style.backgroundImage = "url(" + assetPath(bg) + ")";
+        }
+        const items = shoppingProgress(s);
+        const list = items.map((item) => "<span>" + pic(item.product) + item.want + "</span>").join("");
+        if (p === "hello") {
+          html += box(loc(33, 3, 36, 11), woodTitle("הסופר שלי"), "woodTitle") + box(loc(4, 21, 26, 54), pic("seller"), "alive") + box(loc(69, 25, 28, 51), pic("triceratops"), "alive") + box(loc(38, 44, 24, 34), pic("basket"));
+          html += btn("again", "הזמנה", speechShape + '<span class="orderPics">' + list + "</span>", "clear greeting" + (items.length === 3 ? " many" : ""), loc(34, 16, 35, 27));
+          controls = btn("map", "לסופר", pic("basket") + shopText("לסופר"), "ivory orderReady");
+        } else if (p === "map" || departments[p]) {
+          const missing = items.find((item) => item.have < item.want);
+          const needed = missing ? missing.id : -1;
+          const map = p === "map", fridge = p === "milk";
+          if (map) {
+            Object.keys(departments).forEach((id, i) => html += btn(id, lines[id], "", "clear entrance" + (s.hint && departments[id].includes(needed) ? " glow" : ""), loc([9, 31, 52, 72][i], 14, 20, 48)));
+          } else {
+            html += departmentSign(p, lines[p]);
+            departments[p].forEach((type, row) => {
+              const x2 = fridge ? 43 : 32.5, w = fridge ? 5.25 : 7.1, h = fridge ? 9.3 : 11.4;
+              const y2 = fridge ? 30 + row * 20 : 31 + row * 30;
+              html += box(loc(x2 - 2, y2 - 2, w * 5 + 4, h * 2 + 4), "", "returnArea");
+              for (let slot = 0; slot < s.stock[type]; slot++) {
+                const id = slot * 10 + type;
+                if (!s.basket.includes(id)) html += btn("add", labels[type] + " " + (slot + 1), pic(types[type]), "clear unit" + (s.hint && needed === type ? " glow" : ""), loc(x2 + slot % 5 * w, y2 + Math.floor(slot / 5) * h, w, h), id);
+              }
+            });
+          }
+          html += shoppingNote(map);
+          const x = map ? 36 : 70, y = map ? 61 : 54;
+          html += box(loc(x, y, 29, 39), "", "zone basket");
+          s.basket.forEach((id, j) => {
+            const i = kind(id), extra = s.hint && extraItem(s, j);
+            html += btn("remove", "להחזיר " + labels[i], pic(types[i]), "clear packed" + (j < 3 ? " front" : "") + (extra ? " extra" : ""), loc((map ? 37.6 : 72.1) + [1, 0, 2][j % 3] * 7.4, (map ? 76 : 71.5) - (j >= 3 ? 10 : 0) - (j % 3 ? 1.4 : 0), 8, 15), id);
+          });
+          if (s.basket.length) html += box("", "", "rim " + (map ? "mapRim" : "shopRim"));
+          controls = hintButton() + (map ? "" : btn("map", "לסופר", pic("basket") + shopText("לסופר"), "ivory" + (s.hint && needed >= 0 && !departments[p].includes(needed) ? " glow" : ""))) + btn("checkout", "לקופה", "", "tile checkout" + (ready(s) ? " checkoutReady" : ""));
+        } else if (p === "scan" || p === "total") {
+          html += box(loc(8, 31, 21, 11), equation(s) || "—", "display equation" + (s.order.length === 3 ? " long" : ""));
+          html += box(loc(35, 49, 31, 28), "", "zone scanner");
+          if (p === "scan") html += box(loc(67, 51, 33, 19), "", "belt");
+          s.order.forEach((id, i) => {
+            const position = s.order.length === 3 ? loc(68 + i * 10.5, 53, 10, 20) : loc(69 + i * 15, 53, 14, 20);
+            const name = labels[id] + (s.order.indexOf(id) === s.order.lastIndexOf(id) ? "" : " " + (i + 1));
+            html += s.scan.includes(i) ? box(scanSlot(s, i), pic(types[id])) : btn("scan", name, pic(types[id]), "clear", position, i);
+          });
+          html += box(loc(8.8, 45.6, 21.2, 32.3), [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => btn("key", n, n, "", "", n)).join("") + btn("erase", "מחיקה", "⌫") + btn("key", "0", "0", "", "", 0) + btn("ok", "אישור", "✓", "green"), "keys " + (p === "scan" ? 'locked" inert="' : ""));
+          controls = p === "scan" ? "" : hintButton() + (s.hint ? '<div class="prices">' + s.scan.map((i) => "<div>" + pic(types[s.order[i]]) + "<div>" + pic("coin").repeat(priceOf(s, i)) + "</div></div>").join("<b>+</b>") + "</div>" : "");
+        } else if (["pay", "quiz", "give", "receipt"].includes(p)) {
+          html += customerBasket(s);
+          const goal = p === "pay" ? "drawer" : p === "give" ? "tray" : "mat";
+          html += box(loc(9, 47, 20, 16), p === "pay" ? count(s, "drawer") + " / " + totalOf(s) : s.paid + " − " + totalOf(s) + " = " + (p === "quiz" ? "?" : s.paid - totalOf(s)), "display");
+          for (const [z, pos] of [["drawer", loc(7, 67, 29, 23)], ["mat", loc(36, 57, 28, 34)], ["tray", loc(69, 62, 26, 24)]]) {
+            const amount = count(s, z);
+            let coins = "", index = 0;
+            s.coins.forEach((v, i) => {
+              if (v !== z) return;
+              coins += z === "mat" && p !== "quiz" ? btn("coin", "מטבע " + (i + 1), pic("coin"), "clear", "", i) : '<span data-coin="' + i + '" ' + (z === "drawer" ? drawerSlot(index++, amount) : "") + ">" + pic("coin") + "</span>";
+            });
+            html += "<div " + pos + ' data-zone="' + z + '" class="zone ' + (z === "drawer" ? "rows-" + Math.ceil(amount / 3) + " " : amount > 8 ? "crowded " : "") + (z === goal && s.hint ? "glow" : "") + '">' + coins + "</div>";
+          }
+          controls = hintButton() + (p === "quiz" ? choices(s).map((n) => btn("choose", n, n, "choice", "", n)).join("") : "");
+          if (p === "receipt") {
+            html += box("", "", "printerSlot") + receipt(s);
+            controls = "";
+          }
+        } else {
+          html += customerBasket(s) + receiptStub();
+          controls = btn("reset", "שחקו שוב", shopText("שחקו שוב"), "ivory");
+        }
+        html += box(loc(85, 2, 14, 10), pic("coin") + "<span>" + displayBalance + "</span>", "tag");
+        banner();
+        stage.innerHTML = html;
+        renderControls(controls);
+      }
+      function renderControls(controls) {
+        bar.innerHTML = controls + btn("mute", muted ? "הפעלת צליל" : "השתקת צליל", muted ? '<span aria-hidden="true">×</span>' : "", "tile speaker silence" + (muted ? " muted" : ""));
+      }
+      function save() {
+        try {
+          localStorage.setItem(key, JSON.stringify(s));
+          localStorage.setItem(key + "-mute", muted ? "1" : "0");
+        } catch (error) {
+          note("השמירה אינה זמינה");
+        }
+      }
+      function fly(from, coin) {
+        if (!from || !canMove(coin)) return;
+        const dest = coin.getBoundingClientRect();
+        const dx = from.left + from.width / 2 - dest.left - dest.width / 2;
+        const dy = from.top + from.height / 2 - dest.top - dest.height / 2;
+        const scale = Math.min(from.width, from.height) / Math.min(dest.width, dest.height);
+        playMotion(coin, [
+          { transform: "translate(" + dx + "px," + dy + "px) scale(" + scale + ")" },
+          { transform: "translate(" + dx / 2 + "px," + (dy / 2 - stage.clientHeight * 0.12) + "px) scale(" + (scale + 1) / 2 + ")" },
+          { transform: "none" }
+        ], { duration: 340 });
+      }
+      const queuedScans = [];
+      async function act(b, z, r) {
+        if (busy) {
+          if (b && b.dataset.a === "scan" && b.style.visibility !== "hidden" && $(".reading")) {
+            const line = Number(b.dataset.n);
+            if (!queuedScans.includes(line)) queuedScans.push(line);
+          }
+          if (b && stage.parentNode.querySelector(".previousRoom")) {
+            for (const el of [stage, ...stage.parentNode.querySelectorAll(".previousRoom")]) {
+              finishMotion(el);
+            }
+            const retry = () => {
+              if (!b.isConnected) return;
+              if (!busy) act(b, z, r);
+              else if (stage.parentNode.querySelector(".previousRoom")) requestAnimationFrame(retry);
+            };
+            requestAnimationFrame(retry);
+          }
+          return;
+        }
+        const before = JSON.stringify(s);
+        let flight, coinFlight;
+        let a = b && b.dataset.a, n = Number(b && b.dataset.n), old = s.phase;
+        clearTimeout(timer);
+        feedback = "";
+        banner();
+        if (!a) return;
+        if (a === "mute") {
+          muted = !muted;
+          stopVoice();
+          if (old === "receipt") {
+            if (!muted) say(lines.receipt);
+            save();
+            renderControls("");
+            return;
+          }
+          if (!muted) {
+            if (old === "give") speakChange();
+            else if (old === "hello" || old === "map" || departments[old]) requestOrder();
+            else if (old === "bye") characterSpeech([5]);
+            else say(lines[old]);
+          }
+        } else if (a === "order" && ready(s)) {
+          say("כל המוצרים בסל. אפשר לגשת לקופה!");
+          return;
+        } else if (a === "again" || a === "order") {
+          if (old !== "hello") flash(orderText(), 3500);
+          requestOrder();
+          return;
+        } else if (a === "wrong") {
+          note("נחפש את המוצרים שברשימה");
+          return;
+        } else if (a === "extra") {
+          note("לחצו על המוצר המיותר בסל");
+          return;
+        } else if (a === "reset") {
+          if (old !== "bye") return;
+          s = nextRound(s);
+        } else {
+          if (a === "coin" && z === "mat") {
+            s.help = true;
+            render();
+            return;
+          }
+          if (a === "coin" && !z) z = old === "pay" ? "drawer" : "tray";
+          const el = a === "coin" ? $('[data-a=coin][data-n="' + n + '"] img') : b && b.querySelector("img");
+          const from = r || el && el.getBoundingClientRect(), src = el && el.src;
+          if (a === "add" || a === "remove") {
+            stopVoice();
+            s.hint = false;
+            s.help = false;
+          }
+          if (a === "add" && s.basket.length >= 6) {
+            if (r) settle(b, r, true);
+            flash("הסל מלא", 1400);
+            return;
+          }
+          if (a === "add" || a === "remove") flight = { src, from };
+          if (a === "scan") {
+            if (old !== "scan" || s.scan.includes(n) || b.isConnected === false) return;
+            if (!muted) wakeAudio();
+            busy = true;
+            stopVoice();
+            try {
+              await scanItem(b, from, n);
+            } finally {
+              busy = false;
+            }
+          }
+          let msg = change(s, a, n, z);
+          if (a === "hint") {
+            const missing = shoppingProgress(s).find((item) => item.have < item.want);
+            msg = { pay: "העבירו מטבע אחד בכל פעם למגירה", quiz: "ספרו את המטבעות שבאמצע", give: "העבירו את מה שנשאר למגש", total: "ספרו את המטבעות למטה" }[old];
+            if (!msg) {
+              if (s.basket.some((_, i) => extraItem(s, i))) msg = "נחזיר את המוצרים המיותרים למדף";
+              else if (!missing) msg = "אפשר לגשת לקופה";
+              else {
+                const dept = Object.keys(departments).find((key2) => departments[key2].includes(missing.id));
+                msg = "נחפש " + missing.name + " במחלקת " + lines[dept];
+              }
+            }
+          }
+          if (msg && a === "checkout") {
+            flash(msg, 4500);
+            characterSpeech([2], msg);
+          } else if (msg) note(msg);
+          if (a === "coin" && !msg) coinFlight = { from, index: n };
+        }
+        const travelling = scenery[old] !== scenery[s.phase];
+        let motion;
+        if (travelling) {
+          busy = true;
+          cancel();
+          try {
+            if (!legacyLayout) await prepareRoom(s.phase);
+          } catch (error) {
+            s = JSON.parse(before);
+            busy = false;
+            note("לא הצלחנו לפתוח את התמונה. נסו שוב");
+            return;
+          }
+          if (old === "receipt" && b.dataset.a === "deliver") await handOver(b);
+          motion = camera(stage, old, s.phase);
+          warmRooms(s.phase);
+        }
+        save();
+        if (!flight && a !== "scan" && s.phase !== "receipt" && old !== "receipt") beep(650);
+        if (s.phase !== old) {
+          if (s.phase === "map") {
+            if (old === "hello" && !welcomed) requestOrder();
+            else if (old !== "hello") stopVoice();
+          } else if (s.phase === "hello") {
+            welcomed = false;
+            requestOrder();
+          } else if (s.phase === "bye") characterSpeech([5]);
+          else if (old === "quiz") speakChange();
+          else if (old === "give" && s.phase === "receipt") say(lines.receipt, true);
+          else if (s.phase === "pay") say("נכון, " + coinWords(totalOf(s)) + "! הלקוח שילם " + coinWords(s.paid) + ". שימו " + coinWords(totalOf(s)) + " בקופה.");
+          else say(lines[s.phase]);
+        }
+        const animateCredit = old === "receipt" && s.phase === "bye" && canMove(stage);
+        render(animateCredit ? s.wallet - totalOf(s) : s.wallet);
+        if (coinFlight) fly(coinFlight.from, $('[data-coin="' + coinFlight.index + '"] img'));
+        if (s.phase === "receipt" && old !== s.phase) printReceipt();
+        if (old === "scan" && queuedScans.length) {
+          const next = $('[data-a=scan][data-n="' + queuedScans.shift() + '"]');
+          if (next) return act(next);
+        }
+        if (old === "scan" && s.phase === "total") $(".keys").classList.add("yourTurn");
+        if (old === "total" && s.phase === "pay" && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          const drawer = document.createElement("div");
+          drawer.className = "openingDrawer";
+          stage.append(drawer);
+          drawer.addEventListener("animationend", () => drawer.remove(), { once: true });
+          setTimeout(() => drawer.remove(), 1350);
+        }
+        if (travelling) {
+          await motion;
+          busy = false;
+          if (animateCredit) await creditShop(s.wallet, totalOf(s));
+          return;
+        }
+        if (flight) {
+          const end = $("[data-a=" + (a === "add" ? "remove" : "add") + '][data-n="' + n + '"]');
+          settle(end, flight.from, !!r);
+          if (!muted) {
+            wakeAudio();
+            const delay = end && !matchMedia("(prefers-reduced-motion: reduce)").matches ? r ? 243 : 403 : 0;
+            setTimeout(() => {
+              if (!document.hidden && s.phase === old) beep(a === "add" ? 445 : 330);
+            }, delay);
+          }
+        }
+      }
+      function zoneAt(element) {
+        const zone = element.closest("[data-zone]");
+        return zone && zone.dataset.zone;
+      }
+      document.onpointerdown = (e) => {
+        suppress = null;
+        if (busy || !e.isPrimary || e.button !== 0) return;
+        const b = e.target.closest("button");
+        if (!b || !["add", "remove", "coin", "scan"].includes(b.dataset.a)) return;
+        drag = { b, x: e.clientX, y: e.clientY, id: e.pointerId };
+        if (b.setPointerCapture) b.setPointerCapture(e.pointerId);
+      };
+      document.onpointermove = (e) => {
+        if (!drag || drag.id !== e.pointerId) return;
+        if (!drag.im && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > Math.max(7, stage.clientWidth * 0.012)) {
+          let im = drag.im = drag.b.querySelector("img").cloneNode();
+          drag.b.classList.add("moving");
+          im.className = "fly";
+          im.style.width = im.style.height = stage.clientWidth * 0.095 + "px";
+          document.body.append(im);
+        }
+        if (drag.im && drag.b.dataset.a === "scan") {
+          const rect = $(".scanner").getBoundingClientRect();
+          if (e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom) {
+            const b = drag.b;
+            const r = { left: e.clientX - drag.im.offsetWidth / 2, top: e.clientY - drag.im.offsetHeight / 2, width: drag.im.offsetWidth, height: drag.im.offsetHeight };
+            cancel();
+            suppress = b;
+            act(b, null, r);
+            return;
+          }
+        }
+        if (drag.im) {
+          drag.im.style.left = e.clientX - drag.im.offsetWidth / 2 + "px";
+          drag.im.style.top = e.clientY - drag.im.offsetHeight / 2 + "px";
+        }
+      };
+      let suppress = null;
+      function cancel() {
+        if (!drag) return;
+        drag.b.classList.remove("moving");
+        if (drag.im) drag.im.remove();
+        drag = null;
+      }
+      document.onpointercancel = cancel;
+      document.onpointerup = (e) => {
+        if (!drag || drag.id !== e.pointerId) return;
+        let { b, im } = drag, r = im && im.getBoundingClientRect();
+        cancel();
+        if (!im) return;
+        suppress = b;
+        let dest = document.elementFromPoint(e.clientX, e.clientY), a = b.dataset.a;
+        if (!dest) {
+          settle(b, r, true);
+          return;
+        }
+        const zone = zoneAt(dest);
+        if (a === "coin" && zone || a === "add" && dest.closest(".basket,[data-a=remove]") || a === "remove" && dest.closest(".returnArea,.unit,.entrance,[data-a=map]") || a === "scan" && dest.closest(".scanner")) act(b, zone, r);
+        else if (a === "add" || a === "remove" || a === "scan") settle(b, r, true);
+      };
+      if (typeof document.addEventListener === "function" && !window.PointerEvent) {
+        const touchPoint = (touch) => ({
+          target: touch.target,
+          clientX: touch.clientX,
+          clientY: touch.clientY,
+          pointerId: touch.identifier,
+          isPrimary: true,
+          button: 0
+        });
+        document.addEventListener("touchstart", (event) => {
+          if (event.touches.length !== 1) return;
+          wakeAudio();
+          document.onpointerdown(touchPoint(event.changedTouches[0]));
+        }, { passive: true });
+        document.addEventListener("touchmove", (event) => {
+          if (!drag) return;
+          event.preventDefault();
+          document.onpointermove(touchPoint(event.changedTouches[0]));
+        }, { passive: false });
+        document.addEventListener("touchend", (event) => {
+          if (!drag) return;
+          if (drag.im) event.preventDefault();
+          document.onpointerup(touchPoint(event.changedTouches[0]));
+        }, { passive: false });
+        document.addEventListener("touchcancel", cancel);
+      }
+      document.onclick = (e) => {
+        if (e.target.id === "startup" || e.target.closest("main[hidden]")) return;
+        wakeAudio();
+        if (e.detail && e.target.closest("button") === suppress && suppress) {
+          suppress = null;
+          return;
+        }
+        const b = e.target.closest("button");
+        act(b, b ? null : zoneAt(e.target));
+      };
+      document.onvisibilitychange = () => {
+        queuedScans.length = 0;
+        cancel();
+        stopVoice();
+      };
+      if (legacyLayout) document.documentElement.classList.add("legacy");
+      if (typeof window.addEventListener === "function") {
+        let fitScreen2 = function() {
+          const bounds = document.body.getBoundingClientRect();
+          const style = getComputedStyle(document.body);
+          const inset = (side) => parseFloat(style["padding" + side]) || 0;
+          const width = Math.min(window.innerWidth, bounds.width) - inset("Left") - inset("Right");
+          let height = Math.min(window.innerHeight, bounds.height) - inset("Top") - inset("Bottom");
+          if (width <= 0 || height <= 0) return;
+          if (legacyLayout && width === previousWidth && height > previousHeight && width >= height && width >= previousHeight) height = previousHeight;
+          if (width === previousWidth && height === previousHeight) return;
+          previousWidth = width;
+          previousHeight = height;
+          cancel();
+          const portrait = height > width;
+          main.hidden = portrait;
+          turn.hidden = !portrait;
+          if (portrait) {
+            queuedScans.length = 0;
+            stopVoice();
+            return;
+          }
+          document.documentElement.style.fontSize = Math.min(width / 100, height / 66.25) + "px";
+        }, resize2 = function() {
+          cancelAnimationFrame(resizeFrame);
+          resizeFrame = requestAnimationFrame(fitScreen2);
+        };
+        var fitScreen = fitScreen2, resize = resize2;
+        const main = $("main"), turn = $("#turn");
+        let previousWidth = 0, previousHeight = 0, resizeFrame;
+        fitScreen2();
+        window.addEventListener("load", resize2);
+        window.addEventListener("resize", resize2);
+        window.addEventListener("orientationchange", resize2);
+        window.addEventListener("pageshow", resize2);
+        const prevent = (event) => {
+          if (event.cancelable) event.preventDefault();
+        };
+        for (const name of ["gesturestart", "gesturechange", "gestureend", "touchmove", "dblclick", "dragstart"]) {
+          document.addEventListener(name, prevent, { passive: false });
+        }
+        document.addEventListener("touchstart", (event) => {
+          if (event.touches.length > 1) {
+            cancel();
+            prevent(event);
+          }
+        }, { passive: false });
+      }
+      async function openShop() {
+        busy = true;
+        const status = $("#startup");
+        try {
+          if (!legacyLayout) await prepareRoom(s.phase);
+          render();
+          if (status) status.hidden = true;
+          warmRooms(s.phase);
+          if (!legacyLayout && typeof fetch === "function" && AudioEngine) {
+            for (const name of ["0.wav", "1.wav", "2.wav", "5.wav"]) recording(name);
+          }
+        } catch (error) {
+          console.error("Cannot open shop", error);
+          if (status) {
+            status.hidden = false;
+            status.textContent = "נסו שוב · מסך המשחק";
+            status.onclick = () => {
+              status.textContent = "טוענים את הסופר…";
+              openShop();
+            };
+          }
+        } finally {
+          busy = false;
+        }
+      }
+      openShop();
+    }
+  });
+  require_stdin();
+})();

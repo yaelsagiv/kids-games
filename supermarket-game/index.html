@@ -12,14 +12,21 @@
 <link rel="apple-touch-icon" href="icon-180.png" sizes="180x180">
 <link rel="icon" href="icon-192.png" sizes="192x192">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="styles/game.css?v=play10">
+<link rel="stylesheet" href="styles/game.css?v=play11">
 </head>
 <body>
-<button id="startup" type="button" onclick="location.reload()">טוענים את הסופר…</button>
+<button id="startup" type="button" onclick="location.replace('./?retry='+Date.now())">טוענים את הסופר…</button>
 <script>
+var startupButton=document.getElementById('startup')
+window.addEventListener('error',function(event){
+ if(!startupButton.hidden&&event.message){
+  startupButton.textContent='נסו שוב · קוד '+(event.lineno||0)
+ }
+})
 setTimeout(function(){
- var button=document.getElementById('startup')
- if(!button.hidden)button.textContent='נסו שוב'
+ if(!startupButton.hidden&&startupButton.textContent==='טוענים את הסופר…'){
+  startupButton.textContent='נסו שוב · טעינה'
+ }
 },9000)
 </script>
 <div id="turn" role="status" hidden>
@@ -30,18 +37,15 @@ setTimeout(function(){
  <strong>סובבו את המכשיר לרוחב</strong>
 </div>
 <main><section id="stage"></section><footer id="bar"></footer><output aria-live="polite"></output></main>
-<script src="js/core/lettering.js?v=play10"></script>
-<script src="js/core/signs.js?v=play10"></script>
-<script src="js/core/order.js?v=play10"></script>
-<script src="js/core/rooms.js?v=play10"></script>
-<script src="js/scenes/checkout.js?v=play10"></script>
-<script src="js/scenes/game.js?v=play10"></script>
+<script src="js/shop.js?v=play11"></script>
 <script>
 if('serviceWorker' in navigator){
  window.addEventListener('load',function(){
-  setTimeout(function(){navigator.serviceWorker.register('./sw.js').catch(function(error){
-   console.warn('Offline installation failed',error)
-  })},1500)
+  setTimeout(function(){
+   navigator.serviceWorker.register('./sw.js').catch(function(error){
+    console.warn('Offline installation failed',error)
+   })
+  },1500)
  })
 }
 </script>

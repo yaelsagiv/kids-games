@@ -388,7 +388,7 @@ async function act(b,z,r){
  if(travelling){
   busy=true
   cancel()
-  try{await prepareRoom(s.phase)}
+  try{if(!legacyLayout)await prepareRoom(s.phase)}
   catch(error){
    s=JSON.parse(before)
    busy=false
@@ -514,7 +514,7 @@ if(typeof document.addEventListener==='function'&&!window.PointerEvent){
  document.addEventListener('touchcancel',cancel)
 }
 document.onclick=e=>{
- if(e.target.closest('main[hidden]'))return
+ if(e.target.id==='startup'||e.target.closest('main[hidden]'))return
  wakeAudio()
  if(e.detail&&e.target.closest("button")===suppress&&suppress){suppress=null;return}
  const b=e.target.closest('button')
@@ -569,18 +569,19 @@ async function openShop(){
  busy=true
  const status=$('#startup')
  try{
-  await prepareRoom(s.phase)
+  // Safari 12 can miss image load events. The CSS background loads independently.
+  if(!legacyLayout)await prepareRoom(s.phase)
   render()
   if(status)status.hidden=true
-  if(!legacyLayout)warmRooms(s.phase)
-  if(typeof fetch==='function'&&AudioEngine){
+  warmRooms(s.phase)
+  if(!legacyLayout&&typeof fetch==='function'&&AudioEngine){
    for(const name of ['0.wav','1.wav','2.wav','5.wav'])recording(name)
   }
  }catch(error){
   console.error('Cannot open shop',error)
   if(status){
    status.hidden=false
-   status.textContent='נסו שוב'
+   status.textContent='נסו שוב · מסך המשחק'
    status.onclick=()=>{status.textContent='טוענים את הסופר…';openShop()}
   }
  }finally{busy=false}

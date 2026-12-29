@@ -3,6 +3,7 @@ const nextRooms={hello:['map'],map:['veg','milk','fruit','bread','scan'],veg:['m
 // Older Safari needs PNG artwork and cannot use container query units.
 const legacyLayout=typeof CSS!=='undefined'&&!CSS.supports('width','1cqw')
 function assetPath(file){
+ if(legacyLayout&&file==='shop.webp')return 'assets/legacy/shop.jpg'
  if(legacyLayout&&file.endsWith('.webp'))return 'assets/legacy/'+file.replace('.webp','.png')
  return 'assets/'+file
 }
@@ -65,10 +66,10 @@ function playMotion(element,frames,options){
   element.style.animation=name+' '+options.duration+'ms '+(options.easing||'ease')+' '+delay+'ms both'
  })
 }
-const frames=new Map()
+const roomFrames=new Map()
 function prepareRoom(room){
  const file=scenery[room]
- if(frames.has(file))return frames.get(file)
+ if(roomFrames.has(file))return roomFrames.get(file)
  const image=new Image()
  const loaded=new Promise((resolve,reject)=>{
   const timeout=setTimeout(reject,8000)
@@ -78,14 +79,14 @@ function prepareRoom(room){
   }
   image.src=assetPath(file)
  })
- frames.set(file,loaded)
- loaded.catch(()=>frames.delete(file))
+ roomFrames.set(file,loaded)
+ loaded.catch(()=>roomFrames.delete(file))
  return loaded
 }
 function warmRooms(room){
  const rooms=nextRooms[room]||[]
  // Avoid decoding four large backgrounds at once on older iPads.
- if(legacyLayout&&room==='map')return
+ if(legacyLayout)return
  for(const next of rooms)prepareRoom(next)
 }
 function camera(stage,from,to){
