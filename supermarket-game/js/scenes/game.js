@@ -6,23 +6,29 @@ const pic=x=>'<img draggable="false" alt="" src="'+assetPath(x+(x==='coin'?'.png
 const loc=(x,y,w,h)=>'style="left:'+x+'%;top:'+y+'%;width:'+w+'%;height:'+h+'%"'
 const btn=(a,label,content,cls='',pos='',n=-1)=>'<button aria-label="'+label+'" data-a="'+a+'" data-n="'+n+'" class="'+cls+'" '+pos+'>'+content+'</button>'
 const box=(pos,c,cls='')=>'<div '+pos+' class="'+cls+'">'+c+'</div>'
-const product=(i,a,pos,n=i)=>btn(a,names[i],pic(goods[i]),'clear',pos,n)
-if(s.phase==='veg'||s.phase==='milk'){
- if(!s.slots){s.basket=s.basket.map((id,i)=>id+i*10);s.slots=true}
+s=restore(s)
+const orderWords=[
+ ['מלפפון אחד','שני מלפפונים','שלושה מלפפונים'],
+ ['יוגורט אחד','שני יוגורטים','שלושה יוגורטים'],
+ ['תפוח אחד','שני תפוחים','שלושה תפוחים'],
+ ['בננה אחת','שתי בננות','שלוש בננות'],
+ ['עגבנייה אחת','שתי עגבניות','שלוש עגבניות'],
+ ['קרטון חלב אחד','שני קרטוני חלב','שלושה קרטוני חלב'],
+ ['גבינה אחת','שתי גבינות','שלוש גבינות'],
+ ['כיכר לחם אחת','שתי כיכרות לחם','שלוש כיכרות לחם'],
+ ['ביצה אחת','שתי ביצים','שלוש ביצים']
+]
+const number=['אפס','אחד','שניים','שלושה','ארבעה','חמישה','שישה','שבעה','שמונה','תשעה','עשרה']
+const coinWords=n=>n===1?'מטבע אחד':n===2?'שני מטבעות':number[n]+' מטבעות'
+function orderText(){
+ const list=shoppingProgress(s).map(item=>orderWords[item.id][item.want-1])
+ return 'אפשר בבקשה '+(list.length===1?list[0]:list.slice(0,-1).join(', ')+' ו'+list[list.length-1])+'?'
 }
-s.slots=true
-if(s.phase==='pay'){
- if(count(s,'drawer')>3)s.coins.fill('mat')
- s.coins=s.coins.map(v=>v==='tray'?'mat':v)
- if(count(s,'drawer')===3)s.phase='quiz'
-}
-const order='אפשר בבקשה מלפפון אחד ויוגורט אחד?'
-const lines={hello:order,map:'בחרו מחלקה',veg:'ירקות',milk:'מוצרי חלב',bread:'לחם וביצים',fruit:'פירות',scan:'העבירו את המוצרים בסורק',total:'כמה עולה הכל ביחד?',get pay(){return 'הלקוח שילם '+s.paid+' מטבעות. שימו 3 מטבעות בקופה.'},quiz:'כמה עודף נשאר?',give:'החזירו את העודף ללקוח',receipt:'לחצו על הקבלה כדי למסור אותה ללקוח',bye:'תודה רבה! להתראות!'}
+const lines={get hello(){return orderText()},map:'בחרו מחלקה',veg:'ירקות',milk:'מוצרי חלב',bread:'לחם וביצים',fruit:'פירות',scan:'העבירו את המוצרים בסורק',total:'כמה עולה הכל ביחד?',get pay(){return 'הלקוח שילם '+s.paid+' מטבעות. שימו '+totalOf(s)+' מטבעות בקופה.'},quiz:'כמה עודף נשאר?',give:'החזירו את העודף ללקוח',receipt:'לחצו על הקבלה כדי למסור אותה ללקוח',bye:'תודה רבה! להתראות!'}
 function changeExplanation(state){
- const number=['אפס','אחד','שניים','שלושה','ארבעה','חמישה','שישה','שבעה','שמונה','תשעה','עשרה']
  const left=state.paid-count(state,'drawer')
- const result=left===0?'אפס. אין עודף.':left===1?'מטבע אחד.':number[left]+' מטבעות.'
- return number[state.paid]+' מטבעות פחות '+number[count(state,'drawer')]+', שָׁוֶה '+result
+ const result=left===0?'אפס. אין עודף.':coinWords(left)+'.'
+ return coinWords(state.paid)+' פחות '+number[count(state,'drawer')]+', שָׁוֶה '+result
 }
 let pendingVoice
 let characterSource,voiceTurn=0,welcomed=false
@@ -43,7 +49,7 @@ async function characterSpeech(ids,followUp){
  stopVoice()
  if(muted)return
  const turn=voiceTurn
- const ordering=ids.includes(1)&&s.phase==='hello'
+ const ordering=(ids.includes(1)||followUp===orderText())&&s.phase==='hello'
  if(ordering)bar.classList.add('ordering')
  try{
   wakeAudio()
@@ -66,16 +72,18 @@ async function characterSpeech(ids,followUp){
    characterSource=null
   }
  }catch{
-  if(turn===voiceTurn&&!followUp)say(ids.includes(5)?lines.bye:order)
+  if(turn===voiceTurn&&!followUp)say(ids.includes(5)?lines.bye:orderText())
  }
  if(turn!==voiceTurn)return
  if(ordering)bar.classList.remove('ordering')
- if(followUp)say(followUp)
+ if(followUp)say(followUp,false,ordering||followUp===orderText())
 }
 function requestOrder(){
  const first=!welcomed
  welcomed=true
- characterSpeech(first?[0,1]:[1])
+ if(recordedOrder(s))characterSpeech(first?[0,1]:[1])
+ else if(first)characterSpeech([0],orderText())
+ else say(orderText(),false,true)
 }
 function stopVoice(){
  voiceTurn++
@@ -87,23 +95,24 @@ function stopVoice(){
  if(bar.classList)bar.classList.remove('ordering')
  if(voice)voice.cancel()
 }
-function say(t,queue=false){
+function say(t,queue=false,customer=false){
  if(!queue)stopVoice()
  if(muted||!voice)return
- const ordering=s.phase==='hello'&&t===order
+ const ordering=s.phase==='hello'&&t===orderText()
  if(ordering)bar.classList.add('ordering')
  function finishOrder(){bar.classList.remove('ordering')}
  function speak(attempt){
-  const v=voice.getVoices().find(v=>v.localService&&/^(he|iw)/i.test(v.lang))
-  if(!v){
-   if(attempt<20)pendingVoice=setTimeout(()=>speak(attempt+1),100)
-   else if(ordering)finishOrder()
+  const voices=voice.getVoices()
+  const v=voices.find(v=>v.localService&&/^(he|iw)/i.test(v.lang))||voices.find(v=>/^(he|iw)/i.test(v.lang))
+  if(!v&&attempt<20){
+   pendingVoice=setTimeout(()=>speak(attempt+1),100)
    return
   }
   const u=new SpeechSynthesisUtterance(t)
-  u.voice=v
+  if(v)u.voice=v
   u.lang='he-IL'
-  u.rate=.88
+  u.rate=customer?1.05:.88
+  if(customer)u.pitch=1.35
   if(ordering)u.onend=u.onerror=finishOrder
   voice.speak(u)
  }
@@ -115,12 +124,15 @@ function speakChange(){
 const AudioEngine=window.AudioContext||window.webkitAudioContext
 function wakeAudio(){
  if(muted||!AudioEngine)return
- if(!audio)audio=new AudioEngine()
- if(audio.state==='suspended'||audio.state==='interrupted')audio.resume()
+ try{
+  if(!audio)audio=new AudioEngine()
+  if(audio.state==='suspended'||audio.state==='interrupted')audio.resume()
+ }catch{audio=null}
 }
 function beep(freq=610){
  if(muted||!AudioEngine)return
  wakeAudio()
+ if(!audio)return
  let osc=audio.createOscillator(),g=audio.createGain();osc.frequency.value=freq
  osc.connect(g);g.connect(audio.destination);g.gain.value=.07;g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.16);osc.start();osc.stop(audio.currentTime+.17)
 }
@@ -136,7 +148,7 @@ function note(t){flash(t,3500);say(t)}
 
 const hintButton=()=>btn('hint','רמז','','tile lamp'+(s.help?' call':''))
 function settle(item,from,dragged){
- if(!canMove(item))return
+ if(!canMove(item)||!from)return
  const dest=item.getBoundingClientRect()
  const dx=from.left+from.width/2-dest.left-dest.width/2
  const dy=from.top+from.height/2-dest.top-dest.height/2
@@ -163,18 +175,30 @@ function shoppingNote(map){
    '<i>'+pic(product)+''+(done?'<em>'+mark+'</em>':'')+'</i><b dir="ltr">'+want+'</b></span>'
  }).join('')
  return btn('order','רשימת קניות, '+description+(complete?', ההזמנה מוכנה':''),cards,
-  'shoppingNote'+(complete?' allDone':''),map?loc(36,1,28,13):loc(73,16,26,19))
+  'shoppingNote'+(items.length===3?' many':'')+(complete?' allDone':''),map?loc(36,1,28,13):loc(73,16,26,19))
+}
+// Centers follow the three sloping compartments, relative to the drawer zone.
+function drawerSlot(index,total){
+ const column=index%3
+ const row=Math.floor(index/3)
+ const rows=Math.ceil(total/3)
+ const offset=(row-(rows-1)/2)*(rows===3?19.5:28)
+ const left=17.5+28*column+offset*.18
+ const top=44-5*column+offset
+ return 'style="left:'+left+'%;top:'+top+'%"'
 }
 function render(displayBalance=s.wallet){
  let p=s.phase,html='',controls='',bg=scenery[p]
  if(stage.dataset.bg!==bg){stage.dataset.bg=bg;stage.style.backgroundImage='url('+assetPath(bg)+')'}
- const list=goods.map((g,i)=>'<span class="'+(s.hint&&!s.basket.some(id=>kind(id)===i)?'missing':'')+'">'+pic(g)+'1</span>').join('')
+ const items=shoppingProgress(s)
+ const list=items.map(item=>'<span>'+pic(item.product)+item.want+'</span>').join('')
  if(p==='hello'){
    html+=box(loc(33,3,36,11),woodTitle('הסופר שלי'),'woodTitle')+box(loc(4,21,26,54),pic('seller'),'alive')+box(loc(69,25,28,51),pic('triceratops'),'alive')+box(loc(38,44,24,34),pic('basket'))
-   html+=btn('again','הזמנה',speechShape+'<span class="orderPics">'+list+'</span>','clear greeting',loc(34,16,35,27))
+   html+=btn('again','הזמנה',speechShape+'<span class="orderPics">'+list+'</span>','clear greeting'+(items.length===3?' many':''),loc(34,16,35,27))
    controls=btn('map','לסופר',pic('basket')+shopText('לסופר'),'ivory orderReady')
  }else if(p==='map'||departments[p]){
-   const needed=goods.findIndex((g,i)=>!s.basket.some(id=>kind(id)===i))
+   const missing=items.find(item=>item.have<item.want)
+   const needed=missing?missing.id:-1
    const map=p==='map', fridge=p==='milk'
    if(map){
 
@@ -185,7 +209,7 @@ function render(displayBalance=s.wallet){
      const x=fridge?43:32.5,w=fridge?5.25:7.1,h=fridge?9.3:11.4
      const y=fridge?30+row*20:31+row*30
      html+=box(loc(x-2,y-2,w*5+4,h*2+4),'','returnArea')
-     for(let slot=0;slot<10;slot++){
+     for(let slot=0;slot<s.stock[type];slot++){
       const id=slot*10+type
       if(!s.basket.includes(id))html+=btn('add',labels[type]+' '+(slot+1),pic(types[type]),'clear unit'+(s.hint&&needed===type?' glow':''),loc(x+slot%5*w,y+Math.floor(slot/5)*h,w,h),id)
      }
@@ -196,38 +220,45 @@ function render(displayBalance=s.wallet){
    const x=map?36:70,y=map?61:54
    html+=box(loc(x,y,29,39),'','zone basket')
    s.basket.forEach((id,j)=>{
-    const i=kind(id),extra=s.hint&&(i>1||s.basket.slice(0,j).some(v=>kind(v)===i))
+    const i=kind(id),extra=s.hint&&extraItem(s,j)
     html+=btn('remove','להחזיר '+labels[i],pic(types[i]),'clear packed'+(j<3?' front':'')+(extra?' extra':''),loc((map?37.6:72.1)+[1,0,2][j%3]*7.4,(map?76:71.5)-(j>=3?10:0)-(j%3?1.4:0),8,15),id)
    })
    if(s.basket.length)html+=box('','','rim '+(map?'mapRim':'shopRim'))
    controls=hintButton()+(map?'':btn('map','לסופר',pic('basket')+shopText('לסופר'),'ivory'+(s.hint&&needed>=0&&!departments[p].includes(needed)?' glow':'')))+btn('checkout','לקופה','','tile checkout'+(ready(s)?' checkoutReady':''))
  }else if(p==='scan'||p==='total'){
-  html+=box(loc(8,31,21,11),equation(s)||'—','display equation')
+  html+=box(loc(8,31,21,11),equation(s)||'—','display equation'+(s.order.length===3?' long':''))
   html+=box(loc(35,49,31,28),'','zone scanner')
   if(p==='scan')html+=box(loc(67,51,33,19),'','belt')
-  goods.forEach((g,i)=>html+=s.scan.includes(i)?box(loc(47+i*7,26,8,13),pic(g)):product(i,'scan',loc(69+i*15,53,14,20)))
+  s.order.forEach((id,i)=>{
+   const position=s.order.length===3?loc(68+i*10.5,53,10,20):loc(69+i*15,53,14,20)
+   const name=labels[id]+(s.order.indexOf(id)===s.order.lastIndexOf(id)?'':' '+(i+1))
+   html+=s.scan.includes(i)?box(scanSlot(s,i),pic(types[id])):btn('scan',name,pic(types[id]),'clear',position,i)
+  })
   html+=box(loc(8.8,45.6,21.2,32.3),[1,2,3,4,5,6,7,8,9].map(n=>btn('key',n,n,'','',n)).join('')+btn('erase','מחיקה','⌫')+btn('key','0','0','','',0)+btn('ok','אישור','✓','green'),'keys '+(p==='scan'?'locked" inert="':''))
 
-  controls=p==='scan'?'':hintButton()+(s.hint?'<div class="prices">'+s.scan.map(i=>'<div>'+pic(goods[i])+'<div>'+pic('coin').repeat(i+1)+'</div></div>').join('<b>+</b>')+'</div>':'')
+  controls=p==='scan'?'':hintButton()+(s.hint?'<div class="prices">'+s.scan.map(i=>'<div>'+pic(types[s.order[i]])+'<div>'+pic('coin').repeat(priceOf(s,i))+'</div></div>').join('<b>+</b>')+'</div>':'')
  }else if(['pay','quiz','give','receipt'].includes(p)){
+  html+=customerBasket(s)
   const goal=p==='pay'?'drawer':p==='give'?'tray':'mat'
-  html+=box(loc(9,47,20,16),p==='pay'?count(s,'drawer')+' / 3':s.paid+' − 3 = '+(p==='quiz'?'?':s.paid-3),'display')
+  html+=box(loc(9,47,20,16),p==='pay'?count(s,'drawer')+' / '+totalOf(s):s.paid+' − '+totalOf(s)+' = '+(p==='quiz'?'?':s.paid-totalOf(s)),'display')
 
   for(const [z,pos] of [['drawer',loc(7,67,29,23)],['mat',loc(36,57,28,34)],['tray',loc(69,62,26,24)]]){
-   let coins=''
+   const amount=count(s,z)
+   let coins='',index=0
    s.coins.forEach((v,i)=>{
     if(v!==z)return
-    coins+=z==='mat'&&p!=='quiz'?btn('coin','מטבע '+(i+1),pic('coin'),'clear','',i):'<span>'+pic('coin')+'</span>'
+    coins+=z==='mat'&&p!=='quiz'?btn('coin','מטבע '+(i+1),pic('coin'),'clear','',i):
+     '<span data-coin="'+i+'" '+(z==='drawer'?drawerSlot(index++,amount):'')+'>'+pic('coin')+'</span>'
    })
-   html+='<div '+pos+' data-zone="'+z+'" class="zone '+(z===goal&&s.hint?'glow':'')+'">'+coins+'</div>'
+   html+='<div '+pos+' data-zone="'+z+'" class="zone '+(z==='drawer'?'rows-'+Math.ceil(amount/3)+' ':amount>8?'crowded ':'')+(z===goal&&s.hint?'glow':'')+'">'+coins+'</div>'
   }
-  controls=hintButton()+(p==='quiz'?(s.paid===3?[0,1,2]:[3,4,5]).map(n=>btn('choose',n,n,'choice','',n)).join(''):'')
+  controls=hintButton()+(p==='quiz'?choices(s).map(n=>btn('choose',n,n,'choice','',n)).join(''):'')
   if(p==='receipt'){
    html+=box('','','printerSlot')+receipt(s)
    controls=''
   }
  }else{
-  html+=receiptStub()
+  html+=customerBasket(s)+receiptStub()
   controls=btn('reset','שחקו שוב',shopText('שחקו שוב'),'ivory')
  }
  html+=box(loc(85,2,14,10),pic('coin')+'<span>'+displayBalance+'</span>','tag')
@@ -241,29 +272,40 @@ function renderControls(controls){
 function save(){
  try{localStorage.setItem(key,JSON.stringify(s));localStorage.setItem(key+'-mute',muted?'1':'0')}catch{note('השמירה אינה זמינה')}
 }
-function fly(src,r,to){
- if(!canMove(to))return
- const b=to.getBoundingClientRect(),im=new Image();im.src=src;im.className='fly'
- Object.assign(im.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'})
- document.body.append(im)
- const dx=b.left+b.width/2-r.left-r.width/2,dy=b.top+b.height/2-r.top-r.height/2
- playMotion(im,[{transform:'none'},{transform:'translate('+dx/2+'px,'+(dy/2-48)+'px)'},{transform:'translate('+dx+'px,'+dy+'px) scale(.6)'}],{duration:340}).then(()=>im.remove())
-
+function fly(from,coin){
+ if(!from||!canMove(coin))return
+ const dest=coin.getBoundingClientRect()
+ const dx=from.left+from.width/2-dest.left-dest.width/2
+ const dy=from.top+from.height/2-dest.top-dest.height/2
+ const scale=Math.min(from.width,from.height)/Math.min(dest.width,dest.height)
+ playMotion(coin,[
+  {transform:'translate('+dx+'px,'+dy+'px) scale('+scale+')'},
+  {transform:'translate('+dx/2+'px,'+(dy/2-stage.clientHeight*.12)+'px) scale('+((scale+1)/2)+')'},
+  {transform:'none'}
+ ],{duration:340})
 }
-let nextScan=null
+const queuedScans=[]
 async function act(b,z,r){
  if(busy){
-  if(b&&b.dataset.a==='scan'&&b.style.visibility!=='hidden'&&$('.reading'))nextScan=Number(b.dataset.n)
+  if(b&&b.dataset.a==='scan'&&b.style.visibility!=='hidden'&&$('.reading')){
+   const line=Number(b.dataset.n)
+   if(!queuedScans.includes(line))queuedScans.push(line)
+  }
   if(b&&stage.parentNode.querySelector('.previousRoom')){
    for(const el of [stage,...stage.parentNode.querySelectorAll('.previousRoom')]){
     finishMotion(el)
    }
-   setTimeout(()=>{if(b.isConnected&&!busy)act(b,z,r)},0)
+   const retry=()=>{
+    if(!b.isConnected)return
+    if(!busy)act(b,z,r)
+    else if(stage.parentNode.querySelector('.previousRoom'))requestAnimationFrame(retry)
+   }
+   requestAnimationFrame(retry)
   }
   return
  }
  const before=JSON.stringify(s)
- let flight
+ let flight,coinFlight
  let a=b&&b.dataset.a,n=Number(b&&b.dataset.n),old=s.phase
  clearTimeout(timer);feedback='';banner()
  if(!a)return
@@ -284,17 +326,15 @@ async function act(b,z,r){
  }
  else if(a==='order'&&ready(s)){say('כל המוצרים בסל. אפשר לגשת לקופה!');return}
  else if(a==='again'||a==='order'){
-  if(old!=='hello')flash(order,3500)
+  if(old!=='hello')flash(orderText(),3500)
   requestOrder()
   return
  }
  else if(a==='wrong'){note('נחפש את המוצרים שברשימה');return}
  else if(a==='extra'){note('לחצו על המוצר המיותר בסל');return}
  else if(a==='reset'){
-  const round=(s.round||1)+1
-  const {wallet,served}=s
-  s=start(round%3===0?3:7)
-  Object.assign(s,{round,wallet,served,slots:true})
+  if(old!=='bye')return
+  s=nextRound(s)
  }
  else{
   if(a==='coin'&&z==='mat'){s.help=true;render();return}
@@ -305,7 +345,7 @@ async function act(b,z,r){
   if(a==='add'&&s.basket.length>=6){if(r)settle(b,r,true);flash('הסל מלא',1400);return}
   if(a==='add'||a==='remove')flight={src,from}
   if(a==='scan'){
-   if(old!=='scan'||s.scan.includes(n))return
+   if(old!=='scan'||s.scan.includes(n)||b.isConnected===false)return
    if(!muted)wakeAudio()
    busy=true
    stopVoice()
@@ -315,15 +355,22 @@ async function act(b,z,r){
 
 
   if(a==='hint'){
-   const missing=goods.findIndex((g,i)=>!s.basket.some(id=>kind(id)===i))
-   msg={pay:'העבירו מטבע אחד בכל פעם למגירה',quiz:'ספרו את המטבעות שבאמצע',give:'העבירו את מה שנשאר למגש',total:'ספרו את המטבעות למטה'}[old]||
-    (s.basket.length>2||s.basket.length>new Set(s.basket.map(kind)).size||s.basket.some(id=>kind(id)>1)?'נחזיר את המוצרים המיותרים למדף':missing<0?'אפשר לגשת לקופה':missing===0?'נחפש מלפפון בירקות':'נחפש יוגורט במוצרי החלב')
+   const missing=shoppingProgress(s).find(item=>item.have<item.want)
+   msg={pay:'העבירו מטבע אחד בכל פעם למגירה',quiz:'ספרו את המטבעות שבאמצע',give:'העבירו את מה שנשאר למגש',total:'ספרו את המטבעות למטה'}[old]
+   if(!msg){
+    if(s.basket.some((_,i)=>extraItem(s,i)))msg='נחזיר את המוצרים המיותרים למדף'
+    else if(!missing)msg='אפשר לגשת לקופה'
+    else{
+     const dept=Object.keys(departments).find(key=>departments[key].includes(missing.id))
+     msg='נחפש '+missing.name+' במחלקת '+lines[dept]
+    }
+   }
   }
   if(msg&&a==='checkout'){
    flash(msg,4500)
    characterSpeech([2],msg)
   }else if(msg)note(msg)
-  if(a==='coin'&&!msg)fly(src,from,$('[data-zone='+z+']'))
+  if(a==='coin'&&!msg)coinFlight={from,index:n}
  }
  const travelling=scenery[old]!==scenery[s.phase]
  let motion
@@ -355,14 +402,15 @@ async function act(b,z,r){
   else if(s.phase==='bye')characterSpeech([5])
   else if(old==='quiz')speakChange()
   else if(old==='give'&&s.phase==='receipt')say(lines.receipt,true)
-  else say((old==='total'?'נכון, שלושה מטבעות! ':'')+lines[s.phase])
+  else if(s.phase==='pay')say('נכון, '+coinWords(totalOf(s))+'! הלקוח שילם '+coinWords(s.paid)+'. שימו '+coinWords(totalOf(s))+' בקופה.')
+  else say(lines[s.phase])
  }
  const animateCredit=old==='receipt'&&s.phase==='bye'&&canMove(stage)
- render(animateCredit?s.wallet-3:s.wallet)
+ render(animateCredit?s.wallet-totalOf(s):s.wallet)
+ if(coinFlight)fly(coinFlight.from,$('[data-coin="'+coinFlight.index+'"] img'))
  if(s.phase==='receipt'&&old!==s.phase)printReceipt()
- if(old==='scan'&&nextScan!==null){
-  const next=$('[data-a=scan][data-n="'+nextScan+'"]')
-  nextScan=null
+ if(old==='scan'&&queuedScans.length){
+  const next=$('[data-a=scan][data-n="'+queuedScans.shift()+'"]')
   if(next)return act(next)
  }
  if(old==='scan'&&s.phase==='total')$('.keys').classList.add('yourTurn')
@@ -376,7 +424,7 @@ async function act(b,z,r){
  if(travelling){
   await motion
   busy=false
-  if(animateCredit)await creditShop(s.wallet)
+  if(animateCredit)await creditShop(s.wallet,totalOf(s))
   return
  }
  if(flight){
@@ -404,7 +452,7 @@ document.onpointerdown=e=>{
 document.onpointermove=e=>{
  if(!drag||drag.id!==e.pointerId)return
 
- if(!drag.im&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>9){
+ if(!drag.im&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>Math.max(7,stage.clientWidth*.012)){
   let im=drag.im=drag.b.querySelector('img').cloneNode();drag.b.classList.add('moving');im.className='fly';im.style.width=im.style.height=stage.clientWidth*.095+'px';document.body.append(im)
  }
  if(drag.im&&drag.b.dataset.a==='scan'){
@@ -422,7 +470,6 @@ function cancel(){if(!drag)return;drag.b.classList.remove('moving');if(drag.im)d
 document.onpointercancel=cancel
 document.onpointerup=e=>{
  if(!drag||drag.id!==e.pointerId)return
-
  let {b,im}=drag,r=im&&im.getBoundingClientRect();cancel()
  if(!im)return
  suppress=b
@@ -456,20 +503,55 @@ if(typeof document.addEventListener==='function'&&!window.PointerEvent){
  document.addEventListener('touchcancel',cancel)
 }
 document.onclick=e=>{
+ if(e.target.closest('main[hidden]'))return
  wakeAudio()
  if(e.detail&&e.target.closest("button")===suppress&&suppress){suppress=null;return}
  const b=e.target.closest('button')
  act(b,b?null:zoneAt(e.target))
 }
-document.onvisibilitychange=()=>{nextScan=null;cancel();stopVoice()}
-if(legacyLayout){
- document.documentElement.classList.add('legacy')
+document.onvisibilitychange=()=>{queuedScans.length=0;cancel();stopVoice()}
+if(legacyLayout)document.documentElement.classList.add('legacy')
+if(typeof window.addEventListener==='function'){
+ const main=$('main'),turn=$('#turn')
+ let previousWidth=0,previousHeight=0,resizeFrame
  function fitScreen(){
-  const width=Math.min(window.innerWidth,window.innerHeight*1.5)
-  document.documentElement.style.fontSize=width/100+'px'
+  const bounds=document.body.getBoundingClientRect()
+  const style=getComputedStyle(document.body)
+  const inset=side=>parseFloat(style['padding'+side])||0
+  const width=Math.min(window.innerWidth,bounds.width)-inset('Left')-inset('Right')
+  let height=Math.min(window.innerHeight,bounds.height)-inset('Top')-inset('Bottom')
+  if(width<=0||height<=0)return
+  // A collapsing browser bar can add height without a change of orientation.
+  if(legacyLayout&&width===previousWidth&&height>previousHeight&&width>=height&&width>=previousHeight)height=previousHeight
+  if(width===previousWidth&&height===previousHeight)return
+  previousWidth=width
+  previousHeight=height
+  cancel()
+  const portrait=height>width
+  main.hidden=portrait
+  turn.hidden=!portrait
+  if(portrait){
+   queuedScans.length=0
+   stopVoice()
+   return
+  }
+  document.documentElement.style.fontSize=Math.min(width/100,height/66.25)+'px'
+ }
+ function resize(){
+  cancelAnimationFrame(resizeFrame)
+  resizeFrame=requestAnimationFrame(fitScreen)
  }
  fitScreen()
- window.addEventListener('resize',fitScreen)
+ window.addEventListener('resize',resize)
+ window.addEventListener('orientationchange',resize)
+ window.addEventListener('pageshow',resize)
+ const prevent=event=>{if(event.cancelable)event.preventDefault()}
+ for(const name of ['gesturestart','gesturechange','gestureend','touchmove','dblclick','dragstart']){
+  document.addEventListener(name,prevent,{passive:false})
+ }
+ document.addEventListener('touchstart',event=>{
+  if(event.touches.length>1){cancel();prevent(event)}
+ },{passive:false})
 }
 async function openShop(){
  busy=true

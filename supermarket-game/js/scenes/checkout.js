@@ -1,16 +1,20 @@
 function equation(state){
- const prices=state.scan.map(index=>index+1).join(' + ')
+ const prices=state.scan.map(index=>priceOf(state,index)).join(' + ')
  return state.phase==='total'?prices+' = '+(state.answer||'?'):prices
 }
 function receipt(state){
  const price=value=>'<span class="receiptPrice">'+pic('coin')+value+'</span>'
- const rows=state.scan.map(index=>'<div>'+pic(goods[index])+price(index+1)+'</div>')
- const total=state.scan.reduce((sum,index)=>sum+index+1,0)
- const label=state.scan.map(index=>names[index]+', '+(index===0?'מטבע אחד':'שני מטבעות')).join('. ')
- const paper='<span class="paper"><span class="brand">'+pic('triceratops')+shopText('קבלה')+'</span>'+
+ const rows=state.scan.map(index=>'<div>'+pic(types[state.order[index]])+price(priceOf(state,index))+'</div>')
+ const total=totalOf(state)
+ const label=state.scan.map(index=>labels[state.order[index]]+', '+coinWords(priceOf(state,index))).join('. ')
+ const paper='<span class="paper'+(state.order.length===3?' three':'')+'"><span class="brand">'+pic('triceratops')+shopText('קבלה')+'</span>'+
   rows.join('')+'<div><span class="totalLabel">'+shopText('סה')+'״'+shopText('כ')+'</span>'+price(total)+'</div></span>'
 
  return btn('deliver','מסירת קבלה. '+label+'. סך הכל '+total+' מטבעות',paper,'receipt')
+}
+function scanSlot(state,i){
+ const three=state.order.length===3
+ return loc(three?46+i*5.3:47+i*7,26,three?6.3:8,13)
 }
 async function scanItem(button,from,i){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -37,11 +41,11 @@ async function scanItem(button,from,i){
   if(!reduced)setTimeout(()=>{if(scanner.isConnected&&!document.hidden)beep(1760)},85)
   const price=document.createElement('div')
   price.className='pricePop'
-  price.innerHTML=pic('coin')+(i+1)
+  price.innerHTML=pic('coin')+priceOf(s,i)
   scanner.append(price)
   await move([center,center],480)
   scanner.classList.remove('readingNow')
-  await move([center,at(area.width*.5,area.height*.41,.94),at(area.width*(.51+.07*i),area.height*.33,.64)],350)
+  await move([center,at(area.width*.5,area.height*.41,.94),at(area.width*(s.order.length===3 ? .4915+.053*i : .51+.07*i),area.height*.33,.64)],350)
  }finally{
   item.remove()
   scanner.textContent=''
@@ -63,6 +67,12 @@ function printReceipt(){
    if(paper.isConnected&&s.phase==='receipt'&&!document.hidden)beep(230+tick%2*60)
   },tick*110)
  }
+}
+function customerBasket(state){
+ if(recordedOrder(state))return ''
+ const goods=state.order.map(id=>pic(types[id])).join('')
+ const basket=assetPath('basket.webp')
+ return '<div class="customerGoods" style="background-image:url('+basket+')">'+goods+'</div>'
 }
 function receiptStub(){
  return '<div class="basketReceipt" role="img" aria-label="קבלה בסל"></div><div class="customerRim"></div>'
@@ -87,13 +97,11 @@ async function handOver(paper){
  }
  if(motion)await new Promise(resolve=>setTimeout(resolve,legacyLayout?280:650))
 }
-async function creditShop(balance){
+async function creditShop(balance,count){
  const tag=$('.tag')
  if(!canMove(tag))return
  const value=tag.querySelector('span')
  const target=tag.querySelector('img').getBoundingClientRect()
- const area=stage.getBoundingClientRect()
- const count=3
  value.textContent=balance-count
  const flights=Array.from({length:count},async(_,index)=>{
   const coin=tag.querySelector('img').cloneNode()
@@ -106,7 +114,7 @@ async function creditShop(balance){
    {transform:'translate(0,0) scale(.6)',opacity:0},
    {transform:'translate(15rem,-15rem) scale(1.12)',opacity:1,offset:.32},
    {transform:'translate('+dx+'px,'+dy+'px) scale(.85)',opacity:1}
-  ],{delay:index*230,duration:680,fill:'both',easing:'ease-in-out'})
+  ],{delay:index*Math.min(230,650/count),duration:680,fill:'both',easing:'ease-in-out'})
 
   coin.remove()
   value.textContent=balance-count+index+1
