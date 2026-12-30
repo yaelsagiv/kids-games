@@ -624,9 +624,19 @@ if(typeof document.addEventListener==='function'&&!window.PointerEvent){
   document.onpointermove(touchPoint(event.changedTouches[0]))
  },{passive:false})
  document.addEventListener('touchend',event=>{
-  if(!drag)return
-  if(drag.im)event.preventDefault()
-  document.onpointerup(touchPoint(event.changedTouches[0]))
+  const touch=event.changedTouches[0]
+  if(!touch||event.touches.length>1)return
+  if(drag&&drag.im){
+   event.preventDefault()
+   document.onpointerup(touchPoint(touch))
+   return
+  }
+  if(drag)document.onpointerup(touchPoint(touch))
+  // Keep both taps for the game, without leaving a native double tap to Safari.
+  if(!event.cancelable||!touch.target.closest('main'))return
+  event.preventDefault()
+  const button=touch.target.closest('button')
+  if(button&&button.isConnected)button.click()
  },{passive:false})
  document.addEventListener('touchcancel',cancel)
 }
@@ -642,15 +652,34 @@ if(legacyLayout)document.documentElement.classList.add('legacy')
 if(typeof window.addEventListener==='function'){
  const main=$('main'),turn=$('#turn')
  let previousWidth=0,previousHeight=0,resizeFrame
+ const standaloneTablet=legacyLayout&&window.navigator&&window.navigator.standalone&&
+  /iPad/.test(window.navigator.userAgent)
+ function correctTabletViewport(){
+  if(!standaloneTablet||typeof window.orientation!=='number')return
+  const landscape=Math.abs(window.orientation)===90
+  const screenWidth=window.screen.width,screenHeight=window.screen.height
+  const expected=landscape?Math.max(screenWidth,screenHeight):Math.min(screenWidth,screenHeight)
+  const other=landscape?Math.min(screenWidth,screenHeight):Math.max(screenWidth,screenHeight)
+  // Some home-screen launches report the portrait width until the next rotation.
+  const meta=$('meta[name=viewport]')
+  const actual=document.documentElement.clientWidth
+  if(!meta||!actual||expected===other)return
+  const locked=meta.content.match(/width=(\d+)/)
+  if(!locked&&Math.abs(actual-other)>2)return
+  const next=meta.content.replace(/width=(device-width|\d+)/,'width='+expected)
+  if(meta.content!==next)meta.content=next
+ }
  function fitScreen(){
+  correctTabletViewport()
   const bounds=document.body.getBoundingClientRect()
   const style=getComputedStyle(document.body)
   const inset=side=>parseFloat(style['padding'+side])||0
-  const width=Math.min(window.innerWidth,bounds.width)-inset('Left')-inset('Right')
+  const layoutWidth=document.documentElement.clientWidth||bounds.width
+  const width=(standaloneTablet?layoutWidth:Math.min(window.innerWidth,bounds.width))-inset('Left')-inset('Right')
   let height=Math.min(window.innerHeight,bounds.height)-inset('Top')-inset('Bottom')
   if(width<=0||height<=0)return
   // A collapsing browser bar can add height without a change of orientation.
-  if(legacyLayout&&width===previousWidth&&height>previousHeight&&width>=height&&width>=previousHeight)height=previousHeight
+  if(legacyLayout&&!standaloneTablet&&width===previousWidth&&height>previousHeight&&width>=height&&width>=previousHeight)height=previousHeight
   if(width===previousWidth&&height===previousHeight)return
   previousWidth=width
   previousHeight=height
@@ -674,6 +703,7 @@ if(typeof window.addEventListener==='function'){
  window.addEventListener('resize',resize)
  window.addEventListener('orientationchange',resize)
  window.addEventListener('pageshow',resize)
+ if(standaloneTablet)document.addEventListener('visibilitychange',resize)
  const prevent=event=>{if(event.cancelable)event.preventDefault()}
  for(const name of ['gesturestart','gesturechange','gestureend','touchmove','dblclick','dragstart']){
   document.addEventListener(name,prevent,{passive:false})

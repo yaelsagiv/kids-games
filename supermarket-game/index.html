@@ -14,9 +14,14 @@
 <link rel="manifest" href="manifest.webmanifest">
 <script>
 var legacyArtwork=!CSS.supports('width','1cqw')
-if(legacyArtwork)document.documentElement.classList.add('legacy')
+if(legacyArtwork){
+ document.documentElement.classList.add('legacy')
+ // Older iOS handles double taps before a DOM dblclick is dispatched.
+ var viewport=document.querySelector('meta[name=viewport]')
+ viewport.content+=',minimum-scale=1,maximum-scale=1,user-scalable=no'
+}
 </script>
-<link rel="stylesheet" href="styles/game.css?v=play14">
+<link rel="stylesheet" href="styles/game.css?v=play15">
 </head>
 <body>
 <button id="startup" type="button" onclick="location.replace('./?retry='+Date.now())">טוענים את הסופר…</button>
@@ -41,6 +46,6 @@ setTimeout(function(){
  <strong>סובבו את המכשיר לרוחב</strong>
 </div>
 <main><section id="stage"></section><footer id="bar"></footer><output aria-live="polite"></output></main>
-<script src="js/shop.js?v=play14"></script>
+<script src="js/shop.js?v=play15"></script>
 </body>
 </html>
