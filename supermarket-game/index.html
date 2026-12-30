@@ -16,7 +16,7 @@
 var legacyArtwork=!CSS.supports('width','1cqw')
 if(legacyArtwork)document.documentElement.classList.add('legacy')
 </script>
-<link rel="stylesheet" href="styles/game.css?v=play13">
+<link rel="stylesheet" href="styles/game.css?v=play14">
 </head>
 <body>
 <button id="startup" type="button" onclick="location.replace('./?retry='+Date.now())">טוענים את הסופר…</button>
@@ -41,19 +41,6 @@ setTimeout(function(){
  <strong>סובבו את המכשיר לרוחב</strong>
 </div>
 <main><section id="stage"></section><footer id="bar"></footer><output aria-live="polite"></output></main>
-<script src="js/shop.js?v=play13"></script>
-<script>
-if('serviceWorker' in navigator){
- window.addEventListener('load',function(){
-  function installOffline(){
-   if(!startupButton.hidden){setTimeout(installOffline,2000);return}
-   navigator.serviceWorker.register('./sw.js'+(legacyArtwork?'?legacy=1':'')).catch(function(error){
-    console.warn('Offline installation failed',error)
-   })
-  }
-  setTimeout(installOffline,1500)
- })
-}
-</script>
+<script src="js/shop.js?v=play14"></script>
 </body>
 </html>

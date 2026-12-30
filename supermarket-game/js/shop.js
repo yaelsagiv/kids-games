@@ -594,6 +594,43 @@
         await Promise.all(flights);
         value.textContent = balance;
       }
+      var _a;
+      const runningVersion = typeof document !== "undefined" && document.currentScript ? (_a = (new URL(document.currentScript.src).searchParams.get("v") || "").match(/^play[0-9]+$/)) == null ? void 0 : _a[0] : "";
+      let readyVersion = "";
+      function applyUpdate(newRound = false) {
+        if (!readyVersion || readyVersion === runningVersion || document.hidden || !newRound && busy || s.phase !== "hello" || welcomed) return;
+        const target = readyVersion;
+        readyVersion = "";
+        if (new URL(location.href).searchParams.get("updated") === target) return;
+        location.replace("./?updated=" + encodeURIComponent(target));
+        return true;
+      }
+      function checkForUpdates() {
+        if (typeof navigator === "undefined" || !navigator.serviceWorker) return;
+        const workers = navigator.serviceWorker;
+        const script = "./sw.js" + (legacyLayout ? "?legacy=1" : "");
+        function askVersion() {
+          if (workers.controller) workers.controller.postMessage("shop-version");
+        }
+        workers.addEventListener("controllerchange", askVersion);
+        workers.addEventListener("message", (event) => {
+          if (event.source !== workers.controller || !event.data || !event.data.shopVersion) return;
+          readyVersion = event.data.shopVersion;
+          applyUpdate();
+        });
+        function check() {
+          if (document.hidden) return;
+          askVersion();
+          workers.register(script, { updateViaCache: "none" }).then((registration) => {
+            if (!registration.installing) return registration.update();
+          }).catch((error) => console.warn("Offline update unavailable", error));
+        }
+        document.addEventListener("visibilitychange", check);
+        window.addEventListener("pageshow", (event) => {
+          if (event.persisted) check();
+        });
+        check();
+      }
       const $ = (q) => document.querySelector(q);
       const stage = $("#stage");
       const bar = $("#bar");
@@ -835,6 +872,7 @@
         const items = shoppingProgress(s);
         const list = items.map((item) => "<span>" + pic(item.product) + item.want + "</span>").join("");
         if (p === "hello") {
+          if (runningVersion) html += '<small class="shopVersion" dir="ltr">' + runningVersion + "</small>";
           html += box(loc(33, 3, 36, 11), woodTitle("הסופר שלי"), "woodTitle") + box(loc(4, 21, 26, 54), pic("seller"), "alive") + box(loc(69, 25, 28, 51), pic("triceratops"), "alive") + box(loc(38, 44, 24, 34), pic("basket"));
           html += btn("again", "הזמנה", speechShape + '<span class="orderPics">' + list + "</span>", "clear greeting" + (items.length === 3 ? " many" : ""), loc(34, 16, 35, 27));
           controls = btn("map", "לסופר", pic("basket") + shopText("לסופר"), "ivory orderReady");
@@ -1136,7 +1174,7 @@
             else if (old !== "hello") stopVoice();
           } else if (s.phase === "hello") {
             welcomed = false;
-            requestOrder();
+            if (!applyUpdate(true)) requestOrder();
           } else if (s.phase === "bye") characterSpeech([5]);
           else if (old === "quiz") speakChange();
           else if (old === "give" && s.phase === "receipt") say(lines.receipt, true);
@@ -1334,6 +1372,7 @@
           const prepared = await prepareScene(s.wallet);
           render(s.wallet, prepared);
           if (status) status.hidden = true;
+          checkForUpdates();
           warmRooms(s.phase);
           if (!legacyLayout && typeof fetch === "function" && AudioEngine) {
             for (const name of ["0.wav", "1.wav", "2.wav", "5.wav"]) recording(name);

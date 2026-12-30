@@ -1,12 +1,13 @@
 const legacy=new URL(self.location.href).searchParams.has('legacy')
-const version='supermarket-play13'+(legacy?'-legacy':'')
+const build='play14'
+const version='supermarket-'+build+(legacy?'-legacy':'')
 const files=[
  './',
  'icon-180.png',
  'icon-192.png',
  'manifest.webmanifest',
- 'styles/game.css?v=play13',
- 'js/shop.js?v=play13',
+ 'styles/game.css?v=play14',
+ 'js/shop.js?v=play14',
  'icon-512.png',
  'audio/0.wav',
  'audio/1.wav',
@@ -62,9 +63,17 @@ const root=new URL('./',self.location.href).href
 const assets=new Set(files.map(file=>new URL(file,root).href))
 self.addEventListener('install',event=>{
  event.waitUntil(caches.open(version).then(async cache=>{
+  // Activate only when the cached entry point and its assets belong to the same build.
+  const home=await fetch(root,{cache:'reload'})
+  if(!home.ok)throw Error('Missing shop entry point')
+  const html=await home.clone().text()
+  if(!html.includes('js/shop.js?v='+build)||!html.includes('styles/game.css?v='+build)){
+   throw Error('Shop deployment still in progress')
+  }
+  await cache.put(root,home)
   // Keep concurrent downloads low on older tablets.
-  for(let i=0;i<files.length;i+=2){
-   await cache.addAll(files.slice(i,i+2))
+  for(let i=1;i<files.length;i+=2){
+   await cache.addAll(files.slice(i,i+2).map(file=>new Request(new URL(file,root),{cache:'reload'})))
   }
   await self.skipWaiting()
  }))
@@ -74,13 +83,16 @@ self.addEventListener('activate',event=>{
   .filter(key=>key.startsWith('supermarket-')&&key!==version)
   .map(key=>caches.delete(key)))).then(()=>self.clients.claim()))
 })
+self.addEventListener('message',event=>{
+ if(event.data==='shop-version'&&event.source)event.source.postMessage({shopVersion:build})
+})
 self.addEventListener('fetch',event=>{
  const request=event.request
  if(request.method!=='GET'||!request.url.startsWith(root))return
  const url=new URL(request.url)
  const home=url.pathname===new URL(root).pathname||url.pathname===new URL('index.html',root).pathname
  if(home&&request.mode==='navigate'){
-  event.respondWith(fetch(request).catch(()=>caches.open(version).then(cache=>cache.match(root))))
+  event.respondWith(caches.open(version).then(cache=>cache.match(root)).catch(()=>null).then(hit=>hit||fetch(request)))
   return
  }
  if(!assets.has(request.url))return
