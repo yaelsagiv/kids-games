@@ -1,0 +1,96 @@
+<!doctype html><html lang="he" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>הסופר שלי | סקיצות מעודכנות</title><style>
+*{box-sizing:border-box}body{margin:0;background:#382216;color:#fff5d8;font:20px Arial;text-align:center}
+article{width:min(98vw,1100px);margin:32px auto 56px}h2{margin:0 0 8px}p{margin:0 0 20px;line-height:1.45}
+section{width:100%;aspect-ratio:100/66.25;position:relative;overflow:hidden;font:bold 3vw Arial;color:#54240f}
+main{position:absolute;inset:0 0 auto;height:84.90566%;background-position:center;background-size:100% 100%}
+.place{position:absolute;display:flex;align-items:center;justify-content:center}
+img{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 .2vw .18vw #31150555)}
+svg{height:68%;max-width:88%;display:block}
+footer{position:absolute;bottom:0;width:100%;height:15.09434%;display:flex;align-items:center;justify-content:center;gap:1.2%;background:#944819 url(file:///C:/Users/User/Documents/projects/kids-games/supermarket-game/game/assets/toolbar.png) center 69.2% / 100% 2780% no-repeat;border-top:.27vw solid #fac481}
+.tile{height:76%;width:calc(7.55% * var(--w) / 204);background:#ffedbd url(file:///C:/Users/User/Documents/projects/kids-games/supermarket-game/game/assets/toolbar.png) no-repeat;background-size:calc(188100% / var(--w)) 409.804%;background-position:calc(100% * var(--x) / (1881 - var(--w))) 94.7785%;border-radius:1vw;box-shadow:0 .34vw .1vw #582305}
+.button,.prompt{display:flex;align-items:center;justify-content:center;background:linear-gradient(#fff6d9,#ffe3ae);border:.23vw solid #ffe9b5;box-shadow:inset 0 0 0 .14vw #d99d57,inset 0 0 0 .36vw #fff7db,0 .32vw #743507,0 .56vw .4vw #33130099;border-radius:1.1vw;min-width:15%;height:76%;padding:0 1.2%;gap:.6vw}
+.prompt{height:9%;padding:0 .6%}.number{min-width:8%;font-size:3.6vw}
+.wallet,.progress{background:#522915;color:#fff1c8;border-radius:4vw;box-shadow:0 .3vw #9e5220;border:.22vw solid #ffedc7;gap:6%}
+.wallet img{width:30%}.progress img{width:27%;height:88%}
+.sign{transform:rotate(-3deg);color:#fff5dc;border-radius:3vw;background:linear-gradient(#ed4128,#bc190c);border:.35vw solid #962507;box-shadow:inset 0 .25vw .45vw #fff6,0 .48vw #802612,0 .8vw 1.2vw #43200866,0 0 2.2vw .55vw #ffe08488}
+.sign:after{content:"";position:absolute;inset:5%;border:.16vw dashed #ffd68b;border-radius:2.5vw}
+.sign svg{filter:drop-shadow(0 .18vw .05vw #68270b)}
+.green{background:linear-gradient(#83b738,#43781a);border-color:#337022;box-shadow:inset 0 .26vw .4vw #fff6,0 .48vw #24460e,0 .8vw 1.2vw #43200866}
+.cord{position:absolute;top:-67%;width:9%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 30% 25%,#ffe39a,#da7d2b 65%,#754119);box-shadow:0 .2vw .22vw #46190299}
+.cord:before,.cord:after{content:"";position:absolute;top:50%;left:37%;width:26%;height:500%;transform-origin:top;border-radius:.3vw;background:repeating-linear-gradient(45deg,#8e4310,#f8c464 .18vw,#ffdd8b .33vw,#ae5b1e .44vw);transform:rotate(46deg);z-index:-1}.cord:after{transform:rotate(-46deg)}
+.sun{background:linear-gradient(180deg,#fb7d2580,#ffa54040 55%,#a84e1944);mix-blend-mode:multiply}
+.title svg{height:75%;max-width:75%}
+.paper{background:repeating-linear-gradient(#fff7de,#fff7de 3px,#f9efd6 4px);border-radius:.3vw;box-shadow:0 .38vw .6vw #55231177;transform:rotate(-5deg);padding:.6%}
+.small img{width:41%}.small svg{max-width:58%}
+.ticket{flex-direction:column;gap:1%}
+.brand,.goods,.sum{display:flex;align-items:center;justify-content:center;width:100%;height:29%;gap:6%}
+.brand img{width:31%}.brand svg{width:57%}.goods img{width:42%}.goods{height:37%;border-block:1px dashed #bc935f}
+.sum img{width:27%}.lit{box-shadow:0 0 1.8vw .5vw #ffdc43,0 .3vw .5vw #591a02}
+.tally img{width:10.8%;height:89%}
+.slot{border:.16vw dashed #f8efd2ad;border-radius:1vw;background:#d4f5ff15}
+.pending img{opacity:.59;filter:drop-shadow(0 0 .35vw #ffdb46)}.pending{border-color:#ffe169;background:#ffd95322}
+.sample,.arrived,.cargo,.truck{filter:drop-shadow(0 0 .8vw #ffc42c)}
+.cargo{transform:rotate(8deg)}
+.slip{transform:rotate(-13deg);background:repeating-linear-gradient(#fff7de 0 5px,#c49d72 5px 7px);height:8%!important;top:56%!important}
+.reward{gap:5%;font-size:4vw;transform:rotate(-2deg);box-shadow:0 0 1.6vw #ffda51}
+.reward img{width:19%;height:80%}.reward:has(img+svg) svg{width:31%}.reward svg{width:46%}
+.button img{height:88%;width:6.6vw}.button svg{max-width:100%}
+.button{padding:0 1.7vw}
+.slot{border:.19vw dashed #fff2bf;background:#f9f2d726}
+.tally{background:#622e16a8;border-radius:4vw;box-shadow:inset 0 .35vw .45vw #3616077a}
+.tally img{width:10.1%;height:83%}
+
+
+footer{display:block}
+footer>.tile{position:absolute;top:11%;left:26%}
+footer>.tile:last-child:not(:first-child){left:auto;right:26%}
+.center{position:absolute;width:27%;height:100%;left:36.5%;display:flex;align-items:center;justify-content:center}
+.center>.button{width:85%;max-width:100%;padding:0 .9vw;gap:1vw}
+.center>.button img{width:7vw}
+.return{position:absolute;left:-95%;display:flex;align-items:center;justify-content:center;width:82%;height:100%}
+.return .tile{display:block;width:20.5vw}
+.progress{padding:.45vw;gap:5%}
+.medal{display:block;position:relative;width:30%;aspect-ratio:1;border-radius:50%;background:#431d0a;border:.17vw solid #a66c39}
+.medal img{width:94%;height:94%;opacity:.32}
+.medal.won{background:radial-gradient(#fffabd,#f6a62b);border:.24vw solid #ffde5a;box-shadow:0 0 .9vw #ffba32}
+.medal.won img{opacity:1}
+.medal b,.pending b{display:flex;align-items:center;justify-content:center;position:absolute;bottom:-7%;right:-8%;border-radius:50%;background:#528c21;color:white;font:bold 1.4vw Arial;width:43%;height:43%;border:.12vw solid white}
+.pending b{background:#f59e20;color:#54240f;border-color:#fff4bc;width:36%;height:36%;font-size:1.15vw;right:0;bottom:0}
+.pending img{opacity:.45;filter:brightness(1.2)}
+.pending{border:.22vw solid #ffd664;background:#f9bc2630;box-shadow:0 0 .45vw #ffc541}
+.gold img{filter:drop-shadow(0 .28vw .14vw #512808aa)}
+.ticket{box-shadow:0 .36vw .5vw #43200755,0 .15vw .16vw #54240877}
+.reward{font-size:3.4vw;gap:4%;padding:.35vw;transform:rotate(-1deg)}
+.reward img{width:16%}.reward svg{width:44%}
+.shine i{position:absolute;width:.5vw;height:1.3vw;border-radius:38%;background:#ffcf58;box-shadow:0 0 .75vw #ffb801}
+.shine i:nth-child(odd){background:#fff5b6}.shine i:nth-child(3n){background:#caed85}
+.note{width:94%;height:86%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8%}
+.note svg{height:24%;width:82%}
+.qty{display:flex;align-items:center;justify-content:center;height:40%;gap:12%;font-size:4.5vw;line-height:1}
+.qty img{width:4.6vw;max-width:none}
+.calc{font:bold 2.6vw Arial;white-space:nowrap;color:#683719}
+.board{transform:skewX(-10deg) rotate(1deg)}
+.board .note{transform:skewX(10deg)}
+.order .note{gap:4%}.order .qty{font-size:3.2vw}.order .calc{font-size:2.2vw}
+.arrow{width:3.8vw;height:3vw;background:#5c2e0e;clip-path:polygon(0 50%,44% 0,44% 31%,100% 31%,100% 69%,44% 69%,44% 100%)}
+.highlight{border-radius:40%;box-shadow:0 0 2vw #ffe057}
+.evening:before{content:'';position:absolute;inset:0;background:linear-gradient(#81508f55,#ff9f2740);mix-blend-mode:multiply}
+.truck{filter:drop-shadow(0 .3vw .2vw #24120155)}
+
+footer>.tile{left:14%}
+footer>.tile:last-child:not(:first-child){right:14%}
+.return{left:95%;width:82%}
+.medal{aspect-ratio:1;height:4.6vw;width:4.6vw}
+.medal b,.pending b{font-size:1.3vw}
+.note .qty{gap:15%}
+.ticket{transform-origin:center bottom}
+
+.return{left:-53%;width:53%}
+.return .tile{width:13.6vw;height:57%;background-size:calc(188100% / var(--w)) 409.804%}
+footer>.tile{left:11%}
+footer>.tile:last-child:not(:first-child){right:11%}
+.center>.button{width:82%}
+
+.return{left:-59%;width:60%}
+.return .tile{width:15.4vw;height:56%}
+body{padding:0 14px}article{max-width:100%;width:1000px}p{font-size:18px}</style><body><header style="margin:32px auto"><h1 style="font-size:28px">הסופר שלי · סקיצות מעודכנות</h1><p>15 סקיצות של יום העבודה, כולל שתי חלופות להזמנה למחר</p><a style="color:#ffe199" href="motion.html">לצפייה בספירה האוטומטית ובפריקת הארגז</a></header><article><h2>הלקוח הראשון קיבל את הקבלה</h2><p>אחרי כל ביקור הדיוקן מקבל מסגרת זהב וסימן ירוק. הקריין אומר ״עוד לקוח בדרך!״</p><img alt="הלקוח הראשון קיבל את הקבלה" width="1000" height="663" style="width:100%;height:auto;filter:none" src="review-1.png"></article><article><h2>שלושה ביקורים</h2><p>הדיוקן השלישי נדלק. נועם עובר לסיכום היום כמו בסיום המכירה הקיימת.</p><img alt="שלושה ביקורים" width="1000" height="663" style="width:100%;height:auto;filter:none" src="review-2.png"></article><article><h2>הספירה מתחילה מעצמה</h2><p>שלושה מטבעות מהקבלה הראשונה מונחים במגש. עכשיו הקבלה השנייה מוארת.</p><img alt="הספירה מתחילה מעצמה" width="1000" height="663" style="width:100%;height:auto;filter:none" src="review-3.png"></article><article><h2>המטבעות נאספים במגש</h2><p>עוד שני מטבעות מצטרפים, והסכום עולה לחמישה. הקבלה האחרונה מוארת. אין צורך לגעת במסך.</p><img alt="המטבעות נאספים במגש" width="1000" height="663" style="width:100%;height:auto;filter:none" src="review-4.png"></article><article><h2>כל הכבוד!</h2><p>המטבעות האחרונים נוחתים במגש, נשמע צליל חגיגי והקריין אומר ״היום הרווחנו תשעה מטבעות!״ היתרה נשארת 69.</p><img alt="כל הכבוד!" width="1000" height="663" style="width:100%;height:auto;filter:none" src="review-5.png"></article><article><h2>רק אם היה חוסר</h2><p>במקרה הזה, אחרי החגיגה הקריין אומר ״הלקוח רצה עוד קרטון חלב. עם עוד קרטון היינו מרוויחים עוד שלושה מטבעות.״</p><img alt="רק אם היה חוסר" width="1000" height="663" style="width:100%;height:auto;filter:none" src="review-6.png"></article><article><h2>חלופה א׳ · פתק בסל</h2><p>מקומות ריקים נראים במקרר. שתי בחירות מסומנות בקרטונים שקופים עם תג זהב. נגיעה נוספת מבטלת בחירה.</p><img alt="חלופה א׳ · פתק בסל" width="1000" height="663" style="width:100%;height:auto;filter:none" src="review-7.png"></article><article><h2>חלופה ב׳ · לוח הזמנה</h2><p>הקריין אומר ״יש שבעה קרטונים. געו במקום ריק כדי להזמין.״ נועם יכול לעבור הלאה גם בלי להזמין.</p><img alt="חלופה ב׳ · לוח הזמנה" width="1000" height="663" style="width:100%;height:auto;filter:none" src="review-8.png"></article><article><h2>שני קרטונים למחר</h2><p>המספרים משתנים תוך כדי בחירה. ״שבעה ועוד שניים יהיו תשעה.״ כפתור היוגורט ממשיך למוצר הבא. כפתור המחלקות מאפשר לחזור ולתקן.</p><img alt="שני קרטונים למחר" width="1000" height="663" style="width:100%;height:auto;filter:none" src="review-9.png"></article><article><h2>מעבר בין המחלקות</h2><p>הגבינה מלאה ולכן מדלגים עליה. שני האיורים מסמנים אילו מוצרים עדיין חסרים. נגיעה במחלקה אחרת שומרת את הבחירות עד לשליחת ההזמנה.</p><img alt="מעבר בין המחלקות" width="1000" height="663" style="width:100%;height:auto;filter:none" src="review-10.png"></article><article><h2>שולחים את ההזמנה</h2><p>נועם נוגע במשאית. פתק ההזמנה נצמד אליה והיא יוצאת לדרך. המלאי נשאר כפי שהיה.</p><img alt="שולחים את ההזמנה" width="1000" height="663" style="width:100%;height:auto;filter:none" src="review-11.png"></article><article><h2>המשלוח הגיע</h2><p>בבוקר מגיעה אותה משאית. אם אין הזמנה, נועם רואה מיד את השלט הסגור ופותח את החנות.</p><img alt="המשלוח הגיע" width="1000" height="663" style="width:100%;height:auto;filter:none" src="review-12.png"></article><article><h2>נגיעה אחת בארגז</h2><p>הקריין אומר ״געו בארגז!״ נועם פורק את כל המשלוח בפעולה אחת. הקרטונים יוצאים מהארגז ונעים אל המקרר.</p><img alt="נגיעה אחת בארגז" width="1000" height="663" style="width:100%;height:auto;filter:none" src="review-13.png"></article><article><h2>מהארגז למקרר</h2><p>הקרטונים נעים יחד אל שני המקומות שסומנו בהזמנה. זהו רגע ביניים באנימציה, ללא לחיצה נוספת.</p><img alt="מהארגז למקרר" width="1000" height="663" style="width:100%;height:auto;filter:none" src="review-14.png"></article><article><h2>תשעה קרטונים במקרר</h2><p>רק עכשיו שני הקרטונים מקבלים צבע מלא והמלאי מתעדכן. המקום העשירי נשאר ריק. מכאן חוזרים לפתיחת הסופר.</p><img alt="תשעה קרטונים במקרר" width="1000" height="663" style="width:100%;height:auto;filter:none" src="review-15.png"></article></body></html>
