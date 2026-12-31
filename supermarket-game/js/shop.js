@@ -222,13 +222,11 @@
         }
         if (phase === "dispatch" && action === "editOrder") state.phase = "supplies";
         if (phase === "dispatch" && action === "send") state.phase = "evening";
-        if (phase === "evening" && action === "pause") state.phase = "paused";
-        if (phase === "paused" && action === "resume") state.phase = "evening";
-        if (phase === "evening" && action === "newDay") {
+        if (phase === "evening" && action === "closeShop") state.phase = "closed";
+        if (phase === "closed" && action === "newDay") {
           if (!pendingItems(state).length) return newDay(state);
-          state.phase = "arrival";
+          state.phase = "delivery";
         }
-        if (phase === "arrival" && action === "shipment") state.phase = "delivery";
         if (phase === "delivery" && action === "unload") return receiveNext(state);
         if (isReceiving(phase) && action === "received" && !departments[phase.slice(8)].some((i) => state.restock[i])) return receiveNext(state);
         if (phase !== state.phase) state.hint = false;
@@ -240,7 +238,7 @@
       function restore(state) {
         if (!state || typeof state !== "object") return newDay();
         const phase = typeof state.phase === "string" ? state.phase : "";
-        const dayPhase = ["opening", "arrival", "delivery", "summary", "supplies", "dispatch", "evening", "paused"].includes(phase) || (isPlan(phase) || isReceiving(phase)) && Object.prototype.hasOwnProperty.call(departments, phase.split("-")[1]);
+        const dayPhase = ["opening", "arrival", "delivery", "summary", "supplies", "dispatch", "evening", "closed", "paused"].includes(phase) || (isPlan(phase) || isReceiving(phase)) && Object.prototype.hasOwnProperty.call(departments, phase.split("-")[1]);
         const validPhase = dayPhase || ["hello", "map", "scan", "total", "pay", "quiz", "give", "receipt", "bye"].includes(phase) || Object.prototype.hasOwnProperty.call(departments, phase);
         const validOrder = !state.order || Array.isArray(state.order) && state.order.length <= 3 && (state.order.length > 0 || dayPhase || ["hello", "bye"].includes(phase)) && state.order.every((id) => Number.isInteger(id) && id >= 0 && id < types.length);
         if (!validPhase || !validOrder || !Array.isArray(state.basket) || !Array.isArray(state.coins)) {
@@ -294,7 +292,9 @@
         });
         if (isPlan(state.phase) && (!isProduct(state.focus) || state.phase !== planRoom(departmentFor(state.focus)) || state.stock[state.focus] === limit)) state.phase = "supplies";
         if (state.phase === "dispatch" && !pendingItems(state).length) state.phase = "evening";
-        if (["arrival", "delivery"].includes(state.phase) && !pendingItems(state).length) state.phase = "opening";
+        if (state.phase === "paused") state.phase = "closed";
+        if (state.phase === "arrival") state.phase = "delivery";
+        if (state.phase === "delivery" && !pendingItems(state).length) state.phase = "opening";
         if (isReceiving(state.phase) && !departments[state.phase.slice(8)].some((id) => state.restock[id])) return receiveNext(state);
         if (!state.order.length && !state.unavailable.length && state.phase !== "bye") {
           state.order = [0, 1];
@@ -457,12 +457,12 @@
         }
       }
       if (typeof module !== "undefined") module.exports = { allocateOrder, missingItems, adjustRestock, missedValue, departmentFor, planRoom, receiveRoom, receiveUnit, pendingItems, shelfSize, newDay, advanceDay, dayIncome, customersPerDay, start, restore, nextRound, change, ready, count, shoppingProgress, choices, priceOf, totalOf, types, prices, departments, limit };
-      var scenery = { supplies: "evening.jpg", delivery: "delivery.jpg", opening: "opening.jpg", summary: "sunset.jpg", dispatch: "opening.jpg", evening: "opening.jpg", paused: "opening.jpg", arrival: "opening.jpg", hello: "shop.webp", map: "map.png", fruit: "fruit.png", bread: "bread.png", veg: "veg.png", milk: "3.png", scan: "0.png", total: "0.png", pay: "1.png", quiz: "1.png", give: "1.png", receipt: "1.png", bye: "4.png" };
+      var scenery = { supplies: "evening.jpg", delivery: "delivery.jpg", opening: "opening.jpg", summary: "sunset.jpg", dispatch: "opening.jpg", evening: "opening.jpg", closed: "opening.jpg", hello: "shop.webp", map: "map.png", fruit: "fruit.png", bread: "bread.png", veg: "veg.png", milk: "3.png", scan: "0.png", total: "0.png", pay: "1.png", quiz: "1.png", give: "1.png", receipt: "1.png", bye: "4.png" };
       for (const room of Object.keys(departments)) {
         scenery[planRoom(room)] = room === "milk" ? "order-board.jpg" : scenery[room];
         scenery[receiveRoom(room)] = scenery[room];
       }
-      var nextRooms = { supplies: ["dispatch"], dispatch: ["evening"], arrival: ["delivery"], evening: ["opening"], opening: ["hello"], summary: ["supplies"], hello: ["map"], map: ["veg", "milk", "fruit", "bread", "scan"], veg: ["map", "scan"], milk: ["map", "scan"], bread: ["map", "scan"], fruit: ["map", "scan"], scan: ["pay"], pay: ["bye"], bye: ["hello"] };
+      var nextRooms = { supplies: ["dispatch"], dispatch: ["evening"], evening: ["closed"], closed: ["delivery", "opening"], opening: ["hello"], summary: ["supplies"], hello: ["map"], map: ["veg", "milk", "fruit", "bread", "scan"], veg: ["map", "scan"], milk: ["map", "scan"], bread: ["map", "scan"], fruit: ["map", "scan"], scan: ["pay"], pay: ["bye"], bye: ["hello"] };
       var legacyLayout = typeof CSS !== "undefined" && !CSS.supports("width", "1cqw");
       function assetPath(file) {
         if (legacyLayout && /^(opening|summary|delivery)\.jpg$/.test(file)) return "assets/legacy/" + file;
@@ -1120,8 +1120,7 @@
       var stockNames = ["מלפפונים", "גביעי יוגורט", "תפוחים", "בננות", "עגבניות", "קרטוני חלב", "גבינות", "כיכרות לחם", "ביצים"];
       var vanImage = () => '<img draggable="false" alt="" src="assets/delivery-van.png">';
       var dayButton = (action, title, icon = "", cls = "") => btn(action, title, icon + shopText(title), "ivory " + cls);
-      var planner = () => btn("departments", "מחלקות", "", "tile departments");
-      var dayPhases = ["summary", "supplies", "dispatch", "evening", "paused", "arrival", "delivery", "opening"];
+      var dayPhases = ["summary", "supplies", "dispatch", "evening", "closed", "delivery", "opening"];
       var dayScreen = (phase) => dayPhases.includes(phase) || isPlan(phase) || isReceiving(phase);
       var missingIn = (room) => departments[room].filter((id) => s.stock[id] < limit);
       var stockLeft = (id) => limit - s.stock[id] - s.restock[id];
@@ -1140,11 +1139,10 @@
         return {
           opening: "געו בשלט כדי לפתוח את הסופר.",
           summary: celebration(),
-          dispatch: "געו במשאית כדי לשלוח את ההזמנה.",
-          evening: "נמשיך ליום חדש או נסיים להיום?",
-          paused: "ניפגש מחר!",
-          arrival: "המשלוח הגיע! געו במשאית.",
-          delivery: "געו בארגז כדי לפרוק את המשלוח."
+          dispatch: "געו בפתק כדי למסור אותו לפילון.",
+          evening: "הפכו את השלט כדי לסגור את הסופר.",
+          closed: "לילה טוב! לחצו על השמש ליום חדש.",
+          delivery: "המשלוח הגיע! געו בארגז כדי לפרוק את המשלוח."
         }[s.phase];
       }
       function shortageMessage() {
@@ -1181,17 +1179,18 @@
       function orderSlip() {
         const ids = pendingItems(s);
         const items = ids.map((id) => "<span>" + pic(types[id]) + "<b>" + s.restock[id] + "</b></span>").join("");
-        return items ? box(loc(29, 74, 61, 20), items, "paper orderSlip" + (ids.length === 1 ? " single" : "")) : "";
+        const columns = ids.length <= 2 ? ids.length : ids.length === 4 ? 2 : 3;
+        const rows = Math.ceil(ids.length / columns);
+        return '<span class="heldBoard"><span class="boardItems cols' + columns + " rows" + rows + '">' + items + "</span></span>";
       }
       function supplyMap() {
-        let html = orderSlip();
+        let html = pendingItems(s).length ? box(loc(20.3, 57.4, 15.6, 35.4), orderSlip(), "mapBoard") + box("", "", "mapThumb") : "";
         Object.keys(departments).forEach((room, i) => {
           const missing = missingIn(room);
           const left = missing.filter((id2) => stockLeft(id2) > 0);
           const id = left.length ? left[0] : missing[0];
-          const icons = left.length ? left.map((id2) => pic(types[id2])).join("") : "<b>✓</b>";
           const pos = loc([9, 31, 52, 72][i], 11, 20, 55);
-          const marker = '<span class="roomMark ' + (left.length ? "needed" : "complete") + '">' + icons + "</span>";
+          const marker = left.length ? "" : '<span class="roomMark complete"><b>✓</b></span>';
           html += missing.length ? btn("selectProduct", lines[room], marker, "clear planEntrance" + (s.hint && left.length ? " glow" : ""), pos, id) : box(pos, marker, "planEntrance");
         });
         return html;
@@ -1228,24 +1227,22 @@
         return html;
       }
       function shelfControls() {
-        const choices2 = missingItems(s).map((item) => item.id);
-        const idx = choices2.indexOf(s.focus);
-        const arrow = '<span class="nextArrow"></span>';
-        const next = choices2[idx + 1];
-        const back = idx > 0 ? btn("selectProduct", "חזרה אל " + labels[choices2[idx - 1]], pic(types[choices2[idx - 1]]) + arrow, "ivory previousProduct", "", choices2[idx - 1]) : "";
-        const forward = next === void 0 ? dayButton("reviewOrder", pendingItems(s).length ? "למשאית" : "סיום", pendingItems(s).length ? vanImage() : "", "forward") : btn("selectProduct", "הבא " + labels[next], pic(types[next]) + arrow, "ivory forward", "", next);
-        return planner() + forward + back + hintButton();
+        return dayButton("departments", "לסופר", pic("basket")) + dayButton("reviewOrder", "למשאית", vanImage()) + hintButton();
+      }
+      function signFaces() {
+        return '<span class="signRope"></span><span class="signFace closed">' + shopText("סגור") + '</span><span class="signFace opened">' + shopText("פתוח") + "</span>";
       }
       function dayOpening() {
-        const sign = '<span class="signRope"></span><span class="signFace closed">' + shopText("סגור") + '</span><span class="signFace opened">' + shopText("פתוח") + "</span>";
-        return btn("open", "פתיחת הסופר", sign, "clear daySign", loc(42.8, 42.6, 21.3, 18.5));
+        return btn("open", "פתיחת הסופר", signFaces(), "clear daySign", loc(42.8, 42.6, 21.3, 18.5));
       }
       function truckScene() {
-        const sending = s.phase === "dispatch";
-        const items = pendingItems(s);
-        const cargo = items.map((id) => "<span>" + pic(types[id]) + "<b>" + s.restock[id] + "</b></span>").join("");
-        const van = vanImage() + '<span class="cargoList' + (items.length > 4 ? " many" : "") + '">' + cargo + "</span>";
-        return btn(sending ? "send" : "shipment", sending ? "שליחת הזמנה" : "קבלת המשלוח", van, "clear deliveryVan", loc(56, 57, 40, 41)) + box(loc(64, 48, 31, 9), shopText(sending ? "שלחו למשאית" : "המשלוח הגיע!"), "dayPrompt");
+        const paper = orderSlip();
+        const truck = '<div class="bigVan">' + vanImage() + '<img class="driver" alt="פילון" src="assets/elephant.png"></div>';
+        return truck + btn("send", "מסירת ההזמנה לפילון", paper, "clear handoffNote", loc(34.1, 47, 10.7, 23.5));
+      }
+      function closeSign() {
+        const content = signFaces();
+        return s.phase === "closed" ? box(loc(42.8, 42.6, 21.3, 18.5), content, "daySign") : btn("closeShop", "סגירת הסופר", content, "clear daySign flipped", loc(42.8, 42.6, 21.3, 18.5));
       }
       function deliveryMarkup() {
         const items = pendingItems(s);
@@ -1254,7 +1251,7 @@
           const x = 40.5 + (i - (units.length - 1) / 2) * 5.6;
           return box(loc(x - 3, 56 + (x - 35) * 0.32, 6, 13), pic(types[id]), "crateProduct");
         }).join("");
-        return products + box("", "", "crateEdge") + btn("unload", "פריקת הארגז", "", "clear crateTap", loc(30, 54, 22, 30)) + box(loc(33, 5, 34, 9), shopText("געו בארגז!"), "dayPrompt");
+        return products + box("", "", "crateEdge") + btn("unload", "פריקת הארגז", "", "clear", loc(30, 54, 22, 30));
       }
       function dayScene() {
         const phase = s.phase;
@@ -1266,20 +1263,20 @@
         }
         if (phase === "supplies") {
           html = supplyMap();
-          controls = dayButton("reviewOrder", pendingItems(s).length ? "למשאית" : "סיום", pendingItems(s).length ? vanImage() : "", "forward") + hintButton();
+          controls = dayButton("reviewOrder", pendingItems(s).length ? "למשאית" : "סיום", pendingItems(s).length ? vanImage() : '<span class="moon"></span>', "forward") + hintButton();
         }
         if (isPlan(phase) || isReceiving(phase)) {
           html = stockShelf(phase.split("-")[1], isPlan(phase));
           if (isPlan(phase)) controls = shelfControls();
         }
-        if (phase === "dispatch" || phase === "arrival") {
+        if (phase === "dispatch") {
           html = truckScene();
-          if (phase === "dispatch") controls = btn("editOrder", "חזרה למחלקות", "", "tile departments");
+          controls = dayButton("editOrder", "לסופר", pic("basket"));
         }
         if (phase === "delivery") html = deliveryMarkup();
-        if (phase === "evening" || phase === "paused") {
-          html = box(loc(34, 42, 34, 14), shopText(phase === "paused" ? "להתראות!" : "כל הכבוד!"), "dayPrompt");
-          controls = phase === "paused" ? dayButton("resume", "המשך", '<span class="nextArrow"></span>', "forward") : dayButton("pause", "סיום", '<span class="moon"></span>', "stopDay") + dayButton("newDay", "יום חדש", '<span class="sunrise"></span>', "forward");
+        if (phase === "evening" || phase === "closed") {
+          html = closeSign();
+          if (phase === "closed") controls = dayButton("newDay", "יום חדש", '<span class="sunrise">☀</span>');
         }
         return { html, controls };
       }
@@ -1307,9 +1304,8 @@
         if (!canMove(sign)) return;
         await sleep(360);
         stage.style.transformOrigin = "54% 52%";
-        await playMotion(stage, [{ transform: "scale(1)" }, { transform: "scale(1.18)", opacity: ".2" }], { duration: 620, easing: "ease-in", fill: "forwards" });
-        stage.style.opacity = "";
-        stage.style.transform = "";
+        await playMotion(stage, [{ transform: "scale(1)" }, { transform: "scale(1.18)", opacity: ".2" }], { duration: 620, easing: "ease-in" });
+        stage.style.transformOrigin = "";
       }
       function sceneMarkup(displayBalance = s.wallet) {
         let p = s.phase, html = "", controls = "", bg = scenery[p];
@@ -1412,7 +1408,7 @@
         const images = [...panel.querySelectorAll("img"), ...buttons.querySelectorAll("img")];
         const urls = images.map((image) => image.getAttribute("src"));
         if (isReceiving(s.phase)) for (const id of departments[s.phase.slice(8)]) urls.push(assetPath(types[id] + ".webp"));
-        if (panel.querySelector(".boardArt")) urls.push("assets/clipboard.png");
+        if (panel.querySelector(".boardArt,.heldBoard")) urls.push("assets/clipboard.png");
         if (panel.querySelector(".emptyBasket")) urls.push("assets/basket-" + (s.phase === "bye" ? "bye" : "pay") + ".png");
         if (view.bg === scenery.pay) urls.push(assetPath("triceratops.webp"));
         view.pictures = await preparePictures(s.phase, urls);
@@ -1469,7 +1465,6 @@
         stage.dataset.phase = s.phase;
         stage.classList.toggle("counted", s.phase === "summary" && !!s.summaryDone);
         if (s.phase !== "summary") stage.classList.remove("celebrate");
-        bar.classList.toggle("dayBar", dayScreen(s.phase) || s.phase === "bye");
         renderControls(view.controls, view.buttons);
         banner();
       }
@@ -1589,8 +1584,18 @@
       async function dayTransition(action) {
         const reduced = !canMove(stage);
         if (action === "send") {
-          beep(510);
-          await playMotion($(".deliveryVan"), [{ transform: "translateX(0)" }, { transform: "translateX(-110rem)" }], { duration: 760, easing: "ease-in" });
+          const note2 = $(".handoffNote");
+          await playMotion(note2, [{ transform: "rotate(-4deg)" }, { transform: "translate(7rem,-9rem) rotate(5deg) scale(.72)" }, { transform: "translate(11.8rem,-3.6rem) rotate(10deg) scale(.36)" }], { duration: 680, fill: "forwards" });
+          beep(610);
+          say("תודה! אביא לכם את ההזמנה בבוקר!", false, true);
+          if (!reduced) await sleep(850);
+          note2.style.visibility = "hidden";
+          await playMotion($(".bigVan"), [{ transform: "translateX(0)" }, { transform: "translateX(-110rem)" }], { duration: 820, easing: "ease-in", fill: "forwards" });
+        }
+        if (action === "closeShop") {
+          $(".daySign").classList.remove("flipped");
+          beep(480);
+          if (!reduced) await sleep(430);
         }
         if (action === "unload") {
           beep(490);
@@ -1694,7 +1699,7 @@
           render();
           say(isPlan(old) ? "ספרו את המקומות הריקים במדף." : dayPrompt());
           return;
-        } else if (["reset", "newDay", "open", "shipment", "plan", "selectProduct", "departments", "reviewOrder", "editOrder", "send", "pause", "resume", "unload"].includes(a)) {
+        } else if (["reset", "newDay", "open", "plan", "selectProduct", "departments", "reviewOrder", "editOrder", "send", "closeShop", "unload"].includes(a)) {
           const focus = s.focus;
           s = advanceDay(s, a, n);
           if (s.phase === old && focus === s.focus) return;

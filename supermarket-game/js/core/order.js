@@ -97,13 +97,11 @@ function advanceDay(state,action,id){
  }
  if(phase==='dispatch'&&action==='editOrder')state.phase='supplies'
  if(phase==='dispatch'&&action==='send')state.phase='evening'
- if(phase==='evening'&&action==='pause')state.phase='paused'
- if(phase==='paused'&&action==='resume')state.phase='evening'
- if(phase==='evening'&&action==='newDay'){
+ if(phase==='evening'&&action==='closeShop')state.phase='closed'
+ if(phase==='closed'&&action==='newDay'){
   if(!pendingItems(state).length)return newDay(state)
-  state.phase='arrival'
+  state.phase='delivery'
  }
- if(phase==='arrival'&&action==='shipment')state.phase='delivery'
  if(phase==='delivery'&&action==='unload')return receiveNext(state)
  if(isReceiving(phase)&&action==='received'&&!departments[phase.slice(8)].some(i=>state.restock[i]))return receiveNext(state)
  if(phase!==state.phase)state.hint=false
@@ -115,7 +113,7 @@ function dayIncome(state){
 function restore(state){
  if(!state||typeof state!=='object')return newDay()
  const phase=typeof state.phase==='string'?state.phase:''
- const dayPhase=['opening','arrival','delivery','summary','supplies','dispatch','evening','paused'].includes(phase)||
+ const dayPhase=['opening','arrival','delivery','summary','supplies','dispatch','evening','closed','paused'].includes(phase)||
   (isPlan(phase)||isReceiving(phase))&&Object.prototype.hasOwnProperty.call(departments,phase.split('-')[1])
  const validPhase=dayPhase||['hello','map','scan','total','pay','quiz','give','receipt','bye'].includes(phase)||
   Object.prototype.hasOwnProperty.call(departments,phase)
@@ -181,7 +179,9 @@ function restore(state){
  })
  if(isPlan(state.phase)&&(!isProduct(state.focus)||state.phase!==planRoom(departmentFor(state.focus))||state.stock[state.focus]===limit))state.phase='supplies'
  if(state.phase==='dispatch'&&!pendingItems(state).length)state.phase='evening'
- if(['arrival','delivery'].includes(state.phase)&&!pendingItems(state).length)state.phase='opening'
+ if(state.phase==='paused')state.phase='closed'
+ if(state.phase==='arrival')state.phase='delivery'
+ if(state.phase==='delivery'&&!pendingItems(state).length)state.phase='opening'
  if(isReceiving(state.phase)&&!departments[state.phase.slice(8)].some(id=>state.restock[id]))return receiveNext(state)
  if(!state.order.length&&!state.unavailable.length&&state.phase!=='bye'){
   state.order=[0,1]

@@ -271,8 +271,7 @@ function drawerSlot(index,total){
 const stockNames=['מלפפונים','גביעי יוגורט','תפוחים','בננות','עגבניות','קרטוני חלב','גבינות','כיכרות לחם','ביצים']
 const vanImage=()=>'<img draggable="false" alt="" src="assets/delivery-van.png">'
 const dayButton=(action,title,icon='',cls='')=>btn(action,title,icon+shopText(title),'ivory '+cls)
-const planner=()=>btn('departments','מחלקות','','tile departments')
-const dayPhases=['summary','supplies','dispatch','evening','paused','arrival','delivery','opening']
+const dayPhases=['summary','supplies','dispatch','evening','closed','delivery','opening']
 const dayScreen=phase=>dayPhases.includes(phase)||isPlan(phase)||isReceiving(phase)
 const missingIn=room=>departments[room].filter(id=>s.stock[id]<limit)
 const stockLeft=id=>limit-s.stock[id]-s.restock[id]
@@ -288,8 +287,8 @@ const celebration=()=>['כל הכבוד!','איזה יופי!','יום נהדר 
 function dayPrompt(){
  if(isPlan(s.phase))return shelfPrompt()
  if(s.phase==='supplies')return allOrdered()?'המדפים יהיו מלאים! אפשר להמשיך.':'בחרו מחלקה שיש בה מקום ריק.'
- return {opening:'געו בשלט כדי לפתוח את הסופר.',summary:celebration(),dispatch:'געו במשאית כדי לשלוח את ההזמנה.',
-  evening:'נמשיך ליום חדש או נסיים להיום?',paused:'ניפגש מחר!',arrival:'המשלוח הגיע! געו במשאית.',delivery:'געו בארגז כדי לפרוק את המשלוח.'}[s.phase]
+ return {opening:'געו בשלט כדי לפתוח את הסופר.',summary:celebration(),dispatch:'געו בפתק כדי למסור אותו לפילון.',
+  evening:'הפכו את השלט כדי לסגור את הסופר.',closed:'לילה טוב! לחצו על השמש ליום חדש.',delivery:'המשלוח הגיע! געו בארגז כדי לפרוק את המשלוח.'}[s.phase]
 }
 function shortageMessage(){
  if(!s.unavailable.length)return ''
@@ -326,17 +325,18 @@ function daySummary(){
 function orderSlip(){
  const ids=pendingItems(s)
  const items=ids.map(id=>'<span>'+pic(types[id])+'<b>'+s.restock[id]+'</b></span>').join('')
- return items?box(loc(29,74,61,20),items,'paper orderSlip'+(ids.length===1?' single':'')):''
+ const columns=ids.length<=2?ids.length:ids.length===4?2:3
+ const rows=Math.ceil(ids.length/columns)
+ return '<span class="heldBoard"><span class="boardItems cols'+columns+' rows'+rows+'">'+items+'</span></span>'
 }
 function supplyMap(){
- let html=orderSlip()
+ let html=pendingItems(s).length?box(loc(20.3,57.4,15.6,35.4),orderSlip(),'mapBoard')+box('','','mapThumb'):''
  Object.keys(departments).forEach((room,i)=>{
   const missing=missingIn(room)
   const left=missing.filter(id=>stockLeft(id)>0)
   const id=left.length?left[0]:missing[0]
-  const icons=left.length?left.map(id=>pic(types[id])).join(''):'<b>✓</b>'
   const pos=loc([9,31,52,72][i],11,20,55)
-  const marker='<span class="roomMark '+(left.length?'needed':'complete')+'">'+icons+'</span>'
+  const marker=left.length?'':'<span class="roomMark complete"><b>✓</b></span>'
   html+=missing.length?btn('selectProduct',lines[room],marker,'clear planEntrance'+(s.hint&&left.length?' glow':''),pos,id):box(pos,marker,'planEntrance')
  })
  return html
@@ -374,27 +374,25 @@ function stockShelf(room,planning){
  return html
 }
 function shelfControls(){
- const choices=missingItems(s).map(item=>item.id)
- const idx=choices.indexOf(s.focus)
- const arrow='<span class="nextArrow"></span>'
- const next=choices[idx+1]
- const back=idx>0?btn('selectProduct','חזרה אל '+labels[choices[idx-1]],pic(types[choices[idx-1]])+arrow,'ivory previousProduct','',choices[idx-1]):''
- const forward=next===undefined?dayButton('reviewOrder',pendingItems(s).length?'למשאית':'סיום',pendingItems(s).length?vanImage():'','forward'):
-  btn('selectProduct','הבא '+labels[next],pic(types[next])+arrow,'ivory forward','',next)
- return planner()+forward+back+hintButton()
+ return dayButton('departments','לסופר',pic('basket'))+
+  dayButton('reviewOrder','למשאית',vanImage())+hintButton()
+}
+function signFaces(){
+ return '<span class="signRope"></span><span class="signFace closed">'+shopText('סגור')+'</span>'+
+  '<span class="signFace opened">'+shopText('פתוח')+'</span>'
 }
 function dayOpening(){
- const sign='<span class="signRope"></span><span class="signFace closed">'+shopText('סגור')+'</span>'+
-  '<span class="signFace opened">'+shopText('פתוח')+'</span>'
- return btn('open','פתיחת הסופר',sign,'clear daySign',loc(42.8,42.6,21.3,18.5))
+ return btn('open','פתיחת הסופר',signFaces(),'clear daySign',loc(42.8,42.6,21.3,18.5))
 }
 function truckScene(){
- const sending=s.phase==='dispatch'
- const items=pendingItems(s)
- const cargo=items.map(id=>'<span>'+pic(types[id])+'<b>'+s.restock[id]+'</b></span>').join('')
- const van=vanImage()+'<span class="cargoList'+(items.length>4?' many':'')+'">'+cargo+'</span>'
- return btn(sending?'send':'shipment',sending?'שליחת הזמנה':'קבלת המשלוח',van,'clear deliveryVan',loc(56,57,40,41))+
-  box(loc(64,48,31,9),shopText(sending?'שלחו למשאית':'המשלוח הגיע!'),'dayPrompt')
+ const paper=orderSlip()
+ const truck='<div class="bigVan">'+vanImage()+'<img class="driver" alt="פילון" src="assets/elephant.png"></div>'
+ return truck+btn('send','מסירת ההזמנה לפילון',paper,'clear handoffNote',loc(34.1,47,10.7,23.5))
+}
+function closeSign(){
+ const content=signFaces()
+ return s.phase==='closed'?box(loc(42.8,42.6,21.3,18.5),content,'daySign'):
+  btn('closeShop','סגירת הסופר',content,'clear daySign flipped',loc(42.8,42.6,21.3,18.5))
 }
 function deliveryMarkup(){
  const items=pendingItems(s)
@@ -403,8 +401,7 @@ function deliveryMarkup(){
   const x=40.5+(i-(units.length-1)/2)*5.6
   return box(loc(x-3,56+(x-35)*.32,6,13),pic(types[id]),'crateProduct')
  }).join('')
- return products+box('','','crateEdge')+btn('unload','פריקת הארגז','','clear crateTap',loc(30,54,22,30))+
-  box(loc(33,5,34,9),shopText('געו בארגז!'),'dayPrompt')
+ return products+box('','','crateEdge')+btn('unload','פריקת הארגז','','clear',loc(30,54,22,30))
 }
 function dayScene(){
  const phase=s.phase
@@ -416,21 +413,20 @@ function dayScene(){
  }
  if(phase==='supplies'){
   html=supplyMap()
-  controls=dayButton('reviewOrder',pendingItems(s).length?'למשאית':'סיום',pendingItems(s).length?vanImage():'','forward')+hintButton()
+  controls=dayButton('reviewOrder',pendingItems(s).length?'למשאית':'סיום',pendingItems(s).length?vanImage():'<span class="moon"></span>','forward')+hintButton()
  }
  if(isPlan(phase)||isReceiving(phase)){
   html=stockShelf(phase.split('-')[1],isPlan(phase))
   if(isPlan(phase))controls=shelfControls()
  }
- if(phase==='dispatch'||phase==='arrival'){
+ if(phase==='dispatch'){
   html=truckScene()
-  if(phase==='dispatch')controls=btn('editOrder','חזרה למחלקות','','tile departments')
+  controls=dayButton('editOrder','לסופר',pic('basket'))
  }
  if(phase==='delivery')html=deliveryMarkup()
- if(phase==='evening'||phase==='paused'){
-  html=box(loc(34,42,34,14),shopText(phase==='paused'?'להתראות!':'כל הכבוד!'),'dayPrompt')
-  controls=phase==='paused'?dayButton('resume','המשך','<span class="nextArrow"></span>','forward'):
-   dayButton('pause','סיום','<span class="moon"></span>','stopDay')+dayButton('newDay','יום חדש','<span class="sunrise"></span>','forward')
+ if(phase==='evening'||phase==='closed'){
+  html=closeSign()
+  if(phase==='closed')controls=dayButton('newDay','יום חדש','<span class="sunrise">☀</span>')
  }
  return {html,controls}
 }
@@ -458,9 +454,8 @@ async function openDoors(){
  if(!canMove(sign))return
  await sleep(360)
  stage.style.transformOrigin='54% 52%'
- await playMotion(stage,[{transform:'scale(1)'},{transform:'scale(1.18)',opacity:'.2'}],{duration:620,easing:'ease-in',fill:'forwards'})
- stage.style.opacity=''
- stage.style.transform=''
+ await playMotion(stage,[{transform:'scale(1)'},{transform:'scale(1.18)',opacity:'.2'}],{duration:620,easing:'ease-in'})
+ stage.style.transformOrigin=''
 }
 function sceneMarkup(displayBalance=s.wallet){
  let p=s.phase,html='',controls='',bg=scenery[p]
@@ -572,7 +567,7 @@ async function prepareScene(balance){
  const urls=images.map(image=>image.getAttribute('src'))
  // Include CSS artwork and images that appear later on this same background.
  if(isReceiving(s.phase))for(const id of departments[s.phase.slice(8)])urls.push(assetPath(types[id]+'.webp'))
- if(panel.querySelector('.boardArt'))urls.push('assets/clipboard.png')
+ if(panel.querySelector('.boardArt,.heldBoard'))urls.push('assets/clipboard.png')
  if(panel.querySelector('.emptyBasket'))urls.push('assets/basket-'+(s.phase==='bye'?'bye':'pay')+'.png')
  if(view.bg===scenery.pay)urls.push(assetPath('triceratops.webp'))
  view.pictures=await preparePictures(s.phase,urls)
@@ -631,7 +626,6 @@ function render(displayBalance=s.wallet,prepared){
  stage.dataset.phase=s.phase
  stage.classList.toggle('counted',s.phase==='summary'&&!!s.summaryDone)
  if(s.phase!=='summary')stage.classList.remove('celebrate')
- bar.classList.toggle('dayBar',dayScreen(s.phase)||s.phase==='bye')
  renderControls(view.controls,view.buttons)
  banner()
 }
@@ -740,8 +734,18 @@ async function receiveDelivery(){
 async function dayTransition(action){
  const reduced=!canMove(stage)
  if(action==='send'){
-  beep(510)
-  await playMotion($('.deliveryVan'),[{transform:'translateX(0)'},{transform:'translateX(-110rem)'}],{duration:760,easing:'ease-in'})
+  const note=$('.handoffNote')
+  await playMotion(note,[{transform:'rotate(-4deg)'},{transform:'translate(7rem,-9rem) rotate(5deg) scale(.72)'},{transform:'translate(11.8rem,-3.6rem) rotate(10deg) scale(.36)'}],{duration:680,fill:'forwards'})
+  beep(610)
+  say('תודה! אביא לכם את ההזמנה בבוקר!',false,true)
+  if(!reduced)await sleep(850)
+  note.style.visibility='hidden'
+  await playMotion($('.bigVan'),[{transform:'translateX(0)'},{transform:'translateX(-110rem)'}],{duration:820,easing:'ease-in',fill:'forwards'})
+ }
+ if(action==='closeShop'){
+  $('.daySign').classList.remove('flipped')
+  beep(480)
+  if(!reduced)await sleep(430)
  }
  if(action==='unload'){
   beep(490)
@@ -832,7 +836,7 @@ async function act(b,z,r){
   say(isPlan(old)?'ספרו את המקומות הריקים במדף.':dayPrompt())
   return
  }
- else if(['reset','newDay','open','shipment','plan','selectProduct','departments','reviewOrder','editOrder','send','pause','resume','unload'].includes(a)){
+ else if(['reset','newDay','open','plan','selectProduct','departments','reviewOrder','editOrder','send','closeShop','unload'].includes(a)){
   const focus=s.focus
   s=advanceDay(s,a,n)
   if(s.phase===old&&focus===s.focus)return

@@ -103,7 +103,7 @@ main output{top:.75rem;bottom:auto;min-height:0;max-width:67%;padding:.48rem 1.5
 #stage[data-bg="map.png"]~output{top:8.3rem}
 
 /* Approved artwork, native size 1881 x 836. Each button shows its own rectangle. */
-footer{background:#944819 url(../assets/toolbar.png) center 69.2% / 100% 2780% no-repeat;gap:1.24rem;padding:.85rem;border-top:.28rem solid #fac481;box-shadow:inset 0 .35rem .55rem #4d1a0977,inset 0 -.5rem .85rem #3c160a88}
+footer{direction:ltr;background:#944819 url(../assets/toolbar.png) center 69.2% / 100% 2780% no-repeat;gap:1.24rem;padding:.85rem;border-top:.28rem solid #fac481;box-shadow:inset 0 .35rem .55rem #4d1a0977,inset 0 -.5rem .85rem #3c160a88}
 footer .tile{
  position:relative;flex:none;height:7.55rem;width:calc(7.55rem * var(--w) / 204);
  padding:0;border:0;border-radius:1.05rem;
@@ -123,7 +123,7 @@ footer .tile{
 @media(hover:hover){.tile:hover{filter:brightness(1.07);translate:0 -.14rem}}
 .tile:active{translate:0 .25rem;filter:brightness(.95)}
 
-footer .ivory{height:7.55rem;min-width:18rem;border-radius:1.12rem;border:.23rem solid #ffe8aa;color:#532609;font:700 2.95rem/1.1 Gisha,"Arial Hebrew",Arial,sans-serif;-webkit-text-stroke:.09rem currentColor;background:linear-gradient(#fff6d9,#ffe3ae);box-shadow:inset 0 0 0 .14rem #d99d57,inset 0 0 0 .36rem #fff7db,0 .32rem #743507,0 .56rem .4rem #33130099}
+footer .ivory{height:7.55rem;width:22rem;border-radius:1.12rem;border:.23rem solid #ffe8aa;color:#532609;font:700 2.95rem/1.1 Gisha,"Arial Hebrew",Arial,sans-serif;-webkit-text-stroke:.09rem currentColor;background:linear-gradient(#fff6d9,#ffe3ae);box-shadow:inset 0 0 0 .14rem #d99d57,inset 0 0 0 .36rem #fff7db,0 .32rem #743507,0 .56rem .4rem #33130099}
 .ivory img{width:6rem;height:6rem}
 .silence span{position:absolute;left:2%;bottom:3%;display:grid;place-items:center;width:40%;aspect-ratio:1;border-radius:50%;background:#fff1cb;color:#962f13;font:bold 3rem/.9 Arial;box-shadow:0 0 0 .13rem #9c581b}
 .silence.muted span{background:#b73818;color:white}
@@ -157,7 +157,7 @@ footer .ivory{height:7.55rem;min-width:18rem;border-radius:1.12rem;border:.23rem
 .shopText,footer .shopText{height:3.25rem;width:auto;flex:none;color:#50260e;overflow:visible}
 [data-bg="shop.webp"] .display .shopText{height:4.65rem}
 [data-bg="shop.webp"] [data-a=again] .shopText{height:3.05rem}
-footer .ivory .shopText{-webkit-text-stroke:0}
+footer .ivory .shopText{-webkit-text-stroke:0;max-width:100%}
 
 .sign{top:0;right:0;bottom:0;left:0;width:100%;height:100%;pointer-events:none;color:#50200b;filter:drop-shadow(0 .26rem .16rem #471c0866)}
 .woodLabel{filter:drop-shadow(0 .45px .1px #ffda91)}
@@ -298,7 +298,7 @@ button.receipt{left:10%;bottom:33.5%;width:17%;padding:0;display:block;backgroun
 }
 
 /* iOS 12 has no flex gap or dynamic viewport height. */
-.legacy footer>*+*{margin-right:1.24rem}
+.legacy footer .ivory+.ivory,.legacy footer .ivory+.checkout,.legacy footer .choice+.choice{margin-left:1.24rem}
 .legacy .ivory img{margin-left:.55rem}
 .legacy .woodTitle svg+svg{margin-right:1.15rem}
 .legacy .greeting .orderPics span+span{margin-right:1.6rem}
@@ -308,7 +308,7 @@ button.receipt{left:10%;bottom:33.5%;width:17%;padding:0;display:block;backgroun
 .legacy .keys{grid-gap:.7rem;direction:ltr;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr))}
 .legacy .keys button{min-width:0}
 .legacy .tile.speaker{width:7.62rem}
-.legacy .tile.checkout{width:18.06rem}
+
 .legacy .tile.lamp{width:7.92rem}
 .legacy .zone[data-zone] button{flex-shrink:0}
 .legacy .silence span{height:40%}
@@ -417,22 +417,7 @@ main[hidden] *{visibility:hidden!important}
 @keyframes signSwing{from{transform:rotate(-4deg)}to{transform:rotate(2deg)}}
 /* Working day, on the same 100 by 66.25 stage as checkout. */
 .daySign:not(.flipped) .closed{box-shadow:0 .45rem #802612,0 0 2rem .6rem #ffc7359c,inset 0 .25rem .45rem #fff6}
-.dayBar{direction:ltr}
-.dayBar button{position:absolute;direction:rtl;margin:0}
-.dayBar .speaker{left:11%}
-.dayBar .lamp{right:11%}
-.dayBar .forward,.dayBar [data-a=reset]{left:50%;transform:translateX(-50%);min-width:22rem}
-.dayBar .forward img{height:6.6rem;width:7rem}
-.dayBar .departments{left:21%;width:15.4rem;height:5.7rem}
-.dayBar .previousProduct,.dayBar .stopDay{left:64%;min-width:15rem}
-.dayBar .previousProduct .nextArrow{transform:rotate(180deg)}
-.dayBar .nextArrow{width:3.8rem;height:3rem;background:#5c2e0e;clip-path:polygon(0 50%,44% 0,44% 31%,100% 31%,100% 69%,44% 69%,44% 100%)}
-.dayBar .moon,.dayBar .sunrise{width:4rem;height:4rem;border-radius:50%;background:#ffbd19;box-shadow:inset 0 0 .5rem #ee7b11}
-.dayBar .moon{background:#78557f;box-shadow:inset 1rem -.6rem #fac552}
-.dayBar .sunrise{background:radial-gradient(#fff5b8,#ff9b18);box-shadow:0 0 .6rem #ffad08}
-.dayPrompt,.customerProgress,.portrait,.dayTicket,.earned,.ticketItems,.ticketTotal,.reminder,.orderSlip,.orderSlip span,.roomMark,.cargoList,.cargoList span,.orderBoard span{display:flex;align-items:center;justify-content:center}
-.dayPrompt{background:linear-gradient(#fff9dd,#ffdfa6);border:.25rem solid #fff1ce;border-radius:1rem;box-shadow:0 .3rem #995322}
-.dayPrompt .shopText{max-width:90%;height:65%}
+.customerProgress,.portrait,.dayTicket,.earned,.ticketItems,.ticketTotal,.reminder,.roomMark,.orderBoard span{display:flex;align-items:center;justify-content:center}
 .customerProgress{background:#522915;border-radius:4rem;border:.22rem solid #ffedc7;justify-content:space-evenly}
 .portrait{position:relative;width:4.6rem;height:4.6rem;border-radius:50%;background:#431d0a;border:.17rem solid #a66c39}
 .portrait img{opacity:.32}
@@ -472,19 +457,13 @@ main[hidden] *{visibility:hidden!important}
 .roomMark{position:absolute;bottom:0;height:5.7rem;min-width:5.7rem;padding:.5rem;background:#fff6d9;border:.2rem solid #ffedbe;border-radius:1.1rem;box-shadow:0 .3rem #9d5320;gap:.45rem}
 .roomMark img{width:4.1rem;height:4.5rem}
 .roomMark.complete{color:#fff;background:linear-gradient(#8fc140,#487f1c);font:bold 4rem Arial;border-radius:50%}
-.planEntrance .needed{box-shadow:0 0 1.2rem #ffd353,0 .3rem #9d5320}
-.orderSlip{gap:.5rem;justify-content:space-evenly;padding:1rem}
-.orderSlip span{flex-direction:column;height:100%;width:10%;font:bold 2.8rem Arial}
-.orderSlip span:only-child{width:14%}
-.orderSlip.single{max-width:26%;left:46%!important}
-.orderSlip img{height:60%;width:100%}
 .stockUnit{pointer-events:none}
 .stockSpace{border:.17rem dashed #fff2bf;border-radius:.9rem;background:#fff3ce23;min-height:0}
 .stockSpace.focused{border-color:#fffbe6;background:#fff8cc36}
 .stockSpace.reserved{border:.22rem solid #ffd664;background:#f9bc2630;box-shadow:0 0 .45rem #ffc541}
 .stockSpace.reserved img{opacity:.45;filter:brightness(1.2)}
 .stockSpace b{background:#f59e20;color:#54240f;border-color:#fff4bc;right:0;bottom:0}
-.stockSpace.counted,.planEntrance.glow .needed,.orderBoard.filled{animation:stockGlow 1.2s ease-in-out infinite alternate}
+.stockSpace.counted,.orderBoard.filled{animation:stockGlow 1.2s ease-in-out infinite alternate}
 @keyframes stockGlow{to{filter:drop-shadow(0 0 .6rem #ffdc4e);background-color:#fff19866}}
 .orderBoard{flex-direction:column;transform:skewX(-10deg) rotate(1deg);gap:1rem}
 .orderBoard>*{transform:skewX(10deg)}
@@ -493,25 +472,14 @@ main[hidden] *{visibility:hidden!important}
 .orderBoard img{width:4.6rem}
 .orderBoard strong{font:bold 2.6rem Arial;white-space:nowrap}
 .boardArt{background:url(../assets/clipboard.png) center/contain no-repeat;pointer-events:none}
-.planEntrance:first-child .roomMark,.planEntrance[data-n="2"] .roomMark,.planEntrance[data-n="3"] .roomMark{top:0;bottom:auto;left:65%}
-.planEntrance .roomMark{min-width:5.3rem}
-#stage[data-phase="dispatch"]:before,#stage[data-phase="evening"]:before,#stage[data-phase="paused"]:before{content:'';position:absolute;inset:0;background:linear-gradient(#52257066,#cb4d2455);mix-blend-mode:multiply}
-#stage[data-phase="paused"]:before{background:#392054ae}
-.deliveryVan{filter:drop-shadow(0 .3rem .2rem #24120155)}
-.cargoList{position:absolute;left:44%;top:26%;width:39%;height:29%;gap:.2rem;flex-wrap:wrap;align-content:center}
-.cargoList span{width:45%;height:49%;font:bold 2.3rem Arial}
-.cargoList img{width:60%}
-.cargoList.many span{width:30%;height:33%;font-size:1.6rem}
 .crateProduct{pointer-events:none}
 .crateEdge{pointer-events:none;top:0;left:0;width:100%;height:100%;background:inherit;
  -webkit-clip-path:polygon(32.6% 69.1%,47.1% 73.1%,48.3% 70.8%,48.3% 77%,32.6% 77%);
  clip-path:polygon(32.6% 69.1%,47.1% 73.1%,48.3% 70.8%,48.3% 77%,32.6% 77%)}
-.crateTap{border-radius:40%;animation:crateGlow 1.2s ease-in-out infinite alternate}
-@keyframes crateGlow{to{box-shadow:0 0 1.5rem #ffdc49b0,inset 0 0 1.4rem #ffd44170}}
 .nightSky{inset:0;background:radial-gradient(ellipse at 75% 22%,#ffefa8 0 3%,transparent 3.3%),linear-gradient(#212b56,#462754);pointer-events:none}
 .arrived{filter:drop-shadow(0 0 .6rem #ffc31f)}
 .missingRequest img{opacity:.48}
-@media(prefers-reduced-motion:reduce){.crateTap,.daySign,.stockSpace.counted,.orderBoard.filled,.celebrate .earned,.planEntrance.glow .needed{animation:none}}
+@media(prefers-reduced-motion:reduce){.daySign,.stockSpace.counted,.orderBoard.filled,.celebrate .earned,.planEntrance.glow .needed{animation:none}}
 
 .availableOrder{display:flex;align-items:center;justify-content:center;white-space:nowrap}
 .availableOrder{background:linear-gradient(#fff8dd,#ffe8b3);border-radius:1.4rem;border:.18rem solid #ffedc8;box-shadow:0 .3rem #995322}
@@ -519,4 +487,37 @@ main[hidden] *{visibility:hidden!important}
 .availableOrder img{width:5.4rem;height:5.4rem;margin-left:.5rem}
 #stage[data-bg="shop.webp"]~output{top:24.6rem;max-width:42%;font-size:1.7rem}
 
-.legacy footer.dayBar>*+*{margin:0}
+
+
+#stage[data-phase="dispatch"]:before,#stage[data-phase="evening"]:before,#stage[data-phase="closed"]:before{content:'';position:absolute;inset:0;background:linear-gradient(#52257066,#cb4d2455);mix-blend-mode:multiply}
+#stage[data-phase="closed"] .daySign{animation:none}
+#stage[data-phase="evening"] .daySign.flipped .opened{box-shadow:0 .45rem #24460e,0 0 2rem .6rem #ffc7359c}
+#stage[data-phase="closed"]~footer .sunrise{font:5rem/1 Arial;color:#f79a10;background:none;box-shadow:none;width:6rem;height:5.5rem}
+.bigVan{position:absolute;left:37%;top:23%;width:62%;height:74%}
+.bigVan>img:first-child{width:100%;height:100%;object-fit:contain}
+
+footer{padding:.85rem 11rem}
+footer button{direction:rtl;flex-shrink:0}
+footer .tile.speaker,footer .tile.lamp{position:absolute}
+footer .speaker{left:11%}
+footer .lamp{right:11%}
+footer .tile.checkout{width:18.06rem}
+footer .moon,footer .sunrise{flex:none;display:flex;align-items:center;justify-content:center}
+footer .moon{width:5rem;height:5rem;box-shadow:none;background:radial-gradient(circle at 70% 22%,#fff6d9 0 45%,transparent 47%),radial-gradient(circle at 44% 53%,#ffce31 0 59%,#e58a10 61% 66%,transparent 68%);border-radius:50%}
+.planEntrance .roomMark.complete{top:0;bottom:auto;left:65%}
+
+.driver{position:absolute;left:18.7%;top:23.5%;width:21%;height:37%;object-fit:contain;clip-path:polygon(0 0,100% 0,100% 49%,81% 51%,73% 64.2%,36% 64.2%,36% 50%,0 50%)}
+.handoffNote,.mapBoard{transform:rotate(-4deg);filter:drop-shadow(0 .35rem .25rem #43200866)}
+.heldBoard{position:absolute;inset:0;background:url(../assets/clipboard.png) center/100% 100% no-repeat;clip-path:polygon(0 0,100% 0,100% 18%,84% 23%,81% 32%,79% 47%,76% 60%,73% 72%,71% 85%,71% 100%,0 100%)}
+.boardItems{position:absolute;left:21%;width:50%;top:24%;height:60%;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;transform:skewX(-9deg);color:#50260e}
+.boardItems>span{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;width:33.3%;height:100%;font:bold 1.5rem/1 Arial}
+.boardItems.cols1>span{width:100%;font-size:1.85rem}
+.boardItems.cols2>span{width:50%}
+.boardItems.rows2>span{height:50%;font-size:1.2rem}
+.boardItems.rows3>span{height:33.3%;font-size:1rem}
+.boardItems img{width:85%;height:60%;min-height:0;object-fit:contain}
+.mapBoard .boardItems>span{font-size:2rem}
+.mapBoard .boardItems.rows3>span{font-size:1.55rem}
+.mapBoard .boardItems.rows2>span{font-size:1.8rem}
+.mapThumb{inset:0;pointer-events:none;background:inherit;clip-path:polygon(21.5% 67.5%,22.1% 65.7%,22.3% 64.3%,23% 64%,23.6% 65%,23.8% 67%,24% 68.3%,23.3% 69%,22.1% 69.6%)}
+.planEntrance.glow{box-shadow:0 0 1.4rem #ffd353}
