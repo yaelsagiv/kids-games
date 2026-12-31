@@ -415,134 +415,108 @@ main[hidden] *{visibility:hidden!important}
 .signRope:after{transform:rotate(-46deg)}
 .daySign:not(.flipped){animation:signSwing 1.8s ease-in-out infinite alternate}
 @keyframes signSwing{from{transform:rotate(-4deg)}to{transform:rotate(2deg)}}
-.doorLeaf{display:none;pointer-events:none;top:0;left:0;width:100%;height:100%;background:inherit}
-.doorLeft{-webkit-clip-path:polygon(36.8% 87.5%,36.8% 47%,37.4% 39%,39.7% 33%,44% 28%,49% 26%,53.6% 25.5%,53.6% 87.5%);clip-path:polygon(36.8% 87.5%,36.8% 47%,37.4% 39%,39.7% 33%,44% 28%,49% 26%,53.6% 25.5%,53.6% 87.5%)}
-.doorRight{-webkit-clip-path:polygon(53.6% 25.5%,59% 26%,63.8% 29%,67% 34%,69.4% 41%,70.2% 48%,70.2% 87.5%,53.6% 87.5%);clip-path:polygon(53.6% 25.5%,59% 26%,63.8% 29%,67% 34%,69.4% 41%,70.2% 48%,70.2% 87.5%,53.6% 87.5%)}
-.doorsOpening{--doorway:polygon(36.9% 87.5%,36.9% 47%,37.4% 39%,39.7% 33%,44% 28%,49% 26%,53.6% 25.5%,59% 26%,63.8% 29%,67% 34%,69.4% 41%,70.2% 48%,70.2% 87.5%);--fullScene:polygon(0 100%,0 40%,0 20%,0 0,25% 0,40% 0,53% 0,65% 0,78% 0,100% 0,100% 20%,100% 40%,100% 100%)}
-/* Moving through the doorway. The toolbar and balance stay fixed. */
-.entryPortal,.entryInterior{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none}
-.entryPortal{overflow:hidden;-webkit-clip-path:var(--doorway);clip-path:var(--doorway)}
-.entryInterior{background-size:100% 100%;transform-origin:53.6% 56%;transform:scale(.82)}
-.entryInterior>*{position:absolute}
-.entryInterior .tag,.entryInterior .shopVersion{visibility:hidden}
-.entryInterior .alive{animation:none}
-.doorsOpening>.tag{z-index:3}
-.doorsOpening .doorLeaf{display:block;background:inherit;animation:doorSlide 1.2s cubic-bezier(.43,.04,.21,1) forwards}
-.doorsOpening .doorLeft{transform-origin:36.9% 50%}
-.doorsOpening .doorRight{transform-origin:70.2% 50%}
-.doorsOpening .daySign{opacity:0;transition:opacity .32s}
-@keyframes doorSlide{
- 0%{transform:scaleX(1);opacity:1}
- 82%{opacity:1}
- 100%{transform:scaleX(.055);opacity:0}
-}
-/* Keep the frame outside the growing opening, without enlarging the HUD. */
-.enteringShop:before{
- content:'';position:absolute;top:0;left:0;width:100%;height:100%;
- background:inherit;transform-origin:53.6% 56%;
- animation:passFacade 1.25s cubic-bezier(.44,.03,.23,1) forwards
-}
-@keyframes passFacade{to{transform:scale(3.36)}}
-.legacy .enteringShop:before{animation-name:passFacadeLight}
-@keyframes passFacadeLight{to{transform:scale(1.48);opacity:.25}}
-.enteringShop .entryPortal{animation:enterShop 1.25s cubic-bezier(.44,.03,.23,1) forwards}
-.enteringShop .entryInterior{animation:approachCounter 1.25s cubic-bezier(.3,.15,.24,1) forwards}
-@keyframes approachCounter{to{transform:scale(1)}}
-@keyframes enterShop{
- from{-webkit-clip-path:var(--doorway);clip-path:var(--doorway)}
- to{-webkit-clip-path:var(--fullScene);clip-path:var(--fullScene)}
-}
-.saleAmount,.dayIncome{display:flex;align-items:center;justify-content:center;direction:ltr;color:#4e210c;font:bold 5.1rem Arial,sans-serif;font-variant-numeric:tabular-nums}
-.saleAmount img{width:4.35rem;height:4.35rem;margin-right:.65rem}
-.dayIncome{font-size:6.15rem;white-space:nowrap}
-
-/* VS-07 · Delivery. Shelf positions refer to the five recesses in the artwork. */
-footer .shipmentButton img{width:8.5rem;height:6.4rem}
-.stockSlot,.cargo{display:flex;align-items:flex-end;justify-content:center}
-.stockSlot{pointer-events:auto}
-.stockSlot img,.cargo img{object-position:center bottom;filter:drop-shadow(0 .25rem .16rem #41170066)}
-.cargo{cursor:grab;z-index:2}
-.cargo img{height:100%;width:100%;transform-origin:bottom;animation:cargoBounce 1.5s ease-in-out infinite alternate}
-@keyframes cargoBounce{to{transform:translateY(-4%)}}
-.deliveryShelf{z-index:0}
-.stockSlot.emptySlot:before{content:'';position:absolute;bottom:0;left:7%;width:86%;height:72%;border-radius:50%;box-shadow:inset 0 0 .7rem #ffe58377}
-.stockMessage{display:flex;align-items:center;justify-content:center;font:bold 2.15rem Arial,sans-serif;color:#fff5d8;text-shadow:0 .15rem .25rem #351a0c;pointer-events:none}
-.stockArrow{left:42.5%;top:35.5%;width:21%;height:26%;pointer-events:none;transform:rotate(-4deg);filter:drop-shadow(0 .2rem .2rem #58260977)}
-.stockArrow:before{content:'';position:absolute;inset:0;border-top:1.1rem solid #ffefc0;border-left:.72rem solid #ffefc0;border-radius:100% 0 0 0;transform:skewX(-9deg)}
-.stockArrow:after{content:'';position:absolute;right:-1.3rem;top:-1.45rem;border-top:2rem solid transparent;border-bottom:2rem solid transparent;border-left:2.4rem solid #ffefc0;transform:rotate(9deg)}
-.legacy .stockSlot img,.legacy .cargo img,.legacy .stockArrow{filter:none}
-
-/* The front lip of the crate hides the bottom of the products. */
-.crateEdge{
- pointer-events:none;top:0;left:0;width:100%;height:100%;z-index:3;background:inherit;
+/* Working day, on the same 100 by 66.25 stage as checkout. */
+.daySign:not(.flipped) .closed{box-shadow:0 .45rem #802612,0 0 2rem .6rem #ffc7359c,inset 0 .25rem .45rem #fff6}
+.dayBar{direction:ltr}
+.dayBar button{position:absolute;direction:rtl;margin:0}
+.dayBar .speaker{left:11%}
+.dayBar .lamp{right:11%}
+.dayBar .forward,.dayBar [data-a=reset]{left:50%;transform:translateX(-50%);min-width:22rem}
+.dayBar .forward img{height:6.6rem;width:7rem}
+.dayBar .departments{left:21%;width:15.4rem;height:5.7rem}
+.dayBar .previousProduct,.dayBar .stopDay{left:64%;min-width:15rem}
+.dayBar .previousProduct .nextArrow{transform:rotate(180deg)}
+.dayBar .nextArrow{width:3.8rem;height:3rem;background:#5c2e0e;clip-path:polygon(0 50%,44% 0,44% 31%,100% 31%,100% 69%,44% 69%,44% 100%)}
+.dayBar .moon,.dayBar .sunrise{width:4rem;height:4rem;border-radius:50%;background:#ffbd19;box-shadow:inset 0 0 .5rem #ee7b11}
+.dayBar .moon{background:#78557f;box-shadow:inset 1rem -.6rem #fac552}
+.dayBar .sunrise{background:radial-gradient(#fff5b8,#ff9b18);box-shadow:0 0 .6rem #ffad08}
+.dayPrompt,.customerProgress,.portrait,.dayTicket,.earned,.ticketItems,.ticketTotal,.reminder,.orderSlip,.orderSlip span,.roomMark,.cargoList,.cargoList span,.orderBoard span{display:flex;align-items:center;justify-content:center}
+.dayPrompt{background:linear-gradient(#fff9dd,#ffdfa6);border:.25rem solid #fff1ce;border-radius:1rem;box-shadow:0 .3rem #995322}
+.dayPrompt .shopText{max-width:90%;height:65%}
+.customerProgress{background:#522915;border-radius:4rem;border:.22rem solid #ffedc7;justify-content:space-evenly}
+.portrait{position:relative;width:4.6rem;height:4.6rem;border-radius:50%;background:#431d0a;border:.17rem solid #a66c39}
+.portrait img{opacity:.32}
+.portrait.served{background:radial-gradient(#fffabd,#f6a62b);border:.22rem solid #ffde5a;box-shadow:0 0 .9rem #ffba32}
+.portrait.served img{opacity:1}
+.portrait b,.stockSpace b{position:absolute;right:-.2rem;bottom:-.2rem;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#528c21;color:white;font:bold 1.35rem Arial;width:1.9rem;height:1.9rem;border:.12rem solid white}
+.dayTicket{flex-direction:column;padding:.7rem;justify-content:space-around;transform:rotate(5deg);box-shadow:0 .36rem .5rem #43200755}
+.ticket1{transform:rotate(1deg)}
+.ticket2{transform:rotate(-5deg)}
+.dayTicket .brand{width:100%}
+.dayTicket .brand img{width:4rem;height:4rem}
+.dayTicket .brand .shopText{height:3rem;width:8.5rem}
+.ticketItems{width:100%;height:35%;gap:.25rem}
+.ticketItems img{width:31%;flex:1;min-width:0}
+.ticketTotal{border-top:.15rem dashed #bd976a;width:100%;gap:.7rem;font-size:3.4rem;padding-top:.5rem}
+.ticketTotal img{width:3.7rem;height:3.7rem}
+.earned,.reminder{gap:1.4rem;font:bold 4.6rem Arial;padding:.5rem;transform:rotate(-1deg)}
+.earned img,.reminder img{height:85%;width:4.5rem}
+.earned .shopText,.reminder .shopText{height:4rem}
+.reminder{visibility:hidden}
+.reminder.shown{visibility:visible}
+.trayCoin{visibility:hidden;pointer-events:none}
+.trayCoin.landed{visibility:visible}
+.trayCoin img{filter:drop-shadow(0 .22rem .1rem #53260999)}
+.dayTicket.lit{filter:drop-shadow(0 0 1.15rem #ffce43)}
+.celebrate .earned{animation:dayReward 1.2s ease-out}
+@keyframes dayReward{25%{transform:scale(1.1);filter:drop-shadow(0 0 1.1rem gold)}}
+#stage[data-phase="summary"] .reminder.shown{left:66%!important;width:16%!important;top:20%!important;gap:.7rem}
+#stage[data-phase="summary"] .reminder.shown .shopText{max-width:60%}
+.reminder .shopText{height:2.7rem}
+#stage[data-phase="summary"] .reminder img{width:3.8rem}
+[data-phase="summary"]:not(.counted)~footer [data-a=plan]{visibility:hidden}
+[data-phase="summary"].counted~footer [data-a=plan]{visibility:visible}
+#stage[data-phase="summary"].celebrate:after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 54%,transparent 40%,#ffbb2144);animation:dayFlash 1.2s ease-out both}
+@keyframes dayFlash{0%,100%{opacity:0}35%{opacity:1}}
+.planEntrance{align-items:flex-end;justify-content:center;display:flex}
+.roomMark{position:absolute;bottom:0;height:5.7rem;min-width:5.7rem;padding:.5rem;background:#fff6d9;border:.2rem solid #ffedbe;border-radius:1.1rem;box-shadow:0 .3rem #9d5320;gap:.45rem}
+.roomMark img{width:4.1rem;height:4.5rem}
+.roomMark.complete{color:#fff;background:linear-gradient(#8fc140,#487f1c);font:bold 4rem Arial;border-radius:50%}
+.planEntrance .needed{box-shadow:0 0 1.2rem #ffd353,0 .3rem #9d5320}
+.orderSlip{gap:.5rem;justify-content:space-evenly;padding:1rem}
+.orderSlip span{flex-direction:column;height:100%;width:10%;font:bold 2.8rem Arial}
+.orderSlip span:only-child{width:14%}
+.orderSlip.single{max-width:26%;left:46%!important}
+.orderSlip img{height:60%;width:100%}
+.stockUnit{pointer-events:none}
+.stockSpace{border:.17rem dashed #fff2bf;border-radius:.9rem;background:#fff3ce23;min-height:0}
+.stockSpace.focused{border-color:#fffbe6;background:#fff8cc36}
+.stockSpace.reserved{border:.22rem solid #ffd664;background:#f9bc2630;box-shadow:0 0 .45rem #ffc541}
+.stockSpace.reserved img{opacity:.45;filter:brightness(1.2)}
+.stockSpace b{background:#f59e20;color:#54240f;border-color:#fff4bc;right:0;bottom:0}
+.stockSpace.counted,.planEntrance.glow .needed,.orderBoard.filled{animation:stockGlow 1.2s ease-in-out infinite alternate}
+@keyframes stockGlow{to{filter:drop-shadow(0 0 .6rem #ffdc4e);background-color:#fff19866}}
+.orderBoard{flex-direction:column;transform:skewX(-10deg) rotate(1deg);gap:1rem}
+.orderBoard>*{transform:skewX(10deg)}
+.orderBoard .shopText{height:3.3rem}
+.orderBoard span{height:38%;gap:1rem;font:bold 4.5rem Arial}
+.orderBoard img{width:4.6rem}
+.orderBoard strong{font:bold 2.6rem Arial;white-space:nowrap}
+.boardArt{background:url(../assets/clipboard.png) center/contain no-repeat;pointer-events:none}
+.planEntrance:first-child .roomMark,.planEntrance[data-n="2"] .roomMark,.planEntrance[data-n="3"] .roomMark{top:0;bottom:auto;left:65%}
+.planEntrance .roomMark{min-width:5.3rem}
+#stage[data-phase="dispatch"]:before,#stage[data-phase="evening"]:before,#stage[data-phase="paused"]:before{content:'';position:absolute;inset:0;background:linear-gradient(#52257066,#cb4d2455);mix-blend-mode:multiply}
+#stage[data-phase="paused"]:before{background:#392054ae}
+.deliveryVan{filter:drop-shadow(0 .3rem .2rem #24120155)}
+.cargoList{position:absolute;left:44%;top:26%;width:39%;height:29%;gap:.2rem;flex-wrap:wrap;align-content:center}
+.cargoList span{width:45%;height:49%;font:bold 2.3rem Arial}
+.cargoList img{width:60%}
+.cargoList.many span{width:30%;height:33%;font-size:1.6rem}
+.crateProduct{pointer-events:none}
+.crateEdge{pointer-events:none;top:0;left:0;width:100%;height:100%;background:inherit;
  -webkit-clip-path:polygon(32.6% 69.1%,47.1% 73.1%,48.3% 70.8%,48.3% 77%,32.6% 77%);
- clip-path:polygon(32.6% 69.1%,47.1% 73.1%,48.3% 70.8%,48.3% 77%,32.6% 77%)
-}
-.stockSlot img{position:relative;z-index:4}
+ clip-path:polygon(32.6% 69.1%,47.1% 73.1%,48.3% 70.8%,48.3% 77%,32.6% 77%)}
+.crateTap{border-radius:40%;animation:crateGlow 1.2s ease-in-out infinite alternate}
+@keyframes crateGlow{to{box-shadow:0 0 1.5rem #ffdc49b0,inset 0 0 1.4rem #ffd44170}}
+.nightSky{inset:0;background:radial-gradient(ellipse at 75% 22%,#ffefa8 0 3%,transparent 3.3%),linear-gradient(#212b56,#462754);pointer-events:none}
+.arrived{filter:drop-shadow(0 0 .6rem #ffc31f)}
+.missingRequest img{opacity:.48}
+@media(prefers-reduced-motion:reduce){.crateTap,.daySign,.stockSpace.counted,.orderBoard.filled,.celebrate .earned,.planEntrance.glow .needed{animation:none}}
 
-/* Restocking uses one row of five for the first exercise, then two rows of five. */
-.extraShelf{
- left:64.4%;top:17.25%;width:32.1%;height:12.8%;pointer-events:none;
- background:inherit;background-size:100rem 56.25rem;background-position:-64.4rem -17.15rem;
- border-radius:.6rem;box-shadow:0 .45rem .45rem #421a0c66
-}
-.stockSlot.counted:before{
- box-shadow:inset 0 0 .65rem #fff4a1,0 0 .9rem #ffcf42;
- border:.28rem solid #fff0a3;animation:countSlot .55s ease-out both
-}
-@keyframes countSlot{from{opacity:.35;transform:scale(.85)}to{opacity:1;transform:scale(1)}}
-.stockMessage{
- color:#532811;background:#fff2d2;border:.2rem solid #a4622c;border-radius:1.1rem;
- box-shadow:0 .22rem .42rem #51280555;text-shadow:none;font-size:2.2rem
-}
-.stockEquation{
- display:flex;align-items:center;justify-content:center;direction:ltr;color:#572a10;
- font:bold 3.9rem Arial,sans-serif;background:linear-gradient(#fff8de,#ffdfab);
- border:.23rem solid #fff1ce;border-radius:1.2rem;box-shadow:0 .4rem #a66228;
- white-space:nowrap;pointer-events:none
-}
-.stockEquation img{width:4.6rem;height:4.6rem;margin-right:1.4rem}
-
-/* End-of-day ordering. Each card shows current stock + order = tomorrow's stock. */
-.supplyBoard{
- display:flex;flex-direction:column;align-items:center;justify-content:center;
- background:linear-gradient(145deg,#fff7d9,#ffe1a9);border:.4rem solid #bb7736;
- box-shadow:0 .55rem 0 #784219,0 1.1rem 2rem #39170465;
- border-radius:2.2rem;padding:1.1rem 1.8rem 1.4rem
-}
-.supplyTitle{display:flex;align-items:center;justify-content:center;height:4.6rem}
-.supplyTitle .shopText{height:4.4rem}
-.supplyGuide{font:bold 2rem Arial,sans-serif;margin:.2rem 0 1rem}
-.supplyGrid{width:100%;flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);grid-gap:.9rem}
-.supplyCard{display:flex;flex-direction:column;justify-content:center;align-items:center;min-width:0;min-height:0;
- background:#fff8e3;border:.2rem solid #d9ac67;border-radius:1.4rem;box-shadow:0 .25rem 0 #c18746}
-.supplyCard.supplied{border-color:#73a936;background:#f3f7cb}
-.supplyProduct,.supplyCount{direction:ltr;display:flex;align-items:center;justify-content:center;width:100%;height:39%}
-.supplyMeter{display:flex;align-items:center;justify-content:center;direction:ltr;height:20%;width:100%}
-.supplyMeter i{width:1.68rem;height:1.68rem;margin:0 .18rem;border: .15rem solid #b89565;border-radius:50%;background:#efe2c3}
-.supplyMeter i:nth-child(6){margin-left:.76rem}
-.supplyMeter .inStock{background:#bd7637;border-color:#9d5f29}
-.supplyMeter .incoming{background:#8cce32;border-color:#599520}
-.supplyGrid.rows3 .supplyProduct{height:36%}
-.supplyGrid.rows3 .supplyCount{height:46%}
-.supplyGrid.rows3 .supplyMeter{height:18%}
-.supplyGrid.rows3 .supplyProduct img{height:95%;width:4rem}
-.supplyGrid.rows3 .supplyCount .stockStep{height:4.6rem}
-.supplyGrid.rows3 .supplyMeter i{height:1.33rem;width:1.33rem}
-.supplyProduct{font:bold 2.5rem Arial,sans-serif;white-space:nowrap}
-.supplyProduct img{width:5.4rem;height:95%;margin-right:1rem}
-.supplyCount b{width:5.8rem;text-align:center;font:bold 3.6rem Arial,sans-serif}
-.supplyCount .stockStep{width:5.7rem;height:5.1rem;min-height:0;padding:0;font:bold 3.9rem/1 Arial,sans-serif;border-radius:1.1rem}
-.supplyCount [data-a=more]{background:linear-gradient(#bfe969,#79b92e);color:#254605;box-shadow:0 .3rem #4e791a}
-.supplyCount .stockStep:disabled{opacity:.48;box-shadow:none}
-.supplyCard:only-child{grid-column:2}
-.supplyGrid.rows3 .supplyCount .stockStep{height:4.6rem}
-.missedIncome,.availableOrder{display:flex;align-items:center;justify-content:center;white-space:nowrap}
-.missedIncome{font:bold 2.45rem Arial;color:#63300d}
-.missedIncome img{width:3.4rem;height:3.4rem;margin:0 1rem 0 .45rem}
-.missedIncome b{font-size:3.6rem}
-.dayIncome{font-size:4.8rem}
+.availableOrder{display:flex;align-items:center;justify-content:center;white-space:nowrap}
 .availableOrder{background:linear-gradient(#fff8dd,#ffe8b3);border-radius:1.4rem;border:.18rem solid #ffedc8;box-shadow:0 .3rem #995322}
 .availableOrder span{display:flex;align-items:center;font-size:3rem;margin:0 .5rem}
 .availableOrder img{width:5.4rem;height:5.4rem;margin-left:.5rem}
 #stage[data-bg="shop.webp"]~output{top:24.6rem;max-width:42%;font-size:1.7rem}
+
+.legacy footer.dayBar>*+*{margin:0}

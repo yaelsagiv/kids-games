@@ -1,5 +1,9 @@
-const scenery={supplies:'delivery.jpg',delivery:'delivery.jpg',opening:'opening.jpg',summary:'summary.jpg',hello:'shop.webp',map:'map.png',fruit:'fruit.png',bread:'bread.png',veg:'veg.png',milk:'3.png',scan:'0.png',total:'0.png',pay:'1.png',quiz:'1.png',give:'1.png',receipt:'1.png',bye:'4.png'}
-const nextRooms={supplies:['opening'],delivery:['opening'],opening:['hello'],summary:['supplies'],hello:['map'],map:['veg','milk','fruit','bread','scan'],veg:['map','scan'],milk:['map','scan'],bread:['map','scan'],fruit:['map','scan'],scan:['pay'],pay:['bye'],bye:['hello']}
+const scenery={supplies:'evening.jpg',delivery:'delivery.jpg',opening:'opening.jpg',summary:'sunset.jpg',dispatch:'opening.jpg',evening:'opening.jpg',paused:'opening.jpg',arrival:'opening.jpg',hello:'shop.webp',map:'map.png',fruit:'fruit.png',bread:'bread.png',veg:'veg.png',milk:'3.png',scan:'0.png',total:'0.png',pay:'1.png',quiz:'1.png',give:'1.png',receipt:'1.png',bye:'4.png'}
+for(const room of Object.keys(departments)){
+ scenery[planRoom(room)]=room==='milk'?'order-board.jpg':scenery[room]
+ scenery[receiveRoom(room)]=scenery[room]
+}
+const nextRooms={supplies:['dispatch'],dispatch:['evening'],arrival:['delivery'],evening:['opening'],opening:['hello'],summary:['supplies'],hello:['map'],map:['veg','milk','fruit','bread','scan'],veg:['map','scan'],milk:['map','scan'],bread:['map','scan'],fruit:['map','scan'],scan:['pay'],pay:['bye'],bye:['hello']}
 // Older Safari needs PNG artwork and cannot use container query units.
 const legacyLayout=typeof CSS!=='undefined'&&!CSS.supports('width','1cqw')
 function assetPath(file){
@@ -141,6 +145,7 @@ function warmRooms(room){
  // On the map the destination is unknown until the child chooses a shelf.
  if(room==='map')return
  if(room==='bye'&&typeof s!=='undefined'&&s.daySales.length===customersPerDay){prepareRoom('summary');return}
+ if(room==='delivery'&&typeof s!=='undefined'&&pendingItems(s).length)prepareRoom(receiveRoom(departmentFor(pendingItems(s)[0])))
  if(next.length)prepareRoom(next[0])
 }
 async function preparePictures(room,urls){

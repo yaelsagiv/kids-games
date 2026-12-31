@@ -46,13 +46,14 @@ if(supplyDemo){
  s.wallet=76
  s.served=3
  s.daySales=[3,6,7]
+ s.receipts=[[0,1],[5,5],[2,2,5]]
  s.stock[5]=1
  s.stock[2]=8
  s.stock[8]=9
 }
 if(milkDemo){
  s.phase='delivery'
- s.shipment=makeShipment(5,10,1)
+ s.restock[5]=9
  s.stock[5]=1
 }
 try{s=JSON.parse(localStorage.getItem(key))||s;muted=localStorage.getItem(key+'-mute')==='1'}catch(error){}
@@ -218,7 +219,7 @@ function beep(freq=610){
 }
 let feedback=''
 function banner(){
- out.textContent=feedback||(s.phase==='hello'?shortageMessage():'')||(['scan','total','pay','quiz','give','receipt'].includes(s.phase)?lines[s.phase]:'')
+ out.textContent=feedback||(['scan','total','pay','quiz','give','receipt'].includes(s.phase)?lines[s.phase]:'')
 }
 function flash(t,ms){
  clearTimeout(timer);feedback=t;banner()
@@ -268,102 +269,170 @@ function drawerSlot(index,total){
  return 'style="left:'+left+'%;top:'+top+'%"'
 }
 const stockNames=['מלפפונים','גביעי יוגורט','תפוחים','בננות','עגבניות','קרטוני חלב','גבינות','כיכרות לחם','ביצים']
-function stockPrompt(){
- const {id,capacity,answered,remaining}=s.shipment
- if(!answered)return 'כמה '+stockNames[id]+' צריך להוסיף כדי שיהיו '+capacity+'?'
- if(!remaining.length)return 'המדף מלא!'
- return 'העבירו את המוצרים למדף'
+const vanImage=()=>'<img draggable="false" alt="" src="assets/delivery-van.png">'
+const dayButton=(action,title,icon='',cls='')=>btn(action,title,icon+shopText(title),'ivory '+cls)
+const planner=()=>btn('departments','מחלקות','','tile departments')
+const dayPhases=['summary','supplies','dispatch','evening','paused','arrival','delivery','opening']
+const dayScreen=phase=>dayPhases.includes(phase)||isPlan(phase)||isReceiving(phase)
+const missingIn=room=>departments[room].filter(id=>s.stock[id]<limit)
+const stockLeft=id=>limit-s.stock[id]-s.restock[id]
+const allOrdered=()=>s.stock.every((_,id)=>stockLeft(id)===0)
+function shelfPrompt(){
+ const id=s.focus,have=s.stock[id]
+ if(!stockLeft(id))return 'נהדר! מחר המדף יהיה מלא!'
+ const quantity=have===0?'המדף ריק':have<=3?'יש '+orderWords[id][have-1]:'יש '+have+' '+stockNames[id]
+ return quantity+'. געו במקום ריק כדי להזמין.'
 }
-function stockSpeech(){
- const {id,capacity,answered,remaining}=s.shipment
- const target=capacity===5?'חמישה':'עשרה'
- if(!answered)return 'כמה '+stockNames[id]+' צריך להוסיף כדי שיהיו '+target+' על המדף?'
- if(!remaining.length)return 'המדף מלא!'
- return 'העבירו את המוצרים למדף'
-}
-function deliveryMarkup(){
- const {id,capacity,quantity,answered,remaining,slots}=s.shipment
- const product=types[id]
- const name=labels[id]
- const centers=[68.75,74.55,80.3,86.3,92.35]
- const twoRows=capacity===limit
- const shelf=slots.map((occupied,index)=>{
-  const upper=twoRows&&index<shelfSize
-  const pos=loc(centers[index%shelfSize]-2.95,upper?16.5:28.25,5.9,upper?11.25:12.5)
-  const hint=!occupied&&s.hint?' counted':''
-  return '<div '+pos+' data-zone="'+(occupied?'occupied':'shelf')+'" data-slot="'+index+
-   '" class="stockSlot'+(occupied?' stocked':' emptySlot')+hint+'">'+(occupied?pic(product):'')+'</div>'
- }).join('')
- // Show at most three items at once so each one has its own touch area.
- const batch=answered?remaining.slice(0,3):[]
- const crate=batch.map((unit,index)=>{
-  const x=41.5+(index-(batch.length-1)/2)*4.85
-  const y=59.5+(x-36)*.34
-  return btn('stock','להעביר '+name+' למדף, '+(unit+1),pic(product),'clear cargo',loc(x-2.775,y,5.55,11.6),unit)
- }).join('')
- const equation=(capacity-quantity)+' + '+(answered?quantity:'?')+' = '+capacity
- const arrow=batch.length?'<div class="stockArrow" aria-hidden="true"></div>':''
- const upperShelf=twoRows?box('','','extraShelf'):''
- return box(loc(63,15,34,30),'','zone deliveryShelf')+upperShelf+shelf+crate+box('','','crateEdge')+arrow+
-  box(loc(62,45,36,8),pic(product)+'<b dir="ltr">'+equation+'</b>','stockEquation')+
-  box(loc(12,2,69,7),stockPrompt(),'stockMessage')
-}
-function deliveryControls(){
- const cargo=s.shipment
- const done=!cargo.remaining.length
- const back=done?'לפתיחה':'חזרה'
- const leave=btn('back',back,shopText(back),'ivory'+(done?' orderReady':''))
- if(cargo.answered)return leave
- return hintButton()+stockChoices(cargo).map(n=>btn('stockAnswer',n,n,'choice','',n)).join('')+leave
-}
-function dayOpening(){
- const sign='<span class="signRope"></span><span class="signFace closed">'+shopText('סגור')+'</span>'+
-  '<span class="signFace opened">'+shopText('פתוח')+'</span>'
- const doors=box('','','doorLeaf doorLeft')+box('','','doorLeaf doorRight')
- return doors+btn('open','פתיחת הסופר',sign,'clear daySign',loc(42.8,42.6,21.3,18.5))
-}
-function restockBoard(){
- const items=missingItems(s)
- const cards=items.map(({id,have,missing})=>{
-  const amount=s.restock[id]
-  const control=(action,symbol,title,disabled)=>btn(action,title+' '+labels[id],symbol,'stockStep','',id)
-   .replace('<button ',disabled?'<button disabled ':'<button ')
-  const full=amount===missing
-  const meter=Array.from({length:limit},(_,slot)=>{
-   const kind=slot<have?'inStock':slot<have+amount?'incoming':'vacant'
-   return '<i class="'+kind+'"></i>'
-  }).join('')
-  return '<div class="supplyCard'+(full?' supplied':'')+'" data-item="'+id+'">'+
-   '<div class="supplyProduct">'+pic(types[id])+'<b dir="ltr">'+have+' + '+amount+' = '+(have+amount)+'</b></div>'+
-   '<div class="supplyMeter" aria-hidden="true">'+meter+'</div>'+
-   '<div class="supplyCount">'+control('less','−','להזמין פחות',amount===0)+
-   '<b>'+amount+'</b>'+control('more','+','להזמין עוד',full)+'</div></div>'
- }).join('')
- const heading='הזמנה למחר'
- const message=items.length?'כמה להזמין מכל מוצר? מדף מלא מכיל 10.':'כל המדפים מלאים!'
- return box(loc(8,14,84,82),'<div class="supplyTitle">'+shopText(heading)+'</div>'+
-  '<div class="supplyGuide">'+message+'</div><div class="supplyGrid">'+cards+'</div>','supplyBoard')
-}
-function summarySpeech(){
- const amount=n=>n<=10?coinWords(n):n+' מטבעות'
- return 'היום הרווחתם '+amount(dayIncome(s))+'. '+(s.dayMissed?'אילו היו עוד מוצרים, יכולתם להרוויח עוד '+amount(s.dayMissed)+'.':'היה מספיק מלאי לכל הלקוחות.')
+const shortagePrompt=()=>s.shortages.length?'הלקוח שלנו רצה גם '+labels[s.shortages[0]]+'. בואו נדאג למלא את המדף למחר!':''
+const celebration=()=>['כל הכבוד!','איזה יופי!','יום נהדר בסופר!'][Math.floor(s.served/customersPerDay)%3]+' היום הרווחנו '+(dayIncome(s)<=10?coinWords(dayIncome(s)):dayIncome(s)+' מטבעות')+'!'
+function dayPrompt(){
+ if(isPlan(s.phase))return shelfPrompt()
+ if(s.phase==='supplies')return allOrdered()?'המדפים יהיו מלאים! אפשר להמשיך.':'בחרו מחלקה שיש בה מקום ריק.'
+ return {opening:'געו בשלט כדי לפתוח את הסופר.',summary:celebration(),dispatch:'געו במשאית כדי לשלוח את ההזמנה.',
+  evening:'נמשיך ליום חדש או נסיים להיום?',paused:'ניפגש מחר!',arrival:'המשלוח הגיע! געו במשאית.',delivery:'געו בארגז כדי לפרוק את המשלוח.'}[s.phase]
 }
 function shortageMessage(){
  if(!s.unavailable.length)return ''
- if(!s.order.length)return 'המוצרים שביקש הלקוח אזלו. נעבור ללקוח הבא.'
- const missing=Array.from(new Set(s.unavailable)).map(id=>orderWords[id][s.unavailable.filter(x=>x===id).length-1])
- return 'חסר במלאי: '+missing.join(', ')+'. הלקוח יקנה את מה שיש.'
+ return s.order.length?'ניקח את מה שיש בסופר.':'ניפגש בפעם הבאה!'
 }
 function requestItems(){
  return shoppingProgress({order:s.requested||s.order,basket:[]})
 }
+function customerProgress(){
+ const marks=Array.from({length:customersPerDay},(_,i)=>{
+  const served=i<s.daySales.length
+  return '<span class="portrait'+(served?' served':'')+'">'+pic('triceratops')+(served?'<b>✓</b>':'')+'</span>'
+ }).join('')
+ return box(loc(1.6,2.4,18,10.5),marks,'customerProgress')
+}
 function daySummary(){
- const amounts=s.daySales.map((sale,index)=>box(loc([29,50.7,73.1][index]-6,63.5,12,10.7),
-  pic('coin')+'<b>'+sale+'</b>','saleAmount')).join('')
- const equation=s.daySales.join(' + ')+' = '+dayIncome(s)
- const result=box(loc(25.7,77.1,48.6,10.5),equation,'dayIncome')
- const extra=box(loc(26.2,87.4,47.6,8.8),'היה אפשר להרוויח עוד '+pic('coin')+'<b>'+s.dayMissed+'</b>','missedIncome')
- return amounts+result+extra
+ const tickets=s.daySales.map((sale,i)=>{
+  const products=(s.receipts[i]||[]).map(id=>pic(types[id])).join('')
+  const paper='<span class="brand">'+pic('triceratops')+shopText('קבלה')+'</span>'+
+   '<span class="ticketItems">'+products+'</span><span class="ticketTotal">'+pic('coin')+sale+'</span>'
+  return box(loc([61.6,42.3,23][i],33.5,15.4,36.6),paper,'paper dayTicket ticket'+i)
+ }).join('')
+ const amount=box(loc(36,18,28,12),shopText('היום')+pic('coin')+'<b>'+ (s.summaryDone?dayIncome(s):0)+'</b>','paper earned')
+ const coinCount=dayIncome(s)
+ const pile=Array.from({length:coinCount},(_,i)=>{
+  const col=i%10,row=Math.floor(i/10)
+  const x=coinCount<=10?50+(i-(coinCount-1)/2)*4.6-2.2:29+col*4.2+(row%2)*.7
+  const y=coinCount<=10?82+(i%2)*1.3:84.2-row*2.1+(col%2)*.45
+  return box(loc(x,y,4.4,7.6),pic('coin'),'trayCoin'+(s.summaryDone?' landed':''))
+ }).join('')
+ const reminder=s.shortages.length?box(loc(36,18,28,12),pic(types[s.shortages[0]])+shopText('למחר'),'paper reminder'+(s.summaryDone?' shown':'')):''
+ return tickets+amount+pile+reminder
+}
+function orderSlip(){
+ const ids=pendingItems(s)
+ const items=ids.map(id=>'<span>'+pic(types[id])+'<b>'+s.restock[id]+'</b></span>').join('')
+ return items?box(loc(29,74,61,20),items,'paper orderSlip'+(ids.length===1?' single':'')):''
+}
+function supplyMap(){
+ let html=orderSlip()
+ Object.keys(departments).forEach((room,i)=>{
+  const missing=missingIn(room)
+  const left=missing.filter(id=>stockLeft(id)>0)
+  const id=left.length?left[0]:missing[0]
+  const icons=left.length?left.map(id=>pic(types[id])).join(''):'<b>✓</b>'
+  const pos=loc([9,31,52,72][i],11,20,55)
+  const marker='<span class="roomMark '+(left.length?'needed':'complete')+'">'+icons+'</span>'
+  html+=missing.length?btn('selectProduct',lines[room],marker,'clear planEntrance'+(s.hint&&left.length?' glow':''),pos,id):box(pos,marker,'planEntrance')
+ })
+ return html
+}
+function shelfPosition(room,row,slot){
+ const fridge=room==='milk'
+ const x=fridge?43.2:32.5,w=fridge?5.18:7.1,h=fridge?9.1:11.4
+ const y=fridge?30.5+row*20:31+row*30
+ return loc(x+slot%5*w,y+Math.floor(slot/5)*h,w,h)
+}
+function stockShelf(room,planning){
+ let html=room==='milk'?'':departmentSign(room,lines[room])
+ departments[room].forEach((id,row)=>{
+  for(let slot=0;slot<limit;slot++){
+   const pos=shelfPosition(room,row,slot)
+   const product=pic(types[id])
+   if(slot<s.stock[id]){
+    html+=box(pos,product,'unit stockUnit')
+    continue
+   }
+   const selected=planning&&s.reserved[id].includes(slot)
+   const active=planning&&id===s.focus
+   const content=selected?product+'<b>✓</b>':''
+   const cls='clear stockSpace'+(selected?' reserved':'')+(active?' focused':'')+(active&&s.hint&&!selected?' counted':'')
+   const name=(selected?'ביטול הזמנה של ':'הזמנת ')+labels[id]+' '+(slot+1)
+   html+=planning?btn('reserve',name,content,cls,pos,slot*10+id):box(pos+' data-location="'+id+'-'+slot+'"','','stockSpace')
+  }
+ })
+ if(!planning)return html
+ const id=s.focus,have=s.stock[id],amount=s.restock[id]
+ const label=shopText('למחר')+'<span>'+pic(types[id])+'<b>'+amount+'</b></span>'+
+  '<strong dir="ltr">'+have+' + '+amount+' = '+(have+amount)+'</strong>'
+ if(room!=='milk')html+=box(loc(68,36,31,56),'','boardArt')
+ html+=btn('repeatGuide','האזנה חוזרת',label,'clear orderBoard'+(stockLeft(id)?'':' filled'),loc(74.2,49,15.8,39))
+ return html
+}
+function shelfControls(){
+ const choices=missingItems(s).map(item=>item.id)
+ const idx=choices.indexOf(s.focus)
+ const arrow='<span class="nextArrow"></span>'
+ const next=choices[idx+1]
+ const back=idx>0?btn('selectProduct','חזרה אל '+labels[choices[idx-1]],pic(types[choices[idx-1]])+arrow,'ivory previousProduct','',choices[idx-1]):''
+ const forward=next===undefined?dayButton('reviewOrder',pendingItems(s).length?'למשאית':'סיום',pendingItems(s).length?vanImage():'','forward'):
+  btn('selectProduct','הבא '+labels[next],pic(types[next])+arrow,'ivory forward','',next)
+ return planner()+forward+back+hintButton()
+}
+function dayOpening(){
+ const sign='<span class="signRope"></span><span class="signFace closed">'+shopText('סגור')+'</span>'+
+  '<span class="signFace opened">'+shopText('פתוח')+'</span>'
+ return btn('open','פתיחת הסופר',sign,'clear daySign',loc(42.8,42.6,21.3,18.5))
+}
+function truckScene(){
+ const sending=s.phase==='dispatch'
+ const items=pendingItems(s)
+ const cargo=items.map(id=>'<span>'+pic(types[id])+'<b>'+s.restock[id]+'</b></span>').join('')
+ const van=vanImage()+'<span class="cargoList'+(items.length>4?' many':'')+'">'+cargo+'</span>'
+ return btn(sending?'send':'shipment',sending?'שליחת הזמנה':'קבלת המשלוח',van,'clear deliveryVan',loc(56,57,40,41))+
+  box(loc(64,48,31,9),shopText(sending?'שלחו למשאית':'המשלוח הגיע!'),'dayPrompt')
+}
+function deliveryMarkup(){
+ const items=pendingItems(s)
+ const units=items.length===1?Array(Math.min(3,s.restock[items[0]])).fill(items[0]):items.slice(0,3)
+ const products=units.map((id,i)=>{
+  const x=40.5+(i-(units.length-1)/2)*5.6
+  return box(loc(x-3,56+(x-35)*.32,6,13),pic(types[id]),'crateProduct')
+ }).join('')
+ return products+box('','','crateEdge')+btn('unload','פריקת הארגז','','clear crateTap',loc(30,54,22,30))+
+  box(loc(33,5,34,9),shopText('געו בארגז!'),'dayPrompt')
+}
+function dayScene(){
+ const phase=s.phase
+ let html='',controls=''
+ if(phase==='opening')html=dayOpening()
+ if(phase==='summary'){
+  html=daySummary()
+  controls=dayButton('plan','הכנה למחר',vanImage(),'forward')
+ }
+ if(phase==='supplies'){
+  html=supplyMap()
+  controls=dayButton('reviewOrder',pendingItems(s).length?'למשאית':'סיום',pendingItems(s).length?vanImage():'','forward')+hintButton()
+ }
+ if(isPlan(phase)||isReceiving(phase)){
+  html=stockShelf(phase.split('-')[1],isPlan(phase))
+  if(isPlan(phase))controls=shelfControls()
+ }
+ if(phase==='dispatch'||phase==='arrival'){
+  html=truckScene()
+  if(phase==='dispatch')controls=btn('editOrder','חזרה למחלקות','','tile departments')
+ }
+ if(phase==='delivery')html=deliveryMarkup()
+ if(phase==='evening'||phase==='paused'){
+  html=box(loc(34,42,34,14),shopText(phase==='paused'?'להתראות!':'כל הכבוד!'),'dayPrompt')
+  controls=phase==='paused'?dayButton('resume','המשך','<span class="nextArrow"></span>','forward'):
+   dayButton('pause','סיום','<span class="moon"></span>','stopDay')+dayButton('newDay','יום חדש','<span class="sunrise"></span>','forward')
+ }
+ return {html,controls}
 }
 function ringBell(){
  if(muted||!AudioEngine)return
@@ -382,60 +451,28 @@ function ringBell(){
   tone.stop(start+.56)
  }
 }
-async function openDoors(view){
+async function openDoors(){
  const sign=$('.daySign')
  sign.classList.add('flipped')
  ringBell()
  if(!canMove(sign))return
- const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
- const portal=document.createElement('div')
- const interior=document.createElement('div')
- portal.className='entryPortal'
- interior.className='entryInterior'
- interior.style.backgroundImage='url("'+view.pictures.get(assetPath(view.bg)).src+'")'
- portal.setAttribute('aria-hidden','true')
- portal.appendChild(interior)
- // The arriving room is the very same prepared scene that becomes interactive.
- interior.appendChild(view.panel)
- await wait(500)
- stage.prepend(portal)
- stage.classList.add('doorsOpening')
- await wait(800)
- stage.classList.add('enteringShop')
- try{
-  await new Promise(resolve=>{
-   const finish=()=>{
-    clearTimeout(timeout)
-    portal.removeEventListener('animationend',onEnd)
-    resolve()
-   }
-   const onEnd=event=>{if(event.target===portal&&event.animationName==='enterShop')finish()}
-   const timeout=setTimeout(finish,1450)
-   portal.addEventListener('animationend',onEnd)
-  })
- }finally{
-  while(interior.firstChild)view.panel.appendChild(interior.firstChild)
-  portal.remove()
-  stage.classList.remove('doorsOpening','enteringShop')
- }
+ await sleep(360)
+ stage.style.transformOrigin='54% 52%'
+ await playMotion(stage,[{transform:'scale(1)'},{transform:'scale(1.18)',opacity:'.2'}],{duration:620,easing:'ease-in',fill:'forwards'})
+ stage.style.opacity=''
+ stage.style.transform=''
 }
 function sceneMarkup(displayBalance=s.wallet){
  let p=s.phase,html='',controls='',bg=scenery[p]
  const items=shoppingProgress(s)
- const list=(p==='hello'?requestItems():items).map(item=>'<span>'+pic(item.product)+item.want+'</span>').join('')
- if(p==='opening'){
-   html+=dayOpening()
-   if(s.shipment)controls=btn('shipment','משלוח',pic('truck')+shopText('משלוח'),'ivory shipmentButton')
- }else if(p==='delivery'){
-   html+=deliveryMarkup()
-   controls=deliveryControls()
- }else if(p==='summary'){
-   html+=daySummary()
-   controls=btn('plan','הזמנה למחר',pic('truck')+shopText('הזמנה למחר'),'ivory shipmentButton orderReady')
- }else if(p==='supplies'){
-   html+=restockBoard()
-   controls=btn('reviewDay','חזרה',shopText('חזרה'),'ivory')+
-    btn('newDay','יום חדש',shopText('יום חדש'),'ivory orderReady')
+ const list=(p==='hello'?requestItems():items).map(item=>{
+  const missed=p==='hello'&&s.unavailable.includes(item.id)
+  return '<span'+(missed?' class="missingRequest"':'')+'>'+pic(item.product)+item.want+'</span>'
+ }).join('')
+ if(dayScreen(p)){
+  const view=dayScene()
+  html=view.html
+  controls=view.controls
  }else if(p==='hello'){
    if(runningVersion)html+='<small class="shopVersion" dir="ltr">'+runningVersion+'</small>'
    html+=box(loc(33,3,36,11),woodTitle('הסופר שלי'),'woodTitle')+box(loc(4,21,26,54),pic('seller'),'alive')+box(loc(69,25,28,51),pic('triceratops'),'alive')+box(loc(38,44,24,34),pic('basket'))
@@ -443,7 +480,7 @@ function sceneMarkup(displayBalance=s.wallet){
    if(s.unavailable.length){
     const items=shoppingProgress(s)
     const available=items.map(item=>'<span>'+pic(item.product)+item.want+'</span>').join('')
-    html+=box(loc(34,78,34,15),available||'אזל מהמלאי','availableOrder')
+    html+=box(loc(34,78,34,15),available||shopText('להתראות!'),'availableOrder')
    }
    const next=s.daySales.length===customersPerDay-1?'סיכום היום':'לקוח נוסף'
    controls=s.order.length?btn('map','לסופר',pic('basket')+shopText('לסופר'),'ivory orderReady'):
@@ -512,6 +549,7 @@ function sceneMarkup(displayBalance=s.wallet){
    controls=''
   }
  }else{
+  html+=customerProgress()
   if(s.order.length)html+=customerBasket(s)+receiptStub()
   const next=s.daySales.length===customersPerDay?'סיכום היום':'לקוח נוסף'
   controls=btn('reset',next,shopText(next),'ivory orderReady')
@@ -533,6 +571,8 @@ async function prepareScene(balance){
  const images=[...panel.querySelectorAll('img'),...buttons.querySelectorAll('img')]
  const urls=images.map(image=>image.getAttribute('src'))
  // Include CSS artwork and images that appear later on this same background.
+ if(isReceiving(s.phase))for(const id of departments[s.phase.slice(8)])urls.push(assetPath(types[id]+'.webp'))
+ if(panel.querySelector('.boardArt'))urls.push('assets/clipboard.png')
  if(panel.querySelector('.emptyBasket'))urls.push('assets/basket-'+(s.phase==='bye'?'bye':'pay')+'.png')
  if(view.bg===scenery.pay)urls.push(assetPath('triceratops.webp'))
  view.pictures=await preparePictures(s.phase,urls)
@@ -588,6 +628,10 @@ function render(displayBalance=s.wallet,prepared){
  }else if(stage.children)patchChildren(stage,view.html)
  else stage.innerHTML=view.html
  stage.dataset.bg=view.bg
+ stage.dataset.phase=s.phase
+ stage.classList.toggle('counted',s.phase==='summary'&&!!s.summaryDone)
+ if(s.phase!=='summary')stage.classList.remove('celebrate')
+ bar.classList.toggle('dayBar',dayScreen(s.phase)||s.phase==='bye')
  renderControls(view.controls,view.buttons)
  banner()
 }
@@ -606,9 +650,133 @@ function fly(from,coin){
   {transform:'none'}
  ],{duration:340})
 }
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+async function summarizeDay(){
+ if(s.summaryDone)return
+ busy=true
+ const reduced=!canMove(stage)
+ const earned=$('.earned b')
+ const coins=stage.querySelectorAll('.trayCoin')
+ let count=0
+ try{
+  for(const [index,sale] of s.daySales.entries()){
+   const ticket=$('.ticket'+index)
+   ticket.classList.add('lit')
+   const source=ticket.querySelector('.ticketTotal img')
+   if(!reduced)await sleep(180)
+   const start=count
+   for(let i=0;i<sale;i++){
+    const coin=coins[start+i]
+    const from=source.getBoundingClientRect(),to=coin.getBoundingClientRect()
+    const x=from.left-to.left,y=from.top-to.top
+    playMotion(coin,[{transform:'translate('+x+'px,'+y+'px) scale(.7)'},{transform:'translateY(-.5rem)'},{transform:'none'}],{duration:280})
+    coin.classList.add('landed')
+    if(!reduced)await sleep(80)
+   }
+   if(!reduced)await sleep(190)
+   count+=sale
+   earned.textContent=count
+   ticket.classList.remove('lit')
+   beep(600+index*130)
+  }
+  stage.classList.add('celebrate')
+  say(celebration())
+  if(!reduced)await sleep(1200)
+  if(s.shortages.length){
+   $('.reminder').classList.add('shown')
+   say(shortagePrompt(),true)
+  }
+  s.summaryDone=true
+  stage.classList.add('counted')
+  save()
+ }finally{busy=false}
+}
+async function receiveDelivery(){
+ busy=true
+ const reduced=!canMove(stage)
+ try{
+  while(isReceiving(s.phase)){
+   const room=s.phase.slice(8)
+   for(const id of departments[room]){
+    while(s.restock[id]){
+     const slot=s.stock[id]
+     const target=stage.querySelector('[data-location="'+id+'-'+slot+'"]')
+     if(!target)throw Error('Missing shelf')
+     const product=fragment(pic(types[id])).firstChild
+     target.appendChild(product)
+     const rect=target.getBoundingClientRect()
+     const dx=stage.clientWidth*.8-(rect.left+rect.width/2-stage.getBoundingClientRect().left)
+     const dy=stage.clientHeight*.65-(rect.top+rect.height/2-stage.getBoundingClientRect().top)
+     await playMotion(product,[{transform:'translate('+dx+'px,'+dy+'px) scale(1.3)',opacity:'0'},
+      {transform:'translate('+dx*.45+'px,'+(dy*.45-stage.clientHeight*.1)+'px)',opacity:'1'},
+      {transform:'none',opacity:'1'}],{duration:290})
+     if(receiveUnit(s,id)){
+      target.className='unit stockUnit arrived'
+      save()
+      beep(435+slot*36)
+     }
+    }
+   }
+   if(!reduced)await sleep(420)
+   const previous=s.phase
+   const saved=s
+   s=advanceDay(s,'received')
+   try{
+    const prepared=await prepareScene(s.wallet)
+    save()
+    render(s.wallet,prepared)
+   }catch(error){
+    console.warn('Cannot prepare delivery',error)
+    s=saved
+    s.phase=previous
+    note('נסו שוב')
+    return
+   }
+  }
+  say('המשלוח הגיע! אפשר לפתוח את הסופר.')
+  warmRooms(s.phase)
+ }finally{busy=false}
+}
+async function dayTransition(action){
+ const reduced=!canMove(stage)
+ if(action==='send'){
+  beep(510)
+  await playMotion($('.deliveryVan'),[{transform:'translateX(0)'},{transform:'translateX(-110rem)'}],{duration:760,easing:'ease-in'})
+ }
+ if(action==='unload'){
+  beep(490)
+  await Promise.all(Array.from(stage.querySelectorAll('.crateProduct'),item=>playMotion(item,[
+   {transform:'translate(0,0)'},{transform:'translate(23rem,-16rem)',opacity:'0'}],{duration:400})))
+ }
+ if(action==='newDay'&&!reduced){
+  const sky=document.createElement('div')
+  sky.className='nightSky'
+  stage.append(sky)
+  await playMotion(sky,[{opacity:'0'},{opacity:'1'},{opacity:'1'},{opacity:'.3'}],{duration:1050,fill:'forwards'})
+ }
+}
+function guideDay(){
+ if(s.phase==='summary'&&s.summaryDone&&s.shortages.length)say(shortagePrompt())
+ else if(dayPrompt())say(dayPrompt())
+}
+function orderSlot(n){
+ const id=kind(n),slot=Math.floor(n/10)
+ if(!isPlan(s.phase)||!departments[s.phase.slice(5)].includes(id))return
+ const step=s.reserved[id].includes(slot)?-1:1
+ if(!adjustRestock(s,id,step,slot))return
+ s.focus=id
+ s.hint=false
+ save()
+ render()
+ beep(step===1?570+s.restock[id]*38:340)
+ if(!stockLeft(id))say(allOrdered()?'נהדר! כל המדפים יהיו מלאים!':shelfPrompt())
+ else say(number[s.stock[id]]+' ועוד '+number[s.restock[id]]+', זה '+number[s.stock[id]+s.restock[id]]+'.')
+}
+
 const queuedScans=[]
 async function act(b,z,r){
  if(busy){
+  if(b&&b.dataset.a==='mute'){muted=!muted;stopVoice();save();renderControls(sceneMarkup().controls);return}
   if(b&&b.dataset.a==='scan'&&b.style.visibility!=='hidden'&&$('.reading')){
    const line=Number(b.dataset.n)
    if(!queuedScans.includes(line))queuedScans.push(line)
@@ -640,11 +808,9 @@ async function act(b,z,r){
    return
   }
   if(!muted){
-   if(old==='summary')say(summarySpeech())
-   else if(old==='supplies')say('בחרו כמה להזמין מכל מוצר למחר')
+   if(dayScreen(old))guideDay()
    else if(old==='give')speakChange()
    else if(old==='hello'||old==='map'||departments[old])requestOrder()
-   else if(old==='delivery')say(stockSpeech())
    else if(old==='bye')characterSpeech([5])
    else if(lines[old])say(lines[old])
   }
@@ -657,51 +823,19 @@ async function act(b,z,r){
  }
  else if(a==='wrong'){note('נחפש את המוצרים שברשימה');return}
  else if(a==='extra'){note('לחצו על המוצר המיותר בסל');return}
- else if(old==='delivery'&&a==='hint'){
+ else if(a==='reserve')return orderSlot(n)
+ else if(a==='repeatGuide')return guideDay()
+ else if(a==='hint'&&(old==='supplies'||isPlan(old))){
   s.hint=true
-  s.help=false
   save()
   render()
-  say('ספרו את המקומות הריקים על המדף')
+  say(isPlan(old)?'ספרו את המקומות הריקים במדף.':dayPrompt())
   return
  }
- else if(old==='delivery'&&a==='stockAnswer'){
-  if(!b.isConnected||s.shipment.answered)return
-  const correct=answerShipment(s,n)
-  save()
-  render()
-  if(correct){
-   beep(780)
-   say('נכון! '+stockSpeech())
-  }else say('נסו שוב. ספרו את המקומות הריקים על המדף')
-  return
- }
- else if(a==='stock'){
-  if(old!=='delivery'||!b.isConnected)return
-  const from=r||b.querySelector('img').getBoundingClientRect()
-  const slot=typeof z==='number'?z:s.shipment.slots.indexOf(false)
-  if(!placeStock(s,n,slot))return
-  save()
-  render()
-  settle($('[data-slot="'+slot+'"] img'),from,!!r)
-  beep(490+slot*55)
-  return
- }
- else if(a==='more'||a==='less'){
-  if(!adjustRestock(s,n,a==='more'?1:-1))return
-  save()
-  render()
-  beep(480+s.restock[n]*30)
-  return
- }
- else if(['reset','newDay','open','shipment','back','plan','reviewDay'].includes(a)){
-  s=advanceDay(s,a)
-  if(s.phase===old)return
-  if(supplyDemo&&a==='newDay'&&s.served===3){
-   allocateOrder(s,[5,5,5])
-   s.paid=totalOf(s)
-   s.coins=Array(s.paid).fill('mat')
-  }
+ else if(['reset','newDay','open','shipment','plan','selectProduct','departments','reviewOrder','editOrder','send','pause','resume','unload'].includes(a)){
+  const focus=s.focus
+  s=advanceDay(s,a,n)
+  if(s.phase===old&&focus===s.focus)return
   stopVoice()
  }
  else{
@@ -741,7 +875,7 @@ async function act(b,z,r){
   }else if(msg)note(msg)
   if(a==='coin'&&!msg)coinFlight={from,index:n}
  }
- const travelling=scenery[old]!==scenery[s.phase]
+ const travelling=scenery[old]!==scenery[s.phase]||old!==s.phase&&dayScreen(s.phase)
  const animateCredit=old==='receipt'&&s.phase==='bye'&&canMove(stage)
  const balance=animateCredit?s.wallet-totalOf(s):s.wallet
  let motion,prepared
@@ -767,11 +901,12 @@ async function act(b,z,r){
    out.textContent=''
    await handOver(b)
   }
-  if(old==='opening'&&s.phase==='hello')await openDoors(prepared)
+  if(old==='opening'&&s.phase==='hello')await openDoors()
+  else if(dayScreen(old)||dayScreen(s.phase))await dayTransition(a)
   else motion=camera(stage,old,s.phase)
  }
- save();if(!flight&&a!=='open'&&a!=='scan'&&s.phase!=='receipt'&&old!=='receipt')beep(650)
- if(s.phase!==old||a==='noSale'){
+ save();if(!flight&&!dayScreen(s.phase)&&a!=='open'&&a!=='scan'&&s.phase!=='receipt'&&old!=='receipt')beep(650)
+ if(s.phase!==old||a==='noSale'||a==='selectProduct'){
   if(s.phase==='map'){
    if(old==='hello'&&!welcomed)requestOrder()
    else if(old!=='hello')stopVoice()
@@ -780,10 +915,10 @@ async function act(b,z,r){
    welcomed=false
    if(!applyUpdate(true))requestOrder()
   }
-  else if(s.phase==='opening'){welcomed=false;applyUpdate(true)}
-  else if(s.phase==='delivery')say(stockSpeech())
-  else if(s.phase==='summary')say(summarySpeech())
-  else if(s.phase==='supplies')say('בחרו כמה להזמין מכל מוצר למחר')
+  else if(dayScreen(s.phase)){
+   if(s.phase==='opening'){welcomed=false;applyUpdate(true)}
+   if(s.phase!=='summary'&&!isReceiving(s.phase))guideDay()
+  }
   else if(s.phase==='bye')characterSpeech([5])
   else if(old==='quiz')speakChange()
   else if(old==='give'&&s.phase==='receipt')say(lines.receipt,true)
@@ -792,6 +927,8 @@ async function act(b,z,r){
  }
  render(balance,prepared)
  if(travelling)warmRooms(s.phase)
+ if(s.phase==='summary'&&!s.summaryDone)return summarizeDay()
+ if(isReceiving(s.phase))return receiveDelivery()
  if(coinFlight)fly(coinFlight.from,$('[data-coin="'+coinFlight.index+'"] img'))
  if(s.phase==='receipt'&&old!==s.phase)printReceipt()
  if(old==='scan'&&queuedScans.length){
@@ -831,7 +968,7 @@ document.onpointerdown=e=>{
  suppress=null
  if(busy||!e.isPrimary||e.button!==0)return
  const b=e.target.closest('button');
- if(!b||!['add','remove','coin','scan','stock'].includes(b.dataset.a))return
+ if(!b||!['add','remove','coin','scan'].includes(b.dataset.a))return
  drag={b,x:e.clientX,y:e.clientY,id:e.pointerId};if(b.setPointerCapture)b.setPointerCapture(e.pointerId)
 }
 document.onpointermove=e=>{
@@ -861,12 +998,7 @@ document.onpointerup=e=>{
  let dest=document.elementFromPoint(e.clientX,e.clientY),a=b.dataset.a
  if(!dest){settle(b,r,true);return}
  const zone=zoneAt(dest)
- if(a==='stock'){
-  const slot=dest.closest('[data-slot]')
-  if(zone==='shelf')act(b,slot?Number(slot.dataset.slot):null,r)
-  else settle(b,r,true)
-  return
- }
+
  if(a==='coin'&&zone||a==='add'&&dest.closest('.basket,[data-a=remove]')||a==='remove'&&dest.closest('.returnArea,.unit,.entrance,[data-a=map]')||a==='scan'&&dest.closest('.scanner'))act(b,zone,r)
  else if(a==='add'||a==='remove'||a==='scan')settle(b,r,true)
 }
@@ -900,6 +1032,7 @@ if(typeof document.addEventListener==='function'&&!window.PointerEvent){
   event.preventDefault()
   const button=touch.target.closest('button')
   if(button&&button.isConnected)button.click()
+  else if(!busy&&touch.target.closest('.dayPrompt,.earned,.reminder,.dayTicket'))guideDay()
  },{passive:false})
  document.addEventListener('touchcancel',cancel)
 }
@@ -908,6 +1041,7 @@ document.onclick=e=>{
  wakeAudio()
  if(e.detail&&e.target.closest("button")===suppress&&suppress){suppress=null;return}
  const b=e.target.closest('button')
+ if(!b&&!busy&&e.target.closest('.dayPrompt,.earned,.reminder,.dayTicket'))return guideDay()
  act(b,b?null:zoneAt(e.target))
 }
 document.onvisibilitychange=()=>{queuedScans.length=0;cancel();stopVoice()}
@@ -984,6 +1118,8 @@ async function openShop(){
   render(s.wallet,prepared)
   if(status)status.hidden=true
   if(!milkDemo&&!supplyDemo)checkForUpdates()
+  if(s.phase==='summary'&&!s.summaryDone)await summarizeDay()
+  if(isReceiving(s.phase))await receiveDelivery()
   warmRooms(s.phase)
   if(!legacyLayout&&typeof fetch==='function'&&AudioEngine){
    for(const name of ['0.wav','1.wav','2.wav','5.wav'])recording(name)
