@@ -1,13 +1,13 @@
 const legacy=new URL(self.location.href).searchParams.has('legacy')
-const build='play15'
+const build='play20'
 const version='supermarket-'+build+(legacy?'-legacy':'')
 const files=[
  './',
  'icon-180.png',
  'icon-192.png',
  'manifest.webmanifest',
- 'styles/game.css?v=play15',
- 'js/shop.js?v=play15',
+ 'styles/game.css?v=play20',
+ 'js/shop.js?v=play20',
  'icon-512.png',
  'audio/0.wav',
  'audio/1.wav',
@@ -15,6 +15,14 @@ const files=[
  'audio/5.wav',
  'audio/orders-index.json',
  'audio/orders.bin',
+ 'assets/delivery.jpg',
+ 'assets/legacy/delivery.jpg',
+ 'assets/truck.webp',
+ 'assets/legacy/truck.png',
+ 'assets/opening.jpg',
+ 'assets/summary.jpg',
+ 'assets/legacy/opening.jpg',
+ 'assets/legacy/summary.jpg',
  'assets/0.png',
  'assets/1.png',
  'assets/3.png',
@@ -56,7 +64,7 @@ const files=[
  ...['0','1','3','4','map','veg','fruit','bread','toolbar'].map(name=>'assets/legacy/'+name+'.jpg')
 ].filter(file=>{
  if(!legacy)return !file.startsWith('assets/legacy/')
- return !file.endsWith('.webp')&&!/^assets\/(0|1|3|4|map|veg|fruit|bread|toolbar)\.png$/.test(file)
+ return !/^assets\/(opening|summary|delivery)\.jpg$/.test(file)&&!file.endsWith('.webp')&&!/^assets\/(0|1|3|4|map|veg|fruit|bread|toolbar)\.png$/.test(file)
 })
 // The home-screen app has a separate offline cache on older iPads.
 const root=new URL('./',self.location.href).href

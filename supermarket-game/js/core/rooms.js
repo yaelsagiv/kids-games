@@ -1,8 +1,9 @@
-const scenery={hello:'shop.webp',map:'map.png',fruit:'fruit.png',bread:'bread.png',veg:'veg.png',milk:'3.png',scan:'0.png',total:'0.png',pay:'1.png',quiz:'1.png',give:'1.png',receipt:'1.png',bye:'4.png'}
-const nextRooms={hello:['map'],map:['veg','milk','fruit','bread','scan'],veg:['map','scan'],milk:['map','scan'],bread:['map','scan'],fruit:['map','scan'],scan:['pay'],pay:['bye'],bye:['hello']}
+const scenery={supplies:'delivery.jpg',delivery:'delivery.jpg',opening:'opening.jpg',summary:'summary.jpg',hello:'shop.webp',map:'map.png',fruit:'fruit.png',bread:'bread.png',veg:'veg.png',milk:'3.png',scan:'0.png',total:'0.png',pay:'1.png',quiz:'1.png',give:'1.png',receipt:'1.png',bye:'4.png'}
+const nextRooms={supplies:['opening'],delivery:['opening'],opening:['hello'],summary:['supplies'],hello:['map'],map:['veg','milk','fruit','bread','scan'],veg:['map','scan'],milk:['map','scan'],bread:['map','scan'],fruit:['map','scan'],scan:['pay'],pay:['bye'],bye:['hello']}
 // Older Safari needs PNG artwork and cannot use container query units.
 const legacyLayout=typeof CSS!=='undefined'&&!CSS.supports('width','1cqw')
 function assetPath(file){
+ if(legacyLayout&&/^(opening|summary|delivery)\.jpg$/.test(file))return 'assets/legacy/'+file
  if(legacyLayout&&/^(map|bread|fruit|veg|[0134])\.png$/.test(file))return 'assets/legacy/'+file.replace('.png','.jpg')
  if(legacyLayout&&file==='shop.webp')return 'assets/legacy/shop.jpg'
  if(legacyLayout&&file.endsWith('.webp'))return 'assets/legacy/'+file.replace('.webp','.png')
@@ -139,6 +140,7 @@ function warmRooms(room){
  const next=nextRooms[room]||[]
  // On the map the destination is unknown until the child chooses a shelf.
  if(room==='map')return
+ if(room==='bye'&&typeof s!=='undefined'&&s.daySales.length===customersPerDay){prepareRoom('summary');return}
  if(next.length)prepareRoom(next[0])
 }
 async function preparePictures(room,urls){

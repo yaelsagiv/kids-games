@@ -3,7 +3,7 @@ const runningVersion=typeof document!=='undefined'&&document.currentScript
  ?(new URL(document.currentScript.src).searchParams.get('v')||'').match(/^play[0-9]+$/)?.[0]:''
 let readyVersion=''
 function applyUpdate(newRound=false){
- if(!readyVersion||readyVersion===runningVersion||document.hidden||(!newRound&&busy)||s.phase!=='hello'||welcomed)return
+ if(supplyDemo||milkDemo||!readyVersion||readyVersion===runningVersion||document.hidden||(!newRound&&busy)||!['opening','hello'].includes(s.phase)||welcomed)return
  // Only reload a fresh greeting. A saved transaction continues on its current build.
  const target=readyVersion
  readyVersion=''
@@ -36,8 +36,25 @@ function checkForUpdates(){
  check()
 }
 const $=q=>document.querySelector(q),stage=$('#stage'),bar=$('#bar'),out=$('output')
-const key='shop-game-2-prototype',voice=window.speechSynthesis
-let s=start(),muted=false,drag,timer,audio,busy=false
+const demo=typeof location!=='undefined'&&new URL(location.href).searchParams.get('demo')
+const milkDemo=demo==='milk',supplyDemo=demo==='supply'
+const key=supplyDemo?'shop-supply-demo':milkDemo?'shop-stock-milk-demo':'shop-game-2-prototype',voice=window.speechSynthesis
+let s=newDay(),muted=false,drag,timer,audio,busy=false
+if(supplyDemo){
+ s=start()
+ s.phase='summary'
+ s.wallet=76
+ s.served=3
+ s.daySales=[3,6,7]
+ s.stock[5]=1
+ s.stock[2]=8
+ s.stock[8]=9
+}
+if(milkDemo){
+ s.phase='delivery'
+ s.shipment=makeShipment(5,10,1)
+ s.stock[5]=1
+}
 try{s=JSON.parse(localStorage.getItem(key))||s;muted=localStorage.getItem(key+'-mute')==='1'}catch(error){}
 const pic=x=>'<img draggable="false" alt="" src="'+assetPath(x+(x==='coin'?'.png':'.webp'))+'">'
 const loc=(x,y,w,h)=>'style="left:'+x+'%;top:'+y+'%;width:'+w+'%;height:'+h+'%"'
@@ -58,7 +75,7 @@ const orderWords=[
 const number=['אפס','אחד','שניים','שלושה','ארבעה','חמישה','שישה','שבעה','שמונה','תשעה','עשרה']
 const coinWords=n=>n===1?'מטבע אחד':n===2?'שני מטבעות':number[n]+' מטבעות'
 function orderText(){
- const list=shoppingProgress(s).map(item=>orderWords[item.id][item.want-1])
+ const list=requestItems().map(item=>orderWords[item.id][item.want-1])
  return 'אפשר בבקשה '+(list.length===1?list[0]:list.slice(0,-1).join(', ')+' ו'+list[list.length-1])+'?'
 }
 const lines={get hello(){return orderText()},map:'בחרו מחלקה',veg:'ירקות',milk:'מוצרי חלב',bread:'לחם וביצים',fruit:'פירות',scan:'העבירו את המוצרים בסורק',total:'כמה עולה הכל ביחד?',get pay(){return 'הלקוח שילם '+s.paid+' מטבעות. שימו '+totalOf(s)+' מטבעות בקופה.'},quiz:'כמה עודף נשאר?',give:'החזירו את העודף ללקוח',receipt:'לחצו על הקבלה כדי למסור אותה ללקוח',bye:'תודה רבה! להתראות!'}
@@ -68,13 +85,13 @@ function changeExplanation(state){
  return coinWords(state.paid)+' פחות '+number[count(state,'drawer')]+', שָׁוֶה '+result
 }
 let pendingVoice
-let characterSource,voiceTurn=0,welcomed=false
+let speechSource,voiceTurn=0,welcomed=false
 const recordings=new Map()
 const characterRates={0:1.21,1:1.21*.94,2:1.21*.99,5:1.21}
 function recording(name){
  if(!recordings.has(name)){
   const data=fetch('audio/'+name).then(response=>{
-   if(!response.ok)throw Error('Missing character recording')
+   if(!response.ok)throw Error('Missing voice recording')
    return name.endsWith('.json')?response.json():response.arrayBuffer()
   })
   recordings.set(name,data)
@@ -89,6 +106,23 @@ async function characterClip(id){
  const [start,end]=index[id]
  return pack.slice(start,end)
 }
+async function playVoiceClip(data,rate,turn){
+ const buffer=await new Promise((resolve,reject)=>audio.decodeAudioData(data,resolve,reject))
+ if(turn!==voiceTurn||document.hidden)return
+ const source=speechSource=audio.createBufferSource()
+ source.buffer=buffer
+ source.playbackRate.value=rate
+ source.connect(audio.destination)
+ try{
+  await new Promise(resolve=>{
+   source.onended=resolve
+   source.start(0)
+  })
+ }finally{
+  source.disconnect()
+  if(speechSource===source)speechSource=null
+ }
+}
 async function characterSpeech(ids,followUp){
  stopVoice()
  if(muted)return
@@ -101,19 +135,9 @@ async function characterSpeech(ids,followUp){
   for(const id of ids){
    const data=await characterClip(id)
    if(turn!==voiceTurn||document.hidden)return
-   const buffer=await new Promise((resolve,reject)=>audio.decodeAudioData(data,resolve,reject))
-   if(turn!==voiceTurn||document.hidden)return
-   const source=characterSource=audio.createBufferSource()
-   source.buffer=buffer
-   source.playbackRate.value=typeof id==='string'?characterRates[1]:characterRates[id]
-   source.connect(audio.destination)
-   await new Promise(resolve=>{
-    source.onended=resolve
-    source.start(0)
-   })
-   source.disconnect()
+   const rate=typeof id==='string'?characterRates[1]:characterRates[id]
+   await playVoiceClip(data,rate,turn)
    if(turn!==voiceTurn)return
-   characterSource=null
   }
  }catch(error){
   if(turn===voiceTurn&&!followUp)say(ids.includes(5)?lines.bye:orderText(),false,true)
@@ -125,19 +149,21 @@ async function characterSpeech(ids,followUp){
 function requestOrder(){
  const first=!welcomed
  welcomed=true
- const id=recordedOrder(s)?1:s.order.slice().sort().join('')
+ const requested=s.requested||s.order
+ const id=recordedOrder({order:requested})?1:requested.slice().sort().join('')
  // Start downloading the requested sentence while the greeting plays.
  if(!muted&&AudioEngine&&typeof id==='string'){
   recording('orders-index.json')
   recording('orders.bin')
  }
- characterSpeech(first?[0,id]:[id])
+ characterSpeech(first?[0,id]:[id],shortageMessage())
 }
 function stopVoice(){
  voiceTurn++
- if(characterSource){
-  characterSource.stop()
-  characterSource=null
+ guideQueue=null
+ if(speechSource){
+  speechSource.stop()
+  speechSource=null
  }
  clearTimeout(pendingVoice)
  if(bar.classList)bar.classList.remove('ordering')
@@ -145,21 +171,27 @@ function stopVoice(){
 }
 function say(t,queue=false,customer=false){
  if(!queue)stopVoice()
- if(muted||!voice)return
+ if(muted)return
+ if(customer)return speakOnDevice(t,true)
+ return speakGuide(t,queue)
+}
+function speakOnDevice(t,customer){
+ if(!voice)return
  const ordering=s.phase==='hello'&&t===orderText()
  if(ordering)bar.classList.add('ordering')
  function finishOrder(){bar.classList.remove('ordering')}
  function speak(attempt){
   const voices=voice.getVoices()
-  const v=voices.find(v=>v.localService&&/^(he|iw)/i.test(v.lang))||voices.find(v=>/^(he|iw)/i.test(v.lang))
+  const preferred=!customer&&guideProfile.preferredVoice
+  const v=voices.find(v=>preferred&&v.name===preferred)||voices.find(v=>v.localService&&/^(he|iw)/i.test(v.lang))||voices.find(v=>/^(he|iw)/i.test(v.lang))
   if(!v&&attempt<20){
    pendingVoice=setTimeout(()=>speak(attempt+1),100)
    return
   }
   const u=new SpeechSynthesisUtterance(t)
   if(v)u.voice=v
-  u.lang='he-IL'
-  u.rate=customer?1.05:.88
+  u.lang=customer?'he-IL':guideProfile.language
+  u.rate=customer?1.05:guideProfile.rate
   if(customer)u.pitch=1.35
   if(ordering)u.onend=u.onerror=finishOrder
   voice.speak(u)
@@ -186,7 +218,7 @@ function beep(freq=610){
 }
 let feedback=''
 function banner(){
- out.textContent=feedback||(['scan','total','pay','quiz','give','receipt'].includes(s.phase)?lines[s.phase]:'')
+ out.textContent=feedback||(s.phase==='hello'?shortageMessage():'')||(['scan','total','pay','quiz','give','receipt'].includes(s.phase)?lines[s.phase]:'')
 }
 function flash(t,ms){
  clearTimeout(timer);feedback=t;banner()
@@ -235,15 +267,187 @@ function drawerSlot(index,total){
  const top=44-5*column+offset
  return 'style="left:'+left+'%;top:'+top+'%"'
 }
+const stockNames=['מלפפונים','גביעי יוגורט','תפוחים','בננות','עגבניות','קרטוני חלב','גבינות','כיכרות לחם','ביצים']
+function stockPrompt(){
+ const {id,capacity,answered,remaining}=s.shipment
+ if(!answered)return 'כמה '+stockNames[id]+' צריך להוסיף כדי שיהיו '+capacity+'?'
+ if(!remaining.length)return 'המדף מלא!'
+ return 'העבירו את המוצרים למדף'
+}
+function stockSpeech(){
+ const {id,capacity,answered,remaining}=s.shipment
+ const target=capacity===5?'חמישה':'עשרה'
+ if(!answered)return 'כמה '+stockNames[id]+' צריך להוסיף כדי שיהיו '+target+' על המדף?'
+ if(!remaining.length)return 'המדף מלא!'
+ return 'העבירו את המוצרים למדף'
+}
+function deliveryMarkup(){
+ const {id,capacity,quantity,answered,remaining,slots}=s.shipment
+ const product=types[id]
+ const name=labels[id]
+ const centers=[68.75,74.55,80.3,86.3,92.35]
+ const twoRows=capacity===limit
+ const shelf=slots.map((occupied,index)=>{
+  const upper=twoRows&&index<shelfSize
+  const pos=loc(centers[index%shelfSize]-2.95,upper?16.5:28.25,5.9,upper?11.25:12.5)
+  const hint=!occupied&&s.hint?' counted':''
+  return '<div '+pos+' data-zone="'+(occupied?'occupied':'shelf')+'" data-slot="'+index+
+   '" class="stockSlot'+(occupied?' stocked':' emptySlot')+hint+'">'+(occupied?pic(product):'')+'</div>'
+ }).join('')
+ // Show at most three items at once so each one has its own touch area.
+ const batch=answered?remaining.slice(0,3):[]
+ const crate=batch.map((unit,index)=>{
+  const x=41.5+(index-(batch.length-1)/2)*4.85
+  const y=59.5+(x-36)*.34
+  return btn('stock','להעביר '+name+' למדף, '+(unit+1),pic(product),'clear cargo',loc(x-2.775,y,5.55,11.6),unit)
+ }).join('')
+ const equation=(capacity-quantity)+' + '+(answered?quantity:'?')+' = '+capacity
+ const arrow=batch.length?'<div class="stockArrow" aria-hidden="true"></div>':''
+ const upperShelf=twoRows?box('','','extraShelf'):''
+ return box(loc(63,15,34,30),'','zone deliveryShelf')+upperShelf+shelf+crate+box('','','crateEdge')+arrow+
+  box(loc(62,45,36,8),pic(product)+'<b dir="ltr">'+equation+'</b>','stockEquation')+
+  box(loc(12,2,69,7),stockPrompt(),'stockMessage')
+}
+function deliveryControls(){
+ const cargo=s.shipment
+ const done=!cargo.remaining.length
+ const back=done?'לפתיחה':'חזרה'
+ const leave=btn('back',back,shopText(back),'ivory'+(done?' orderReady':''))
+ if(cargo.answered)return leave
+ return hintButton()+stockChoices(cargo).map(n=>btn('stockAnswer',n,n,'choice','',n)).join('')+leave
+}
+function dayOpening(){
+ const sign='<span class="signRope"></span><span class="signFace closed">'+shopText('סגור')+'</span>'+
+  '<span class="signFace opened">'+shopText('פתוח')+'</span>'
+ const doors=box('','','doorLeaf doorLeft')+box('','','doorLeaf doorRight')
+ return doors+btn('open','פתיחת הסופר',sign,'clear daySign',loc(42.8,42.6,21.3,18.5))
+}
+function restockBoard(){
+ const items=missingItems(s)
+ const cards=items.map(({id,have,missing})=>{
+  const amount=s.restock[id]
+  const control=(action,symbol,title,disabled)=>btn(action,title+' '+labels[id],symbol,'stockStep','',id)
+   .replace('<button ',disabled?'<button disabled ':'<button ')
+  const full=amount===missing
+  const meter=Array.from({length:limit},(_,slot)=>{
+   const kind=slot<have?'inStock':slot<have+amount?'incoming':'vacant'
+   return '<i class="'+kind+'"></i>'
+  }).join('')
+  return '<div class="supplyCard'+(full?' supplied':'')+'" data-item="'+id+'">'+
+   '<div class="supplyProduct">'+pic(types[id])+'<b dir="ltr">'+have+' + '+amount+' = '+(have+amount)+'</b></div>'+
+   '<div class="supplyMeter" aria-hidden="true">'+meter+'</div>'+
+   '<div class="supplyCount">'+control('less','−','להזמין פחות',amount===0)+
+   '<b>'+amount+'</b>'+control('more','+','להזמין עוד',full)+'</div></div>'
+ }).join('')
+ const heading='הזמנה למחר'
+ const message=items.length?'כמה להזמין מכל מוצר? מדף מלא מכיל 10.':'כל המדפים מלאים!'
+ return box(loc(8,14,84,82),'<div class="supplyTitle">'+shopText(heading)+'</div>'+
+  '<div class="supplyGuide">'+message+'</div><div class="supplyGrid">'+cards+'</div>','supplyBoard')
+}
+function summarySpeech(){
+ const amount=n=>n<=10?coinWords(n):n+' מטבעות'
+ return 'היום הרווחתם '+amount(dayIncome(s))+'. '+(s.dayMissed?'אילו היו עוד מוצרים, יכולתם להרוויח עוד '+amount(s.dayMissed)+'.':'היה מספיק מלאי לכל הלקוחות.')
+}
+function shortageMessage(){
+ if(!s.unavailable.length)return ''
+ if(!s.order.length)return 'המוצרים שביקש הלקוח אזלו. נעבור ללקוח הבא.'
+ const missing=Array.from(new Set(s.unavailable)).map(id=>orderWords[id][s.unavailable.filter(x=>x===id).length-1])
+ return 'חסר במלאי: '+missing.join(', ')+'. הלקוח יקנה את מה שיש.'
+}
+function requestItems(){
+ return shoppingProgress({order:s.requested||s.order,basket:[]})
+}
+function daySummary(){
+ const amounts=s.daySales.map((sale,index)=>box(loc([29,50.7,73.1][index]-6,63.5,12,10.7),
+  pic('coin')+'<b>'+sale+'</b>','saleAmount')).join('')
+ const equation=s.daySales.join(' + ')+' = '+dayIncome(s)
+ const result=box(loc(25.7,77.1,48.6,10.5),equation,'dayIncome')
+ const extra=box(loc(26.2,87.4,47.6,8.8),'היה אפשר להרוויח עוד '+pic('coin')+'<b>'+s.dayMissed+'</b>','missedIncome')
+ return amounts+result+extra
+}
+function ringBell(){
+ if(muted||!AudioEngine)return
+ wakeAudio()
+ if(!audio)return
+ const now=audio.currentTime
+ for(const [frequency,delay,level] of [[880,0,.07],[1320,0,.026],[659,.14,.054],[1318,.14,.015]]){
+  const tone=audio.createOscillator(),gain=audio.createGain()
+  const start=now+delay
+  tone.frequency.value=frequency
+  gain.gain.setValueAtTime(level,start)
+  gain.gain.exponentialRampToValueAtTime(.001,start+.55)
+  tone.connect(gain)
+  gain.connect(audio.destination)
+  tone.start(start)
+  tone.stop(start+.56)
+ }
+}
+async function openDoors(view){
+ const sign=$('.daySign')
+ sign.classList.add('flipped')
+ ringBell()
+ if(!canMove(sign))return
+ const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+ const portal=document.createElement('div')
+ const interior=document.createElement('div')
+ portal.className='entryPortal'
+ interior.className='entryInterior'
+ interior.style.backgroundImage='url("'+view.pictures.get(assetPath(view.bg)).src+'")'
+ portal.setAttribute('aria-hidden','true')
+ portal.appendChild(interior)
+ // The arriving room is the very same prepared scene that becomes interactive.
+ interior.appendChild(view.panel)
+ await wait(500)
+ stage.prepend(portal)
+ stage.classList.add('doorsOpening')
+ await wait(800)
+ stage.classList.add('enteringShop')
+ try{
+  await new Promise(resolve=>{
+   const finish=()=>{
+    clearTimeout(timeout)
+    portal.removeEventListener('animationend',onEnd)
+    resolve()
+   }
+   const onEnd=event=>{if(event.target===portal&&event.animationName==='enterShop')finish()}
+   const timeout=setTimeout(finish,1450)
+   portal.addEventListener('animationend',onEnd)
+  })
+ }finally{
+  while(interior.firstChild)view.panel.appendChild(interior.firstChild)
+  portal.remove()
+  stage.classList.remove('doorsOpening','enteringShop')
+ }
+}
 function sceneMarkup(displayBalance=s.wallet){
  let p=s.phase,html='',controls='',bg=scenery[p]
  const items=shoppingProgress(s)
- const list=items.map(item=>'<span>'+pic(item.product)+item.want+'</span>').join('')
- if(p==='hello'){
+ const list=(p==='hello'?requestItems():items).map(item=>'<span>'+pic(item.product)+item.want+'</span>').join('')
+ if(p==='opening'){
+   html+=dayOpening()
+   if(s.shipment)controls=btn('shipment','משלוח',pic('truck')+shopText('משלוח'),'ivory shipmentButton')
+ }else if(p==='delivery'){
+   html+=deliveryMarkup()
+   controls=deliveryControls()
+ }else if(p==='summary'){
+   html+=daySummary()
+   controls=btn('plan','הזמנה למחר',pic('truck')+shopText('הזמנה למחר'),'ivory shipmentButton orderReady')
+ }else if(p==='supplies'){
+   html+=restockBoard()
+   controls=btn('reviewDay','חזרה',shopText('חזרה'),'ivory')+
+    btn('newDay','יום חדש',shopText('יום חדש'),'ivory orderReady')
+ }else if(p==='hello'){
    if(runningVersion)html+='<small class="shopVersion" dir="ltr">'+runningVersion+'</small>'
    html+=box(loc(33,3,36,11),woodTitle('הסופר שלי'),'woodTitle')+box(loc(4,21,26,54),pic('seller'),'alive')+box(loc(69,25,28,51),pic('triceratops'),'alive')+box(loc(38,44,24,34),pic('basket'))
    html+=btn('again','הזמנה',speechShape+'<span class="orderPics">'+list+'</span>','clear greeting'+(items.length===3?' many':''),loc(34,16,35,27))
-   controls=btn('map','לסופר',pic('basket')+shopText('לסופר'),'ivory orderReady')
+   if(s.unavailable.length){
+    const items=shoppingProgress(s)
+    const available=items.map(item=>'<span>'+pic(item.product)+item.want+'</span>').join('')
+    html+=box(loc(34,78,34,15),available||'אזל מהמלאי','availableOrder')
+   }
+   const next=s.daySales.length===customersPerDay-1?'סיכום היום':'לקוח נוסף'
+   controls=s.order.length?btn('map','לסופר',pic('basket')+shopText('לסופר'),'ivory orderReady'):
+    btn('noSale',next,shopText(next),'ivory orderReady')
  }else if(p==='map'||departments[p]){
    const missing=items.find(item=>item.have<item.want)
    const needed=missing?missing.id:-1
@@ -308,10 +512,11 @@ function sceneMarkup(displayBalance=s.wallet){
    controls=''
   }
  }else{
-  html+=customerBasket(s)+receiptStub()
-  controls=btn('reset','שחקו שוב',shopText('שחקו שוב'),'ivory')
+  if(s.order.length)html+=customerBasket(s)+receiptStub()
+  const next=s.daySales.length===customersPerDay?'סיכום היום':'לקוח נוסף'
+  controls=btn('reset',next,shopText(next),'ivory orderReady')
  }
- html+=box(loc(85,2,14,10),pic('coin')+'<span>'+displayBalance+'</span>','tag')
+ html+=box(p==='summary'?loc(81,3,16,11):loc(85,2,14,10),pic('coin')+'<span>'+displayBalance+'</span>','tag')
  return {html,controls,bg}
 }
 function controlMarkup(controls){
@@ -425,7 +630,7 @@ async function act(b,z,r){
  let flight,coinFlight
  let a=b&&b.dataset.a,n=Number(b&&b.dataset.n),old=s.phase
  clearTimeout(timer);feedback='';banner()
- if(!a)return
+ if(!a||b.isConnected===false)return
 
  if(a==='mute'){muted=!muted;stopVoice();
   if(old==='receipt'){
@@ -435,10 +640,13 @@ async function act(b,z,r){
    return
   }
   if(!muted){
-   if(old==='give')speakChange()
+   if(old==='summary')say(summarySpeech())
+   else if(old==='supplies')say('בחרו כמה להזמין מכל מוצר למחר')
+   else if(old==='give')speakChange()
    else if(old==='hello'||old==='map'||departments[old])requestOrder()
+   else if(old==='delivery')say(stockSpeech())
    else if(old==='bye')characterSpeech([5])
-   else say(lines[old])
+   else if(lines[old])say(lines[old])
   }
  }
  else if(a==='order'&&ready(s)){say('כל המוצרים בסל. אפשר לגשת לקופה!');return}
@@ -449,9 +657,52 @@ async function act(b,z,r){
  }
  else if(a==='wrong'){note('נחפש את המוצרים שברשימה');return}
  else if(a==='extra'){note('לחצו על המוצר המיותר בסל');return}
- else if(a==='reset'){
-  if(old!=='bye')return
-  s=nextRound(s)
+ else if(old==='delivery'&&a==='hint'){
+  s.hint=true
+  s.help=false
+  save()
+  render()
+  say('ספרו את המקומות הריקים על המדף')
+  return
+ }
+ else if(old==='delivery'&&a==='stockAnswer'){
+  if(!b.isConnected||s.shipment.answered)return
+  const correct=answerShipment(s,n)
+  save()
+  render()
+  if(correct){
+   beep(780)
+   say('נכון! '+stockSpeech())
+  }else say('נסו שוב. ספרו את המקומות הריקים על המדף')
+  return
+ }
+ else if(a==='stock'){
+  if(old!=='delivery'||!b.isConnected)return
+  const from=r||b.querySelector('img').getBoundingClientRect()
+  const slot=typeof z==='number'?z:s.shipment.slots.indexOf(false)
+  if(!placeStock(s,n,slot))return
+  save()
+  render()
+  settle($('[data-slot="'+slot+'"] img'),from,!!r)
+  beep(490+slot*55)
+  return
+ }
+ else if(a==='more'||a==='less'){
+  if(!adjustRestock(s,n,a==='more'?1:-1))return
+  save()
+  render()
+  beep(480+s.restock[n]*30)
+  return
+ }
+ else if(['reset','newDay','open','shipment','back','plan','reviewDay'].includes(a)){
+  s=advanceDay(s,a)
+  if(s.phase===old)return
+  if(supplyDemo&&a==='newDay'&&s.served===3){
+   allocateOrder(s,[5,5,5])
+   s.paid=totalOf(s)
+   s.coins=Array(s.paid).fill('mat')
+  }
+  stopVoice()
  }
  else{
   if(a==='coin'&&z==='mat'){s.help=true;render();return}
@@ -469,6 +720,7 @@ async function act(b,z,r){
    try{await scanItem(b,from,n)}finally{busy=false}
   }
   let msg=change(s,a,n,z)
+  if(a==='noSale'&&s.phase==='bye')s=advanceDay(s,'reset')
 
 
   if(a==='hint'){
@@ -515,10 +767,11 @@ async function act(b,z,r){
    out.textContent=''
    await handOver(b)
   }
-  motion=camera(stage,old,s.phase)
+  if(old==='opening'&&s.phase==='hello')await openDoors(prepared)
+  else motion=camera(stage,old,s.phase)
  }
- save();if(!flight&&a!=='scan'&&s.phase!=='receipt'&&old!=='receipt')beep(650)
- if(s.phase!==old){
+ save();if(!flight&&a!=='open'&&a!=='scan'&&s.phase!=='receipt'&&old!=='receipt')beep(650)
+ if(s.phase!==old||a==='noSale'){
   if(s.phase==='map'){
    if(old==='hello'&&!welcomed)requestOrder()
    else if(old!=='hello')stopVoice()
@@ -527,6 +780,10 @@ async function act(b,z,r){
    welcomed=false
    if(!applyUpdate(true))requestOrder()
   }
+  else if(s.phase==='opening'){welcomed=false;applyUpdate(true)}
+  else if(s.phase==='delivery')say(stockSpeech())
+  else if(s.phase==='summary')say(summarySpeech())
+  else if(s.phase==='supplies')say('בחרו כמה להזמין מכל מוצר למחר')
   else if(s.phase==='bye')characterSpeech([5])
   else if(old==='quiz')speakChange()
   else if(old==='give'&&s.phase==='receipt')say(lines.receipt,true)
@@ -574,7 +831,7 @@ document.onpointerdown=e=>{
  suppress=null
  if(busy||!e.isPrimary||e.button!==0)return
  const b=e.target.closest('button');
- if(!b||!['add','remove','coin','scan'].includes(b.dataset.a))return
+ if(!b||!['add','remove','coin','scan','stock'].includes(b.dataset.a))return
  drag={b,x:e.clientX,y:e.clientY,id:e.pointerId};if(b.setPointerCapture)b.setPointerCapture(e.pointerId)
 }
 document.onpointermove=e=>{
@@ -604,6 +861,12 @@ document.onpointerup=e=>{
  let dest=document.elementFromPoint(e.clientX,e.clientY),a=b.dataset.a
  if(!dest){settle(b,r,true);return}
  const zone=zoneAt(dest)
+ if(a==='stock'){
+  const slot=dest.closest('[data-slot]')
+  if(zone==='shelf')act(b,slot?Number(slot.dataset.slot):null,r)
+  else settle(b,r,true)
+  return
+ }
  if(a==='coin'&&zone||a==='add'&&dest.closest('.basket,[data-a=remove]')||a==='remove'&&dest.closest('.returnArea,.unit,.entrance,[data-a=map]')||a==='scan'&&dest.closest('.scanner'))act(b,zone,r)
  else if(a==='add'||a==='remove'||a==='scan')settle(b,r,true)
 }
@@ -720,7 +983,7 @@ async function openShop(){
   const prepared=await prepareScene(s.wallet)
   render(s.wallet,prepared)
   if(status)status.hidden=true
-  checkForUpdates()
+  if(!milkDemo&&!supplyDemo)checkForUpdates()
   warmRooms(s.phase)
   if(!legacyLayout&&typeof fetch==='function'&&AudioEngine){
    for(const name of ['0.wav','1.wav','2.wav','5.wav'])recording(name)
@@ -734,5 +997,6 @@ async function openShop(){
    status.onclick=()=>{status.textContent='טוענים את הסופר…';openShop()}
   }
  }finally{busy=false}
+ applyUpdate()
 }
 openShop()

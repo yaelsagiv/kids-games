@@ -1,5 +1,24 @@
 (() => {
+  var __defProp = Object.defineProperty;
+  var __defProps = Object.defineProperties;
+  var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
   var __getOwnPropNames = Object.getOwnPropertyNames;
+  var __getOwnPropSymbols = Object.getOwnPropertySymbols;
+  var __hasOwnProp = Object.prototype.hasOwnProperty;
+  var __propIsEnum = Object.prototype.propertyIsEnumerable;
+  var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+  var __spreadValues = (a, b) => {
+    for (var prop in b || (b = {}))
+      if (__hasOwnProp.call(b, prop))
+        __defNormalProp(a, prop, b[prop]);
+    if (__getOwnPropSymbols)
+      for (var prop of __getOwnPropSymbols(b)) {
+        if (__propIsEnum.call(b, prop))
+          __defNormalProp(a, prop, b[prop]);
+      }
+    return a;
+  };
+  var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   var __commonJS = (cb, mod) => function __require() {
     try {
       return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
@@ -127,17 +146,139 @@
           wallet: 60,
           stock: types.map(() => 10),
           served: 0,
+          daySales: [],
+          dayMissed: 0,
+          unavailable: [],
+          managed: false,
+          restock: types.map(() => 0),
+          soldToday: types.map(() => 0),
+          shipment: null,
           hint: false,
           slots: true,
           history: []
         };
       }
+      const customersPerDay = 3;
+      const shelfSize = 5;
+      function makeShipment(id, capacity, available) {
+        const quantity = capacity - available;
+        return {
+          id,
+          capacity,
+          quantity,
+          answered: false,
+          remaining: Array.from({ length: quantity }, (_, index) => index),
+          slots: Array.from({ length: capacity }, (_, index) => index < available)
+        };
+      }
+      function newDay(previous) {
+        if (!previous) {
+          const day2 = start();
+          day2.phase = "opening";
+          day2.shipment = makeShipment(2, shelfSize, 2);
+          day2.stock[2] = 2;
+          return day2;
+        }
+        const stock = previous.stock.map((have, id) => have + previous.restock[id]);
+        const day = nextRound(__spreadProps(__spreadValues({}, previous), { stock, managed: true }));
+        day.phase = "opening";
+        return day;
+      }
+      function missingItems(state) {
+        return state.stock.map((have, id) => ({ id, have, missing: limit - have })).filter((item) => item.missing > 0);
+      }
+      function adjustRestock(state, id, step) {
+        if (state.phase !== "supplies" || !Number.isInteger(id) || id < 0 || id >= types.length || ![1, -1].includes(step)) return false;
+        const amount = state.restock[id] + step;
+        if (amount < 0 || amount > limit - state.stock[id]) return false;
+        state.restock[id] = amount;
+        return true;
+      }
+      function allocateOrder(round, requested) {
+        const available = round.stock.slice();
+        round.requested = requested.slice();
+        round.order = [];
+        round.unavailable = [];
+        for (const id of requested) {
+          if (available[id] > 0) {
+            available[id]--;
+            round.order.push(id);
+          } else round.unavailable.push(id);
+        }
+        return round;
+      }
+      function missedValue(state) {
+        return state.unavailable.reduce((sum, id) => sum + prices[id], 0);
+      }
+      function stockChoices(shipment) {
+        const first = Math.max(0, Math.min(shipment.quantity - 1, shipment.capacity - 2));
+        return [first, first + 1, first + 2];
+      }
+      function answerShipment(state, value) {
+        if (state.phase !== "delivery" || !state.shipment || state.shipment.answered) return false;
+        if (value !== state.shipment.quantity) {
+          state.help = true;
+          return false;
+        }
+        state.shipment.answered = true;
+        state.help = false;
+        state.hint = false;
+        return true;
+      }
+      function placeStock(state, unit, slot) {
+        const cargo = state.shipment;
+        if (state.phase !== "delivery" || !cargo || !cargo.answered || !cargo.remaining.includes(unit)) return false;
+        const dest = slot == null ? cargo.slots.indexOf(false) : slot;
+        if (!Number.isInteger(dest) || cargo.slots[dest] !== false) return false;
+        cargo.remaining.splice(cargo.remaining.indexOf(unit), 1);
+        cargo.slots[dest] = true;
+        state.stock[cargo.id]++;
+        return true;
+      }
+      function validShipment(cargo) {
+        return cargo && Number.isInteger(cargo.id) && types[cargo.id] && (cargo.capacity === shelfSize || cargo.capacity === 10) && Number.isInteger(cargo.quantity) && cargo.quantity > 0 && cargo.quantity <= cargo.capacity && Array.isArray(cargo.remaining) && new Set(cargo.remaining).size === cargo.remaining.length && cargo.remaining.every((i) => Number.isInteger(i) && i >= 0 && i < cargo.quantity) && Array.isArray(cargo.slots) && cargo.slots.length === cargo.capacity && cargo.slots.every((slot) => typeof slot === "boolean") && cargo.slots.filter((slot) => !slot).length === cargo.remaining.length;
+      }
+      function advanceDay(state, action) {
+        if (action === "shipment" && state.phase === "opening" && state.shipment) {
+          state.phase = "delivery";
+          return state;
+        }
+        if (action === "back" && state.phase === "delivery") {
+          if (!state.shipment.remaining.length) state.shipment = null;
+          state.phase = "opening";
+          return state;
+        }
+        if (action === "open" && state.phase === "opening") {
+          if (state.shipment) state.stock[state.shipment.id] = state.shipment.capacity;
+          state.shipment = null;
+          state.phase = "hello";
+          return state;
+        }
+        if (action === "reset" && state.phase === "bye") {
+          if (state.daySales.length < customersPerDay) return nextRound(state);
+          state.phase = "summary";
+          return state;
+        }
+        if (action === "plan" && state.phase === "summary") {
+          state.phase = "supplies";
+          return state;
+        }
+        if (action === "reviewDay" && state.phase === "supplies") {
+          state.phase = "summary";
+          return state;
+        }
+        if (action === "newDay" && state.phase === "supplies") return newDay(state);
+        return state;
+      }
+      function dayIncome(state) {
+        return state.daySales.reduce((sum, sale) => sum + sale, 0);
+      }
       function restore(state) {
-        if (!state || typeof state !== "object") return start();
-        const validPhase = ["hello", "map", "scan", "total", "pay", "quiz", "give", "receipt", "bye"].includes(state.phase) || Object.prototype.hasOwnProperty.call(departments, state.phase);
-        const validOrder = !state.order || Array.isArray(state.order) && state.order.length >= 2 && state.order.length <= 3 && state.order.every((id) => Number.isInteger(id) && id >= 0 && id < types.length);
+        if (!state || typeof state !== "object") return newDay();
+        const validPhase = ["opening", "delivery", "summary", "supplies", "hello", "map", "scan", "total", "pay", "quiz", "give", "receipt", "bye"].includes(state.phase) || Object.prototype.hasOwnProperty.call(departments, state.phase);
+        const validOrder = !state.order || Array.isArray(state.order) && state.order.length <= 3 && (state.order.length > 0 || ["opening", "hello", "bye", "summary", "supplies"].includes(state.phase)) && state.order.every((id) => Number.isInteger(id) && id >= 0 && id < types.length);
         if (!validPhase || !validOrder || !Array.isArray(state.basket) || !Array.isArray(state.coins)) {
-          const fresh = start();
+          const fresh = newDay();
           if (Number.isInteger(state.wallet) && state.wallet >= 0) fresh.wallet = state.wallet;
           if (Number.isInteger(state.served) && state.served >= 0) fresh.served = state.served;
           return fresh;
@@ -146,9 +287,50 @@
         if (!state.order) state.order = [0, 1];
         if (!state.slots) state.basket = state.basket.map((id, i) => id + i * 10);
         state.slots = true;
+        const validSales = Array.isArray(state.daySales) && state.daySales.length <= customersPerDay && state.daySales.every((value) => Number.isInteger(value) && value >= 0 && value <= limit);
+        if (!validSales) state.daySales = state.phase === "bye" ? [totalOf(state)] : [];
         state.history = Array.isArray(state.history) ? state.history : [];
         const stock = state.stock || [];
-        state.stock = types.map((_, i) => Number.isInteger(stock[i]) ? Math.max(0, stock[i]) : 10);
+        state.stock = types.map((_, i) => Number.isInteger(stock[i]) ? Math.min(limit, Math.max(0, stock[i])) : 10);
+        state.managed = state.managed === true;
+        state.restock = types.map((_, id) => {
+          const amount = state.restock && state.restock[id];
+          return Number.isInteger(amount) ? Math.max(0, Math.min(limit - state.stock[id], amount)) : 0;
+        });
+        if (!Number.isInteger(state.dayMissed) || state.dayMissed < 0) state.dayMissed = 0;
+        const isProduct = (id) => Number.isInteger(id) && id >= 0 && id < types.length;
+        if (!Array.isArray(state.unavailable) || !state.unavailable.every(isProduct)) state.unavailable = [];
+        if (!Array.isArray(state.requested) || !state.requested.every(isProduct) || state.requested.length > 3 || signature(state.requested) !== signature(state.order.concat(state.unavailable))) {
+          state.requested = state.order.concat(state.unavailable);
+        }
+        if (!Array.isArray(state.soldToday) || state.soldToday.length !== types.length || !state.soldToday.every((n) => Number.isInteger(n) && n >= 0 && n <= 9)) {
+          state.soldToday = types.map(() => 0);
+          if (state.phase === "summary" || state.phase === "bye") for (const id of state.order) state.soldToday[id]++;
+        }
+        if (state.phase === "opening" && state.shipment === void 0 && !state.served) {
+          const initial = newDay();
+          state.shipment = initial.shipment;
+        }
+        const cargo = state.shipment;
+        if (cargo && Array.isArray(cargo.slots) && cargo.slots.length === shelfSize && cargo.capacity === limit) {
+          cargo.slots = Array(shelfSize).fill(true).concat(cargo.slots);
+        }
+        if (!validShipment(state.shipment) || !["opening", "delivery"].includes(state.phase)) {
+          state.shipment = null;
+          if (state.phase === "delivery") state.phase = "opening";
+        } else {
+          if (typeof cargo.answered !== "boolean") cargo.answered = cargo.remaining.length < cargo.quantity;
+          state.stock[cargo.id] = cargo.capacity - cargo.remaining.length;
+        }
+        if (["summary", "supplies"].includes(state.phase) && state.daySales.length !== customersPerDay) {
+          state.phase = "opening";
+          state.daySales = [];
+          state.dayMissed = 0;
+        }
+        if (!state.order.length && !state.unavailable.length) {
+          state.order = [0, 1];
+          state.requested = state.order.slice();
+        }
         if (state.phase === "pay") {
           state.coins = state.coins.map((v) => v === "tray" ? "mat" : v);
           if (count(state, "drawer") > totalOf(state)) state.coins.fill("mat");
@@ -158,14 +340,14 @@
       }
       function nextRound(previous) {
         const stock = previous.stock.slice();
-        const history = [signature(previous.order), ...previous.history].slice(0, 6);
+        const history = [signature(previous.requested || previous.order), ...previous.history].slice(0, 6);
         function available() {
           const orders2 = [];
           function extend(items, first, sum) {
             if (items.length >= 2 && signature(items) !== history[0]) orders2.push(items);
             if (items.length === 3) return;
             for (let id = first; id < types.length; id++) {
-              if (sum + prices[id] > limit || items.filter((x) => x === id).length >= stock[id]) continue;
+              if (sum + prices[id] > limit || !previous.managed && items.filter((x) => x === id).length >= stock[id]) continue;
               extend(items.concat(id), id, sum + prices[id]);
             }
           }
@@ -183,11 +365,21 @@
         const same = previous.served % 4 === 1;
         const preferred = orders.filter((items) => items.length === size && new Set(items).size === 1 === same);
         const order = pick(preferred.length ? preferred : orders);
-        const total = order.reduce((sum, id) => sum + prices[id], 0);
+        const round = Object.assign(start(0, order), { stock, history, wallet: previous.wallet, served: previous.served, managed: previous.managed });
+        if (round.managed) allocateOrder(round, order);
+        const total = totalOf(round);
         const payments = [];
         for (let paid2 = total; paid2 <= limit; paid2++) if (paid2 !== previous.paid || total === limit) payments.push(paid2);
-        const paid = previous.served % 5 === 3 ? total : pick(payments);
-        return Object.assign(start(paid, order), { stock, history, wallet: previous.wallet, served: previous.served });
+        const paid = !total || previous.served % 5 === 3 ? total : pick(payments);
+        const continuing = previous.daySales.length < customersPerDay;
+        round.paid = paid;
+        round.coins = Array(paid).fill("mat");
+        if (continuing) {
+          round.daySales = previous.daySales.slice();
+          round.dayMissed = previous.dayMissed || 0;
+          round.soldToday = previous.soldToday.slice();
+        }
+        return round;
       }
       function shoppingProgress(s2) {
         return Array.from(new Set(s2.order), (id) => ({
@@ -216,7 +408,8 @@
       function change(s2, action, n, target) {
         const p = s2.phase, shopping = p === "map" || !!departments[p];
         const total = totalOf(s2);
-        if ((p === "hello" || shopping) && action === "map") s2.phase = "map";
+        if (p === "hello" && !s2.order.length && action === "noSale") s2.phase = "bye";
+        if ((p === "hello" && s2.order.length || shopping) && action === "map") s2.phase = "map";
         if (p === "map" && Object.prototype.hasOwnProperty.call(departments, action)) s2.phase = action;
         if (action === "add" && departments[p] && Number.isInteger(n) && n >= 0 && departments[p].includes(kind(n)) && Math.floor(n / 10) < s2.stock[kind(n)] && !s2.basket.includes(n) && s2.basket.length < 6) {
           s2.basket.push(n);
@@ -280,16 +473,22 @@
           s2.help = false;
           if (s2.phase === "bye") {
             s2.wallet += total;
-            for (const id of s2.order) s2.stock[id]--;
+            s2.daySales.push(total);
+            s2.dayMissed += missedValue(s2);
+            for (const id of s2.order) {
+              s2.stock[id]--;
+              s2.soldToday[id]++;
+            }
             s2.served++;
           }
         }
       }
-      if (typeof module !== "undefined") module.exports = { start, restore, nextRound, change, ready, count, shoppingProgress, choices, priceOf, totalOf, types, prices, departments, limit };
-      const scenery = { hello: "shop.webp", map: "map.png", fruit: "fruit.png", bread: "bread.png", veg: "veg.png", milk: "3.png", scan: "0.png", total: "0.png", pay: "1.png", quiz: "1.png", give: "1.png", receipt: "1.png", bye: "4.png" };
-      const nextRooms = { hello: ["map"], map: ["veg", "milk", "fruit", "bread", "scan"], veg: ["map", "scan"], milk: ["map", "scan"], bread: ["map", "scan"], fruit: ["map", "scan"], scan: ["pay"], pay: ["bye"], bye: ["hello"] };
+      if (typeof module !== "undefined") module.exports = { allocateOrder, missingItems, adjustRestock, missedValue, makeShipment, stockChoices, answerShipment, placeStock, shelfSize, newDay, advanceDay, dayIncome, customersPerDay, start, restore, nextRound, change, ready, count, shoppingProgress, choices, priceOf, totalOf, types, prices, departments, limit };
+      const scenery = { supplies: "delivery.jpg", delivery: "delivery.jpg", opening: "opening.jpg", summary: "summary.jpg", hello: "shop.webp", map: "map.png", fruit: "fruit.png", bread: "bread.png", veg: "veg.png", milk: "3.png", scan: "0.png", total: "0.png", pay: "1.png", quiz: "1.png", give: "1.png", receipt: "1.png", bye: "4.png" };
+      const nextRooms = { supplies: ["opening"], delivery: ["opening"], opening: ["hello"], summary: ["supplies"], hello: ["map"], map: ["veg", "milk", "fruit", "bread", "scan"], veg: ["map", "scan"], milk: ["map", "scan"], bread: ["map", "scan"], fruit: ["map", "scan"], scan: ["pay"], pay: ["bye"], bye: ["hello"] };
       const legacyLayout = typeof CSS !== "undefined" && !CSS.supports("width", "1cqw");
       function assetPath(file) {
+        if (legacyLayout && /^(opening|summary|delivery)\.jpg$/.test(file)) return "assets/legacy/" + file;
         if (legacyLayout && /^(map|bread|fruit|veg|[0134])\.png$/.test(file)) return "assets/legacy/" + file.replace(".png", ".jpg");
         if (legacyLayout && file === "shop.webp") return "assets/legacy/shop.jpg";
         if (legacyLayout && file.endsWith(".webp")) return "assets/legacy/" + file.replace(".webp", ".png");
@@ -425,6 +624,10 @@
       function warmRooms(room) {
         const next = nextRooms[room] || [];
         if (room === "map") return;
+        if (room === "bye" && typeof s !== "undefined" && s.daySales.length === customersPerDay) {
+          prepareRoom("summary");
+          return;
+        }
         if (next.length) prepareRoom(next[0]);
       }
       async function preparePictures(room, urls) {
@@ -465,6 +668,41 @@
         return movement.then(() => {
           layer.remove();
           stage2.style.transformOrigin = "";
+        });
+      }
+      const guideProfile = {
+        language: "he-IL",
+        preferredVoice: "",
+        rate: 0.88,
+        clips: {}
+      };
+      let guideQueue = null;
+      function speakGuide(text, queued) {
+        const file = guideProfile.clips[text];
+        const turn = voiceTurn;
+        const current = () => turn === voiceTurn && !muted && !document.hidden;
+        const fallback = () => {
+          if (current()) speakOnDevice(text, false);
+        };
+        if (!file && (!queued || !guideQueue)) return fallback();
+        const previous = queued && guideQueue;
+        async function play() {
+          if (previous) await previous;
+          if (!current()) return;
+          if (!file || !AudioEngine) return fallback();
+          try {
+            wakeAudio();
+            if (!audio) return fallback();
+            const data = await recording(file);
+            if (!current()) return;
+            await playVoiceClip(data.slice(0), 1, turn);
+          } catch (error) {
+            fallback();
+          }
+        }
+        const task = guideQueue = play();
+        return task.finally(() => {
+          if (guideQueue === task) guideQueue = null;
         });
       }
       function equation(state) {
@@ -598,7 +836,7 @@
       const runningVersion = typeof document !== "undefined" && document.currentScript ? (_a = (new URL(document.currentScript.src).searchParams.get("v") || "").match(/^play[0-9]+$/)) == null ? void 0 : _a[0] : "";
       let readyVersion = "";
       function applyUpdate(newRound = false) {
-        if (!readyVersion || readyVersion === runningVersion || document.hidden || !newRound && busy || s.phase !== "hello" || welcomed) return;
+        if (supplyDemo || milkDemo || !readyVersion || readyVersion === runningVersion || document.hidden || !newRound && busy || !["opening", "hello"].includes(s.phase) || welcomed) return;
         const target = readyVersion;
         readyVersion = "";
         if (new URL(location.href).searchParams.get("updated") === target) return;
@@ -635,14 +873,32 @@
       const stage = $("#stage");
       const bar = $("#bar");
       const out = $("output");
-      const key = "shop-game-2-prototype";
+      const demo = typeof location !== "undefined" && new URL(location.href).searchParams.get("demo");
+      const milkDemo = demo === "milk";
+      const supplyDemo = demo === "supply";
+      const key = supplyDemo ? "shop-supply-demo" : milkDemo ? "shop-stock-milk-demo" : "shop-game-2-prototype";
       const voice = window.speechSynthesis;
-      let s = start();
+      let s = newDay();
       let muted = false;
       let drag;
       let timer;
       let audio;
       let busy = false;
+      if (supplyDemo) {
+        s = start();
+        s.phase = "summary";
+        s.wallet = 76;
+        s.served = 3;
+        s.daySales = [3, 6, 7];
+        s.stock[5] = 1;
+        s.stock[2] = 8;
+        s.stock[8] = 9;
+      }
+      if (milkDemo) {
+        s.phase = "delivery";
+        s.shipment = makeShipment(5, 10, 1);
+        s.stock[5] = 1;
+      }
       try {
         s = JSON.parse(localStorage.getItem(key)) || s;
         muted = localStorage.getItem(key + "-mute") === "1";
@@ -667,7 +923,7 @@
       const number = ["אפס", "אחד", "שניים", "שלושה", "ארבעה", "חמישה", "שישה", "שבעה", "שמונה", "תשעה", "עשרה"];
       const coinWords = (n) => n === 1 ? "מטבע אחד" : n === 2 ? "שני מטבעות" : number[n] + " מטבעות";
       function orderText() {
-        const list = shoppingProgress(s).map((item) => orderWords[item.id][item.want - 1]);
+        const list = requestItems().map((item) => orderWords[item.id][item.want - 1]);
         return "אפשר בבקשה " + (list.length === 1 ? list[0] : list.slice(0, -1).join(", ") + " ו" + list[list.length - 1]) + "?";
       }
       const lines = { get hello() {
@@ -681,7 +937,7 @@
         return coinWords(state.paid) + " פחות " + number[count(state, "drawer")] + ", שָׁוֶה " + result;
       }
       let pendingVoice;
-      let characterSource;
+      let speechSource;
       let voiceTurn = 0;
       let welcomed = false;
       const recordings = /* @__PURE__ */ new Map();
@@ -689,7 +945,7 @@
       function recording(name) {
         if (!recordings.has(name)) {
           const data = fetch("audio/" + name).then((response) => {
-            if (!response.ok) throw Error("Missing character recording");
+            if (!response.ok) throw Error("Missing voice recording");
             return name.endsWith(".json") ? response.json() : response.arrayBuffer();
           });
           recordings.set(name, data);
@@ -703,6 +959,23 @@
         const [start2, end] = index[id];
         return pack.slice(start2, end);
       }
+      async function playVoiceClip(data, rate, turn) {
+        const buffer = await new Promise((resolve, reject) => audio.decodeAudioData(data, resolve, reject));
+        if (turn !== voiceTurn || document.hidden) return;
+        const source = speechSource = audio.createBufferSource();
+        source.buffer = buffer;
+        source.playbackRate.value = rate;
+        source.connect(audio.destination);
+        try {
+          await new Promise((resolve) => {
+            source.onended = resolve;
+            source.start(0);
+          });
+        } finally {
+          source.disconnect();
+          if (speechSource === source) speechSource = null;
+        }
+      }
       async function characterSpeech(ids, followUp) {
         stopVoice();
         if (muted) return;
@@ -715,19 +988,9 @@
           for (const id of ids) {
             const data = await characterClip(id);
             if (turn !== voiceTurn || document.hidden) return;
-            const buffer = await new Promise((resolve, reject) => audio.decodeAudioData(data, resolve, reject));
-            if (turn !== voiceTurn || document.hidden) return;
-            const source = characterSource = audio.createBufferSource();
-            source.buffer = buffer;
-            source.playbackRate.value = typeof id === "string" ? characterRates[1] : characterRates[id];
-            source.connect(audio.destination);
-            await new Promise((resolve) => {
-              source.onended = resolve;
-              source.start(0);
-            });
-            source.disconnect();
+            const rate = typeof id === "string" ? characterRates[1] : characterRates[id];
+            await playVoiceClip(data, rate, turn);
             if (turn !== voiceTurn) return;
-            characterSource = null;
           }
         } catch (error) {
           if (turn === voiceTurn && !followUp) say(ids.includes(5) ? lines.bye : orderText(), false, true);
@@ -739,18 +1002,20 @@
       function requestOrder() {
         const first = !welcomed;
         welcomed = true;
-        const id = recordedOrder(s) ? 1 : s.order.slice().sort().join("");
+        const requested = s.requested || s.order;
+        const id = recordedOrder({ order: requested }) ? 1 : requested.slice().sort().join("");
         if (!muted && AudioEngine && typeof id === "string") {
           recording("orders-index.json");
           recording("orders.bin");
         }
-        characterSpeech(first ? [0, id] : [id]);
+        characterSpeech(first ? [0, id] : [id], shortageMessage());
       }
       function stopVoice() {
         voiceTurn++;
-        if (characterSource) {
-          characterSource.stop();
-          characterSource = null;
+        guideQueue = null;
+        if (speechSource) {
+          speechSource.stop();
+          speechSource = null;
         }
         clearTimeout(pendingVoice);
         if (bar.classList) bar.classList.remove("ordering");
@@ -758,7 +1023,12 @@
       }
       function say(t, queue = false, customer = false) {
         if (!queue) stopVoice();
-        if (muted || !voice) return;
+        if (muted) return;
+        if (customer) return speakOnDevice(t, true);
+        return speakGuide(t, queue);
+      }
+      function speakOnDevice(t, customer) {
+        if (!voice) return;
         const ordering = s.phase === "hello" && t === orderText();
         if (ordering) bar.classList.add("ordering");
         function finishOrder() {
@@ -766,15 +1036,16 @@
         }
         function speak(attempt) {
           const voices = voice.getVoices();
-          const v = voices.find((v2) => v2.localService && /^(he|iw)/i.test(v2.lang)) || voices.find((v2) => /^(he|iw)/i.test(v2.lang));
+          const preferred = !customer && guideProfile.preferredVoice;
+          const v = voices.find((v2) => preferred && v2.name === preferred) || voices.find((v2) => v2.localService && /^(he|iw)/i.test(v2.lang)) || voices.find((v2) => /^(he|iw)/i.test(v2.lang));
           if (!v && attempt < 20) {
             pendingVoice = setTimeout(() => speak(attempt + 1), 100);
             return;
           }
           const u = new SpeechSynthesisUtterance(t);
           if (v) u.voice = v;
-          u.lang = "he-IL";
-          u.rate = customer ? 1.05 : 0.88;
+          u.lang = customer ? "he-IL" : guideProfile.language;
+          u.rate = customer ? 1.05 : guideProfile.rate;
           if (customer) u.pitch = 1.35;
           if (ordering) u.onend = u.onerror = finishOrder;
           voice.speak(u);
@@ -809,7 +1080,7 @@
       }
       let feedback = "";
       function banner() {
-        out.textContent = feedback || (["scan", "total", "pay", "quiz", "give", "receipt"].includes(s.phase) ? lines[s.phase] : "");
+        out.textContent = feedback || (s.phase === "hello" ? shortageMessage() : "") || (["scan", "total", "pay", "quiz", "give", "receipt"].includes(s.phase) ? lines[s.phase] : "");
       }
       function flash(t, ms) {
         clearTimeout(timer);
@@ -867,15 +1138,178 @@
         const top = 44 - 5 * column + offset;
         return 'style="left:' + left + "%;top:" + top + '%"';
       }
+      const stockNames = ["מלפפונים", "גביעי יוגורט", "תפוחים", "בננות", "עגבניות", "קרטוני חלב", "גבינות", "כיכרות לחם", "ביצים"];
+      function stockPrompt() {
+        const { id, capacity, answered, remaining } = s.shipment;
+        if (!answered) return "כמה " + stockNames[id] + " צריך להוסיף כדי שיהיו " + capacity + "?";
+        if (!remaining.length) return "המדף מלא!";
+        return "העבירו את המוצרים למדף";
+      }
+      function stockSpeech() {
+        const { id, capacity, answered, remaining } = s.shipment;
+        const target = capacity === 5 ? "חמישה" : "עשרה";
+        if (!answered) return "כמה " + stockNames[id] + " צריך להוסיף כדי שיהיו " + target + " על המדף?";
+        if (!remaining.length) return "המדף מלא!";
+        return "העבירו את המוצרים למדף";
+      }
+      function deliveryMarkup() {
+        const { id, capacity, quantity, answered, remaining, slots } = s.shipment;
+        const product = types[id];
+        const name = labels[id];
+        const centers = [68.75, 74.55, 80.3, 86.3, 92.35];
+        const twoRows = capacity === limit;
+        const shelf = slots.map((occupied, index) => {
+          const upper = twoRows && index < shelfSize;
+          const pos = loc(centers[index % shelfSize] - 2.95, upper ? 16.5 : 28.25, 5.9, upper ? 11.25 : 12.5);
+          const hint = !occupied && s.hint ? " counted" : "";
+          return "<div " + pos + ' data-zone="' + (occupied ? "occupied" : "shelf") + '" data-slot="' + index + '" class="stockSlot' + (occupied ? " stocked" : " emptySlot") + hint + '">' + (occupied ? pic(product) : "") + "</div>";
+        }).join("");
+        const batch = answered ? remaining.slice(0, 3) : [];
+        const crate = batch.map((unit, index) => {
+          const x = 41.5 + (index - (batch.length - 1) / 2) * 4.85;
+          const y = 59.5 + (x - 36) * 0.34;
+          return btn("stock", "להעביר " + name + " למדף, " + (unit + 1), pic(product), "clear cargo", loc(x - 2.775, y, 5.55, 11.6), unit);
+        }).join("");
+        const equation2 = capacity - quantity + " + " + (answered ? quantity : "?") + " = " + capacity;
+        const arrow = batch.length ? '<div class="stockArrow" aria-hidden="true"></div>' : "";
+        const upperShelf = twoRows ? box("", "", "extraShelf") : "";
+        return box(loc(63, 15, 34, 30), "", "zone deliveryShelf") + upperShelf + shelf + crate + box("", "", "crateEdge") + arrow + box(loc(62, 45, 36, 8), pic(product) + '<b dir="ltr">' + equation2 + "</b>", "stockEquation") + box(loc(12, 2, 69, 7), stockPrompt(), "stockMessage");
+      }
+      function deliveryControls() {
+        const cargo = s.shipment;
+        const done = !cargo.remaining.length;
+        const back = done ? "לפתיחה" : "חזרה";
+        const leave = btn("back", back, shopText(back), "ivory" + (done ? " orderReady" : ""));
+        if (cargo.answered) return leave;
+        return hintButton() + stockChoices(cargo).map((n) => btn("stockAnswer", n, n, "choice", "", n)).join("") + leave;
+      }
+      function dayOpening() {
+        const sign = '<span class="signRope"></span><span class="signFace closed">' + shopText("סגור") + '</span><span class="signFace opened">' + shopText("פתוח") + "</span>";
+        const doors = box("", "", "doorLeaf doorLeft") + box("", "", "doorLeaf doorRight");
+        return doors + btn("open", "פתיחת הסופר", sign, "clear daySign", loc(42.8, 42.6, 21.3, 18.5));
+      }
+      function restockBoard() {
+        const items = missingItems(s);
+        const cards = items.map(({ id, have, missing }) => {
+          const amount = s.restock[id];
+          const control = (action, symbol, title, disabled) => btn(action, title + " " + labels[id], symbol, "stockStep", "", id).replace("<button ", disabled ? "<button disabled " : "<button ");
+          const full = amount === missing;
+          const meter = Array.from({ length: limit }, (_, slot) => {
+            const kind2 = slot < have ? "inStock" : slot < have + amount ? "incoming" : "vacant";
+            return '<i class="' + kind2 + '"></i>';
+          }).join("");
+          return '<div class="supplyCard' + (full ? " supplied" : "") + '" data-item="' + id + '"><div class="supplyProduct">' + pic(types[id]) + '<b dir="ltr">' + have + " + " + amount + " = " + (have + amount) + '</b></div><div class="supplyMeter" aria-hidden="true">' + meter + '</div><div class="supplyCount">' + control("less", "−", "להזמין פחות", amount === 0) + "<b>" + amount + "</b>" + control("more", "+", "להזמין עוד", full) + "</div></div>";
+        }).join("");
+        const heading = "הזמנה למחר";
+        const message = items.length ? "כמה להזמין מכל מוצר? מדף מלא מכיל 10." : "כל המדפים מלאים!";
+        return box(loc(8, 14, 84, 82), '<div class="supplyTitle">' + shopText(heading) + '</div><div class="supplyGuide">' + message + '</div><div class="supplyGrid">' + cards + "</div>", "supplyBoard");
+      }
+      function summarySpeech() {
+        const amount = (n) => n <= 10 ? coinWords(n) : n + " מטבעות";
+        return "היום הרווחתם " + amount(dayIncome(s)) + ". " + (s.dayMissed ? "אילו היו עוד מוצרים, יכולתם להרוויח עוד " + amount(s.dayMissed) + "." : "היה מספיק מלאי לכל הלקוחות.");
+      }
+      function shortageMessage() {
+        if (!s.unavailable.length) return "";
+        if (!s.order.length) return "המוצרים שביקש הלקוח אזלו. נעבור ללקוח הבא.";
+        const missing = Array.from(new Set(s.unavailable)).map((id) => orderWords[id][s.unavailable.filter((x) => x === id).length - 1]);
+        return "חסר במלאי: " + missing.join(", ") + ". הלקוח יקנה את מה שיש.";
+      }
+      function requestItems() {
+        return shoppingProgress({ order: s.requested || s.order, basket: [] });
+      }
+      function daySummary() {
+        const amounts = s.daySales.map((sale, index) => box(
+          loc([29, 50.7, 73.1][index] - 6, 63.5, 12, 10.7),
+          pic("coin") + "<b>" + sale + "</b>",
+          "saleAmount"
+        )).join("");
+        const equation2 = s.daySales.join(" + ") + " = " + dayIncome(s);
+        const result = box(loc(25.7, 77.1, 48.6, 10.5), equation2, "dayIncome");
+        const extra = box(loc(26.2, 87.4, 47.6, 8.8), "היה אפשר להרוויח עוד " + pic("coin") + "<b>" + s.dayMissed + "</b>", "missedIncome");
+        return amounts + result + extra;
+      }
+      function ringBell() {
+        if (muted || !AudioEngine) return;
+        wakeAudio();
+        if (!audio) return;
+        const now = audio.currentTime;
+        for (const [frequency, delay, level] of [[880, 0, 0.07], [1320, 0, 0.026], [659, 0.14, 0.054], [1318, 0.14, 0.015]]) {
+          const tone = audio.createOscillator(), gain = audio.createGain();
+          const start2 = now + delay;
+          tone.frequency.value = frequency;
+          gain.gain.setValueAtTime(level, start2);
+          gain.gain.exponentialRampToValueAtTime(1e-3, start2 + 0.55);
+          tone.connect(gain);
+          gain.connect(audio.destination);
+          tone.start(start2);
+          tone.stop(start2 + 0.56);
+        }
+      }
+      async function openDoors(view) {
+        const sign = $(".daySign");
+        sign.classList.add("flipped");
+        ringBell();
+        if (!canMove(sign)) return;
+        const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+        const portal = document.createElement("div");
+        const interior = document.createElement("div");
+        portal.className = "entryPortal";
+        interior.className = "entryInterior";
+        interior.style.backgroundImage = 'url("' + view.pictures.get(assetPath(view.bg)).src + '")';
+        portal.setAttribute("aria-hidden", "true");
+        portal.appendChild(interior);
+        interior.appendChild(view.panel);
+        await wait(500);
+        stage.prepend(portal);
+        stage.classList.add("doorsOpening");
+        await wait(800);
+        stage.classList.add("enteringShop");
+        try {
+          await new Promise((resolve) => {
+            const finish = () => {
+              clearTimeout(timeout);
+              portal.removeEventListener("animationend", onEnd);
+              resolve();
+            };
+            const onEnd = (event) => {
+              if (event.target === portal && event.animationName === "enterShop") finish();
+            };
+            const timeout = setTimeout(finish, 1450);
+            portal.addEventListener("animationend", onEnd);
+          });
+        } finally {
+          while (interior.firstChild) view.panel.appendChild(interior.firstChild);
+          portal.remove();
+          stage.classList.remove("doorsOpening", "enteringShop");
+        }
+      }
       function sceneMarkup(displayBalance = s.wallet) {
         let p = s.phase, html = "", controls = "", bg = scenery[p];
         const items = shoppingProgress(s);
-        const list = items.map((item) => "<span>" + pic(item.product) + item.want + "</span>").join("");
-        if (p === "hello") {
+        const list = (p === "hello" ? requestItems() : items).map((item) => "<span>" + pic(item.product) + item.want + "</span>").join("");
+        if (p === "opening") {
+          html += dayOpening();
+          if (s.shipment) controls = btn("shipment", "משלוח", pic("truck") + shopText("משלוח"), "ivory shipmentButton");
+        } else if (p === "delivery") {
+          html += deliveryMarkup();
+          controls = deliveryControls();
+        } else if (p === "summary") {
+          html += daySummary();
+          controls = btn("plan", "הזמנה למחר", pic("truck") + shopText("הזמנה למחר"), "ivory shipmentButton orderReady");
+        } else if (p === "supplies") {
+          html += restockBoard();
+          controls = btn("reviewDay", "חזרה", shopText("חזרה"), "ivory") + btn("newDay", "יום חדש", shopText("יום חדש"), "ivory orderReady");
+        } else if (p === "hello") {
           if (runningVersion) html += '<small class="shopVersion" dir="ltr">' + runningVersion + "</small>";
           html += box(loc(33, 3, 36, 11), woodTitle("הסופר שלי"), "woodTitle") + box(loc(4, 21, 26, 54), pic("seller"), "alive") + box(loc(69, 25, 28, 51), pic("triceratops"), "alive") + box(loc(38, 44, 24, 34), pic("basket"));
           html += btn("again", "הזמנה", speechShape + '<span class="orderPics">' + list + "</span>", "clear greeting" + (items.length === 3 ? " many" : ""), loc(34, 16, 35, 27));
-          controls = btn("map", "לסופר", pic("basket") + shopText("לסופר"), "ivory orderReady");
+          if (s.unavailable.length) {
+            const items2 = shoppingProgress(s);
+            const available = items2.map((item) => "<span>" + pic(item.product) + item.want + "</span>").join("");
+            html += box(loc(34, 78, 34, 15), available || "אזל מהמלאי", "availableOrder");
+          }
+          const next = s.daySales.length === customersPerDay - 1 ? "סיכום היום" : "לקוח נוסף";
+          controls = s.order.length ? btn("map", "לסופר", pic("basket") + shopText("לסופר"), "ivory orderReady") : btn("noSale", next, shopText(next), "ivory orderReady");
         } else if (p === "map" || departments[p]) {
           const missing = items.find((item) => item.have < item.want);
           const needed = missing ? missing.id : -1;
@@ -933,10 +1367,11 @@
             controls = "";
           }
         } else {
-          html += customerBasket(s) + receiptStub();
-          controls = btn("reset", "שחקו שוב", shopText("שחקו שוב"), "ivory");
+          if (s.order.length) html += customerBasket(s) + receiptStub();
+          const next = s.daySales.length === customersPerDay ? "סיכום היום" : "לקוח נוסף";
+          controls = btn("reset", next, shopText(next), "ivory orderReady");
         }
-        html += box(loc(85, 2, 14, 10), pic("coin") + "<span>" + displayBalance + "</span>", "tag");
+        html += box(p === "summary" ? loc(81, 3, 16, 11) : loc(85, 2, 14, 10), pic("coin") + "<span>" + displayBalance + "</span>", "tag");
         return { html, controls, bg };
       }
       function controlMarkup(controls) {
@@ -1054,7 +1489,7 @@
         clearTimeout(timer);
         feedback = "";
         banner();
-        if (!a) return;
+        if (!a || b.isConnected === false) return;
         if (a === "mute") {
           muted = !muted;
           stopVoice();
@@ -1065,10 +1500,13 @@
             return;
           }
           if (!muted) {
-            if (old === "give") speakChange();
+            if (old === "summary") say(summarySpeech());
+            else if (old === "supplies") say("בחרו כמה להזמין מכל מוצר למחר");
+            else if (old === "give") speakChange();
             else if (old === "hello" || old === "map" || departments[old]) requestOrder();
+            else if (old === "delivery") say(stockSpeech());
             else if (old === "bye") characterSpeech([5]);
-            else say(lines[old]);
+            else if (lines[old]) say(lines[old]);
           }
         } else if (a === "order" && ready(s)) {
           say("כל המוצרים בסל. אפשר לגשת לקופה!");
@@ -1083,9 +1521,48 @@
         } else if (a === "extra") {
           note("לחצו על המוצר המיותר בסל");
           return;
-        } else if (a === "reset") {
-          if (old !== "bye") return;
-          s = nextRound(s);
+        } else if (old === "delivery" && a === "hint") {
+          s.hint = true;
+          s.help = false;
+          save();
+          render();
+          say("ספרו את המקומות הריקים על המדף");
+          return;
+        } else if (old === "delivery" && a === "stockAnswer") {
+          if (!b.isConnected || s.shipment.answered) return;
+          const correct = answerShipment(s, n);
+          save();
+          render();
+          if (correct) {
+            beep(780);
+            say("נכון! " + stockSpeech());
+          } else say("נסו שוב. ספרו את המקומות הריקים על המדף");
+          return;
+        } else if (a === "stock") {
+          if (old !== "delivery" || !b.isConnected) return;
+          const from = r || b.querySelector("img").getBoundingClientRect();
+          const slot = typeof z === "number" ? z : s.shipment.slots.indexOf(false);
+          if (!placeStock(s, n, slot)) return;
+          save();
+          render();
+          settle($('[data-slot="' + slot + '"] img'), from, !!r);
+          beep(490 + slot * 55);
+          return;
+        } else if (a === "more" || a === "less") {
+          if (!adjustRestock(s, n, a === "more" ? 1 : -1)) return;
+          save();
+          render();
+          beep(480 + s.restock[n] * 30);
+          return;
+        } else if (["reset", "newDay", "open", "shipment", "back", "plan", "reviewDay"].includes(a)) {
+          s = advanceDay(s, a);
+          if (s.phase === old) return;
+          if (supplyDemo && a === "newDay" && s.served === 3) {
+            allocateOrder(s, [5, 5, 5]);
+            s.paid = totalOf(s);
+            s.coins = Array(s.paid).fill("mat");
+          }
+          stopVoice();
         } else {
           if (a === "coin" && z === "mat") {
             s.help = true;
@@ -1118,6 +1595,7 @@
             }
           }
           let msg = change(s, a, n, z);
+          if (a === "noSale" && s.phase === "bye") s = advanceDay(s, "reset");
           if (a === "hint") {
             const missing = shoppingProgress(s).find((item) => item.have < item.want);
             msg = { pay: "העבירו מטבע אחד בכל פעם למגירה", quiz: "ספרו את המטבעות שבאמצע", give: "העבירו את מה שנשאר למגש", total: "ספרו את המטבעות למטה" }[old];
@@ -1164,18 +1642,25 @@
             out.textContent = "";
             await handOver(b);
           }
-          motion = camera(stage, old, s.phase);
+          if (old === "opening" && s.phase === "hello") await openDoors(prepared);
+          else motion = camera(stage, old, s.phase);
         }
         save();
-        if (!flight && a !== "scan" && s.phase !== "receipt" && old !== "receipt") beep(650);
-        if (s.phase !== old) {
+        if (!flight && a !== "open" && a !== "scan" && s.phase !== "receipt" && old !== "receipt") beep(650);
+        if (s.phase !== old || a === "noSale") {
           if (s.phase === "map") {
             if (old === "hello" && !welcomed) requestOrder();
             else if (old !== "hello") stopVoice();
           } else if (s.phase === "hello") {
             welcomed = false;
             if (!applyUpdate(true)) requestOrder();
-          } else if (s.phase === "bye") characterSpeech([5]);
+          } else if (s.phase === "opening") {
+            welcomed = false;
+            applyUpdate(true);
+          } else if (s.phase === "delivery") say(stockSpeech());
+          else if (s.phase === "summary") say(summarySpeech());
+          else if (s.phase === "supplies") say("בחרו כמה להזמין מכל מוצר למחר");
+          else if (s.phase === "bye") characterSpeech([5]);
           else if (old === "quiz") speakChange();
           else if (old === "give" && s.phase === "receipt") say(lines.receipt, true);
           else if (s.phase === "pay") say("נכון, " + coinWords(totalOf(s)) + "! הלקוח שילם " + coinWords(s.paid) + ". שימו " + coinWords(totalOf(s)) + " בקופה.");
@@ -1223,7 +1708,7 @@
         suppress = null;
         if (busy || !e.isPrimary || e.button !== 0) return;
         const b = e.target.closest("button");
-        if (!b || !["add", "remove", "coin", "scan"].includes(b.dataset.a)) return;
+        if (!b || !["add", "remove", "coin", "scan", "stock"].includes(b.dataset.a)) return;
         drag = { b, x: e.clientX, y: e.clientY, id: e.pointerId };
         if (b.setPointerCapture) b.setPointerCapture(e.pointerId);
       };
@@ -1272,6 +1757,12 @@
           return;
         }
         const zone = zoneAt(dest);
+        if (a === "stock") {
+          const slot = dest.closest("[data-slot]");
+          if (zone === "shelf") act(b, slot ? Number(slot.dataset.slot) : null, r);
+          else settle(b, r, true);
+          return;
+        }
         if (a === "coin" && zone || a === "add" && dest.closest(".basket,[data-a=remove]") || a === "remove" && dest.closest(".returnArea,.unit,.entrance,[data-a=map]") || a === "scan" && dest.closest(".scanner")) act(b, zone, r);
         else if (a === "add" || a === "remove" || a === "scan") settle(b, r, true);
       };
@@ -1398,7 +1889,7 @@
           const prepared = await prepareScene(s.wallet);
           render(s.wallet, prepared);
           if (status) status.hidden = true;
-          checkForUpdates();
+          if (!milkDemo && !supplyDemo) checkForUpdates();
           warmRooms(s.phase);
           if (!legacyLayout && typeof fetch === "function" && AudioEngine) {
             for (const name of ["0.wav", "1.wav", "2.wav", "5.wav"]) recording(name);
@@ -1417,6 +1908,7 @@
         } finally {
           busy = false;
         }
+        applyUpdate();
       }
       openShop();
     }
