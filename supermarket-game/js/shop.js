@@ -225,8 +225,9 @@
         if (phase === "evening" && action === "closeShop") state.phase = "closed";
         if (phase === "closed" && action === "newDay") {
           if (!pendingItems(state).length) return newDay(state);
-          state.phase = "delivery";
+          state.phase = "arrival";
         }
+        if (phase === "arrival" && action === "shipment") state.phase = "delivery";
         if (phase === "delivery" && action === "unload") return receiveNext(state);
         if (isReceiving(phase) && action === "received" && !departments[phase.slice(8)].some((i) => state.restock[i])) return receiveNext(state);
         if (phase !== state.phase) state.hint = false;
@@ -293,7 +294,7 @@
         if (isPlan(state.phase) && (!isProduct(state.focus) || state.phase !== planRoom(departmentFor(state.focus)) || state.stock[state.focus] === limit)) state.phase = "supplies";
         if (state.phase === "dispatch" && !pendingItems(state).length) state.phase = "evening";
         if (state.phase === "paused") state.phase = "closed";
-        if (state.phase === "arrival") state.phase = "delivery";
+        if (state.phase === "arrival" && !pendingItems(state).length) state.phase = "opening";
         if (state.phase === "delivery" && !pendingItems(state).length) state.phase = "opening";
         if (isReceiving(state.phase) && !departments[state.phase.slice(8)].some((id) => state.restock[id])) return receiveNext(state);
         if (!state.order.length && !state.unavailable.length && state.phase !== "bye") {
@@ -457,12 +458,12 @@
         }
       }
       if (typeof module !== "undefined") module.exports = { allocateOrder, missingItems, adjustRestock, missedValue, departmentFor, planRoom, receiveRoom, receiveUnit, pendingItems, shelfSize, newDay, advanceDay, dayIncome, customersPerDay, start, restore, nextRound, change, ready, count, shoppingProgress, choices, priceOf, totalOf, types, prices, departments, limit };
-      var scenery = { supplies: "evening.jpg", delivery: "delivery.jpg", opening: "opening.jpg", summary: "sunset.jpg", dispatch: "opening.jpg", evening: "opening.jpg", closed: "opening.jpg", hello: "shop.webp", map: "map.png", fruit: "fruit.png", bread: "bread.png", veg: "veg.png", milk: "3.png", scan: "0.png", total: "0.png", pay: "1.png", quiz: "1.png", give: "1.png", receipt: "1.png", bye: "4.png" };
+      var scenery = { supplies: "evening.jpg", delivery: "delivery.jpg", opening: "opening.jpg", summary: "sunset.jpg", dispatch: "opening.jpg", evening: "facade.png", closed: "facade.png", arrival: "facade.png", hello: "shop.webp", map: "map.png", fruit: "fruit.png", bread: "bread.png", veg: "veg.png", milk: "3.png", scan: "0.png", total: "0.png", pay: "1.png", quiz: "1.png", give: "1.png", receipt: "1.png", bye: "4.png" };
       for (const room of Object.keys(departments)) {
         scenery[planRoom(room)] = room === "milk" ? "order-board.jpg" : scenery[room];
         scenery[receiveRoom(room)] = scenery[room];
       }
-      var nextRooms = { supplies: ["dispatch"], dispatch: ["evening"], evening: ["closed"], closed: ["delivery", "opening"], opening: ["hello"], summary: ["supplies"], hello: ["map"], map: ["veg", "milk", "fruit", "bread", "scan"], veg: ["map", "scan"], milk: ["map", "scan"], bread: ["map", "scan"], fruit: ["map", "scan"], scan: ["pay"], pay: ["bye"], bye: ["hello"] };
+      var nextRooms = { supplies: ["dispatch"], dispatch: ["evening"], evening: ["closed"], closed: ["arrival", "opening"], arrival: ["delivery"], opening: ["hello"], summary: ["supplies"], hello: ["map"], map: ["veg", "milk", "fruit", "bread", "scan"], veg: ["map", "scan"], milk: ["map", "scan"], bread: ["map", "scan"], fruit: ["map", "scan"], scan: ["pay"], pay: ["bye"], bye: ["hello"] };
       var legacyLayout = typeof CSS !== "undefined" && !CSS.supports("width", "1cqw");
       function assetPath(file) {
         if (legacyLayout && /^(opening|summary|delivery)\.jpg$/.test(file)) return "assets/legacy/" + file;
@@ -1120,7 +1121,7 @@
       var stockNames = ["מלפפונים", "גביעי יוגורט", "תפוחים", "בננות", "עגבניות", "קרטוני חלב", "גבינות", "כיכרות לחם", "ביצים"];
       var vanImage = () => '<img draggable="false" alt="" src="assets/delivery-van.png">';
       var dayButton = (action, title, icon = "", cls = "") => btn(action, title, icon + shopText(title), "ivory " + cls);
-      var dayPhases = ["summary", "supplies", "dispatch", "evening", "closed", "delivery", "opening"];
+      var dayPhases = ["summary", "supplies", "dispatch", "evening", "closed", "arrival", "delivery", "opening"];
       var dayScreen = (phase) => dayPhases.includes(phase) || isPlan(phase) || isReceiving(phase);
       var missingIn = (room) => departments[room].filter((id) => s.stock[id] < limit);
       var stockLeft = (id) => limit - s.stock[id] - s.restock[id];
@@ -1142,7 +1143,8 @@
           dispatch: "געו בפתק כדי למסור אותו לפילון.",
           evening: "הפכו את השלט כדי לסגור את הסופר.",
           closed: "לילה טוב! לחצו על השמש ליום חדש.",
-          delivery: "המשלוח הגיע! געו בארגז כדי לפרוק את המשלוח."
+          arrival: "המשלוח הגיע! געו במשאית.",
+          delivery: "געו בארגז כדי לפרוק את המשלוח."
         }[s.phase];
       }
       function shortageMessage() {
@@ -1151,6 +1153,10 @@
       }
       function requestItems() {
         return shoppingProgress({ order: s.requested || s.order, basket: [] });
+      }
+      function nextCustomerButton(action, title) {
+        const icon = title === "סיכום היום" ? pic("coin") : pic("triceratops");
+        return dayButton(action, title, icon, "orderReady");
       }
       function customerProgress() {
         const marks = Array.from({ length: customersPerDay }, (_, i) => {
@@ -1167,11 +1173,16 @@
         }).join("");
         const amount = box(loc(36, 18, 28, 12), shopText("היום") + pic("coin") + "<b>" + (s.summaryDone ? dayIncome(s) : 0) + "</b>", "paper earned");
         const coinCount = dayIncome(s);
+        const rows = Math.ceil(coinCount / 10);
+        const size = rows === 1 ? 4.15 : rows === 2 ? 3.25 : 2.12;
+        const step = rows === 1 ? 4.55 : rows === 2 ? 3.65 : 2.55;
+        const slots = rows ? Math.ceil(coinCount / rows) : 0;
         const pile = Array.from({ length: coinCount }, (_, i) => {
-          const col = i % 10, row = Math.floor(i / 10);
-          const x = coinCount <= 10 ? 50 + (i - (coinCount - 1) / 2) * 4.6 - 2.2 : 29 + col * 4.2 + row % 2 * 0.7;
-          const y = coinCount <= 10 ? 82 + i % 2 * 1.3 : 84.2 - row * 2.1 + col % 2 * 0.45;
-          return box(loc(x, y, 4.4, 7.6), pic("coin"), "trayCoin" + (s.summaryDone ? " landed" : ""));
+          const row = Math.floor(i / slots), col = i % slots;
+          const count2 = Math.min(slots, coinCount - row * slots);
+          const x = 50 + (col - (count2 - 1) / 2) * step - size / 2;
+          const y = 85.6 + ((row - (rows - 1) / 2) * step - size / 2) * 100 / 56.25;
+          return box(loc(x, y, size, size * 100 / 56.25), pic("coin"), "trayCoin" + (s.summaryDone ? " landed" : ""));
         }).join("");
         const reminder = s.shortages.length ? box(loc(36, 18, 28, 12), pic(types[s.shortages[0]]) + shopText("למחר"), "paper reminder" + (s.summaryDone ? " shown" : "")) : "";
         return tickets + amount + pile + reminder;
@@ -1227,7 +1238,7 @@
         return html;
       }
       function shelfControls() {
-        return dayButton("departments", "לסופר", pic("basket")) + dayButton("reviewOrder", "למשאית", vanImage()) + hintButton();
+        return dayButton("reviewOrder", "למשאית", vanImage()) + dayButton("departments", "לסופר", pic("basket")) + hintButton();
       }
       function signFaces() {
         return '<span class="signRope"></span><span class="signFace closed">' + shopText("סגור") + '</span><span class="signFace opened">' + shopText("פתוח") + "</span>";
@@ -1235,9 +1246,12 @@
       function dayOpening() {
         return btn("open", "פתיחת הסופר", signFaces(), "clear daySign", loc(42.8, 42.6, 21.3, 18.5));
       }
+      function truckArt() {
+        return vanImage() + '<img class="driver" alt="פילון" src="assets/elephant.png">';
+      }
       function truckScene() {
         const paper = orderSlip();
-        const truck = '<div class="bigVan">' + vanImage() + '<img class="driver" alt="פילון" src="assets/elephant.png"></div>';
+        const truck = '<div class="bigVan">' + truckArt() + "</div>";
         return truck + btn("send", "מסירת ההזמנה לפילון", paper, "clear handoffNote", loc(34.1, 47, 10.7, 23.5));
       }
       function closeSign() {
@@ -1259,7 +1273,7 @@
         if (phase === "opening") html = dayOpening();
         if (phase === "summary") {
           html = daySummary();
-          controls = dayButton("plan", "הכנה למחר", vanImage(), "forward");
+          controls = dayButton("plan", "ספירת מלאי", '<img alt="" src="assets/clipboard.png">', "forward");
         }
         if (phase === "supplies") {
           html = supplyMap();
@@ -1273,9 +1287,12 @@
           html = truckScene();
           controls = dayButton("editOrder", "לסופר", pic("basket"));
         }
+        if (phase === "arrival") {
+          html = box("", "", "walker") + btn("shipment", "קבלת המשלוח", truckArt(), "clear bigVan");
+        }
         if (phase === "delivery") html = deliveryMarkup();
         if (phase === "evening" || phase === "closed") {
-          html = closeSign();
+          html = (phase === "evening" ? box("", "", "walker") : "") + closeSign();
           if (phase === "closed") controls = dayButton("newDay", "יום חדש", '<span class="sunrise">☀</span>');
         }
         return { html, controls };
@@ -1328,7 +1345,7 @@
             html += box(loc(34, 78, 34, 15), available || shopText("להתראות!"), "availableOrder");
           }
           const next = s.daySales.length === customersPerDay - 1 ? "סיכום היום" : "לקוח נוסף";
-          controls = s.order.length ? btn("map", "לסופר", pic("basket") + shopText("לסופר"), "ivory orderReady") : btn("noSale", next, shopText(next), "ivory orderReady");
+          controls = s.order.length ? btn("map", "לסופר", pic("basket") + shopText("לסופר"), "ivory orderReady") : nextCustomerButton("noSale", next);
         } else if (p === "map" || departments[p]) {
           const missing = items.find((item) => item.have < item.want);
           const needed = missing ? missing.id : -1;
@@ -1355,7 +1372,7 @@
             html += btn("remove", "להחזיר " + labels[i], pic(types[i]), "clear packed" + (j < 3 ? " front" : "") + (extra ? " extra" : ""), loc((map ? 37.6 : 72.1) + [1, 0, 2][j % 3] * 7.4, (map ? 76 : 71.5) - (j >= 3 ? 10 : 0) - (j % 3 ? 1.4 : 0), 8, 15), id);
           });
           if (s.basket.length) html += box("", "", "rim " + (map ? "mapRim" : "shopRim"));
-          controls = hintButton() + (map ? "" : btn("map", "לסופר", pic("basket") + shopText("לסופר"), "ivory" + (s.hint && needed >= 0 && !departments[p].includes(needed) ? " glow" : ""))) + btn("checkout", "לקופה", "", "tile checkout" + (ready(s) ? " checkoutReady" : ""));
+          controls = hintButton() + btn("checkout", "לקופה", "", "tile checkout" + (ready(s) ? " checkoutReady" : "")) + (map ? "" : btn("map", "לסופר", pic("basket") + shopText("לסופר"), "ivory" + (s.hint && needed >= 0 && !departments[p].includes(needed) ? " glow" : "")));
         } else if (p === "scan" || p === "total") {
           html += box(loc(8, 31, 21, 11), equation(s) || "—", "display equation" + (s.order.length === 3 ? " long" : ""));
           html += box(loc(35, 49, 31, 28), "", "zone scanner");
@@ -1389,7 +1406,7 @@
           html += customerProgress();
           if (s.order.length) html += customerBasket(s) + receiptStub();
           const next = s.daySales.length === customersPerDay ? "סיכום היום" : "לקוח נוסף";
-          controls = btn("reset", next, shopText(next), "ivory orderReady");
+          controls = nextCustomerButton("reset", next);
         }
         html += box(p === "summary" ? loc(81, 3, 16, 11) : loc(85, 2, 14, 10), pic("coin") + "<span>" + displayBalance + "</span>", "tag");
         return { html, controls, bg };
@@ -1408,6 +1425,7 @@
         const images = [...panel.querySelectorAll("img"), ...buttons.querySelectorAll("img")];
         const urls = images.map((image) => image.getAttribute("src"));
         if (isReceiving(s.phase)) for (const id of departments[s.phase.slice(8)]) urls.push(assetPath(types[id] + ".webp"));
+        if (panel.querySelector(".walker") || s.phase === "closed") urls.push(assetPath("opening.jpg"));
         if (panel.querySelector(".boardArt,.heldBoard")) urls.push("assets/clipboard.png");
         if (panel.querySelector(".emptyBasket")) urls.push("assets/basket-" + (s.phase === "bye" ? "bye" : "pay") + ".png");
         if (view.bg === scenery.pay) urls.push(assetPath("triceratops.webp"));
@@ -1595,7 +1613,8 @@
         if (action === "closeShop") {
           $(".daySign").classList.remove("flipped");
           beep(480);
-          if (!reduced) await sleep(430);
+          if (!reduced) await sleep(370);
+          await walk(false);
         }
         if (action === "unload") {
           beep(490);
@@ -1604,12 +1623,56 @@
             { transform: "translate(23rem,-16rem)", opacity: "0" }
           ], { duration: 400 })));
         }
-        if (action === "newDay" && !reduced) {
-          const sky = document.createElement("div");
-          sky.className = "nightSky";
-          stage.append(sky);
-          await playMotion(sky, [{ opacity: "0" }, { opacity: "1" }, { opacity: "1" }, { opacity: ".3" }], { duration: 1050, fill: "forwards" });
+        if (action === "newDay") {
+          $(".daySign").classList.add("leaving");
+          const walker = document.createElement("div");
+          walker.className = "walker";
+          stage.appendChild(walker);
+          await Promise.all([
+            playMotion(stage, [{ filter: "brightness(.48) saturate(.7)" }, { filter: "none" }], { duration: 740, easing: "ease-out" }),
+            walk(true)
+          ]);
         }
+      }
+      function walk(enter) {
+        const frames = [];
+        for (let i = 0; i <= 10; i++) {
+          const t = i / 10;
+          const x = (enter ? 1 - t : t) * -40;
+          const y = i % 2 ? -0.8 : 0;
+          const angle = i % 2 ? 1.4 : -1.4;
+          frames.push({ transform: "translate(" + x + "rem," + y + "rem) rotate(" + angle + "deg)" });
+        }
+        frames[enter ? 10 : 0].transform = "none";
+        return playMotion($(".walker"), frames, { duration: 980, easing: "ease-in-out", fill: "forwards" });
+      }
+      function horn() {
+        if (muted || !AudioEngine) return;
+        wakeAudio();
+        if (!audio) return;
+        const start2 = audio.currentTime;
+        for (const delay of [0, 0.25]) {
+          const t = start2 + delay;
+          const osc = audio.createOscillator(), gain = audio.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(493, t);
+          osc.frequency.linearRampToValueAtTime(466, t + 0.13);
+          gain.gain.setValueAtTime(1e-3, t);
+          gain.gain.linearRampToValueAtTime(0.15, t + 0.018);
+          gain.gain.setValueAtTime(0.15, t + 0.11);
+          gain.gain.exponentialRampToValueAtTime(1e-3, t + 0.16);
+          osc.connect(gain);
+          gain.connect(audio.destination);
+          osc.start(t);
+          osc.stop(t + 0.17);
+        }
+      }
+      async function arrive() {
+        const van = $(".bigVan");
+        await playMotion(van, [{ transform: "translateX(66rem)" }, { transform: "translateX(-.5rem)", offset: 0.9 }, { transform: "none" }], { duration: 1100, easing: "ease-out" });
+        horn();
+        if (canMove(van)) await sleep(460);
+        guideDay();
       }
       function guideDay() {
         if (s.phase === "summary" && s.summaryDone && s.shortages.length) say(shortagePrompt());
@@ -1699,7 +1762,7 @@
           render();
           say(isPlan(old) ? "ספרו את המקומות הריקים במדף." : dayPrompt());
           return;
-        } else if (["reset", "newDay", "open", "plan", "selectProduct", "departments", "reviewOrder", "editOrder", "send", "closeShop", "unload"].includes(a)) {
+        } else if (["reset", "newDay", "open", "plan", "selectProduct", "departments", "reviewOrder", "editOrder", "send", "closeShop", "shipment", "unload"].includes(a)) {
           const focus = s.focus;
           s = advanceDay(s, a, n);
           if (s.phase === old && focus === s.focus) return;
@@ -1801,7 +1864,7 @@
               welcomed = false;
               applyUpdate(true);
             }
-            if (s.phase !== "summary" && !isReceiving(s.phase)) guideDay();
+            if (s.phase !== "summary" && s.phase !== "arrival" && !isReceiving(s.phase)) guideDay();
           } else if (s.phase === "bye") characterSpeech([5]);
           else if (old === "quiz") speakChange();
           else if (old === "give" && s.phase === "receipt") say(lines.receipt, true);
@@ -1809,6 +1872,7 @@
           else say(lines[s.phase]);
         }
         render(balance, prepared);
+        if (a === "newDay" && s.phase === "arrival") await arrive();
         if (travelling) warmRooms(s.phase);
         if (s.phase === "summary" && !s.summaryDone) return summarizeDay();
         if (isReceiving(s.phase)) return receiveDelivery();

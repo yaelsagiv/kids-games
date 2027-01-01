@@ -100,8 +100,9 @@ function advanceDay(state,action,id){
  if(phase==='evening'&&action==='closeShop')state.phase='closed'
  if(phase==='closed'&&action==='newDay'){
   if(!pendingItems(state).length)return newDay(state)
-  state.phase='delivery'
+  state.phase='arrival'
  }
+ if(phase==='arrival'&&action==='shipment')state.phase='delivery'
  if(phase==='delivery'&&action==='unload')return receiveNext(state)
  if(isReceiving(phase)&&action==='received'&&!departments[phase.slice(8)].some(i=>state.restock[i]))return receiveNext(state)
  if(phase!==state.phase)state.hint=false
@@ -180,7 +181,7 @@ function restore(state){
  if(isPlan(state.phase)&&(!isProduct(state.focus)||state.phase!==planRoom(departmentFor(state.focus))||state.stock[state.focus]===limit))state.phase='supplies'
  if(state.phase==='dispatch'&&!pendingItems(state).length)state.phase='evening'
  if(state.phase==='paused')state.phase='closed'
- if(state.phase==='arrival')state.phase='delivery'
+ if(state.phase==='arrival'&&!pendingItems(state).length)state.phase='opening'
  if(state.phase==='delivery'&&!pendingItems(state).length)state.phase='opening'
  if(isReceiving(state.phase)&&!departments[state.phase.slice(8)].some(id=>state.restock[id]))return receiveNext(state)
  if(!state.order.length&&!state.unavailable.length&&state.phase!=='bye'){

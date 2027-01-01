@@ -124,7 +124,7 @@ footer .tile{
 .tile:active{translate:0 .25rem;filter:brightness(.95)}
 
 footer .ivory{height:7.55rem;width:22rem;border-radius:1.12rem;border:.23rem solid #ffe8aa;color:#532609;font:700 2.95rem/1.1 Gisha,"Arial Hebrew",Arial,sans-serif;-webkit-text-stroke:.09rem currentColor;background:linear-gradient(#fff6d9,#ffe3ae);box-shadow:inset 0 0 0 .14rem #d99d57,inset 0 0 0 .36rem #fff7db,0 .32rem #743507,0 .56rem .4rem #33130099}
-.ivory img{width:6rem;height:6rem}
+footer .ivory img{flex:none;width:5.5rem;height:5.5rem}
 .silence span{position:absolute;left:2%;bottom:3%;display:grid;place-items:center;width:40%;aspect-ratio:1;border-radius:50%;background:#fff1cb;color:#962f13;font:bold 3rem/.9 Arial;box-shadow:0 0 0 .13rem #9c581b}
 .silence.muted span{background:#b73818;color:white}
 .silence.muted{box-shadow:inset 0 0 0 .32rem #ae3e18,0 .34rem #572706}
@@ -157,7 +157,7 @@ footer .ivory{height:7.55rem;width:22rem;border-radius:1.12rem;border:.23rem sol
 .shopText,footer .shopText{height:3.25rem;width:auto;flex:none;color:#50260e;overflow:visible}
 [data-bg="shop.webp"] .display .shopText{height:4.65rem}
 [data-bg="shop.webp"] [data-a=again] .shopText{height:3.05rem}
-footer .ivory .shopText{-webkit-text-stroke:0;max-width:100%}
+footer .ivory .shopText{-webkit-text-stroke:0;max-width:12.7rem;min-width:0;flex:0 1 auto}
 
 .sign{top:0;right:0;bottom:0;left:0;width:100%;height:100%;pointer-events:none;color:#50200b;filter:drop-shadow(0 .26rem .16rem #471c0866)}
 .woodLabel{filter:drop-shadow(0 .45px .1px #ffda91)}
@@ -298,7 +298,7 @@ button.receipt{left:10%;bottom:33.5%;width:17%;padding:0;display:block;backgroun
 }
 
 /* iOS 12 has no flex gap or dynamic viewport height. */
-.legacy footer .ivory+.ivory,.legacy footer .ivory+.checkout,.legacy footer .choice+.choice{margin-left:1.24rem}
+.legacy footer .ivory+.ivory,.legacy footer .checkout+.ivory,.legacy footer .choice+.choice{margin-left:1.24rem}
 .legacy .ivory img{margin-left:.55rem}
 .legacy .woodTitle svg+svg{margin-right:1.15rem}
 .legacy .greeting .orderPics span+span{margin-right:1.6rem}
@@ -476,7 +476,6 @@ main[hidden] *{visibility:hidden!important}
 .crateEdge{pointer-events:none;top:0;left:0;width:100%;height:100%;background:inherit;
  -webkit-clip-path:polygon(32.6% 69.1%,47.1% 73.1%,48.3% 70.8%,48.3% 77%,32.6% 77%);
  clip-path:polygon(32.6% 69.1%,47.1% 73.1%,48.3% 70.8%,48.3% 77%,32.6% 77%)}
-.nightSky{inset:0;background:radial-gradient(ellipse at 75% 22%,#ffefa8 0 3%,transparent 3.3%),linear-gradient(#212b56,#462754);pointer-events:none}
 .arrived{filter:drop-shadow(0 0 .6rem #ffc31f)}
 .missingRequest img{opacity:.48}
 @media(prefers-reduced-motion:reduce){.daySign,.stockSpace.counted,.orderBoard.filled,.celebrate .earned,.planEntrance.glow .needed{animation:none}}
@@ -490,11 +489,11 @@ main[hidden] *{visibility:hidden!important}
 
 
 #stage[data-phase="dispatch"]:before,#stage[data-phase="evening"]:before,#stage[data-phase="closed"]:before{content:'';position:absolute;inset:0;background:linear-gradient(#52257066,#cb4d2455);mix-blend-mode:multiply}
-#stage[data-phase="closed"] .daySign{animation:none}
+#stage[data-phase="closed"] .daySign{animation:none;filter:brightness(.78);transition:opacity .35s ease-out}
 #stage[data-phase="evening"] .daySign.flipped .opened{box-shadow:0 .45rem #24460e,0 0 2rem .6rem #ffc7359c}
 #stage[data-phase="closed"]~footer .sunrise{font:5rem/1 Arial;color:#f79a10;background:none;box-shadow:none;width:6rem;height:5.5rem}
 .bigVan{position:absolute;left:37%;top:23%;width:62%;height:74%}
-.bigVan>img:first-child{width:100%;height:100%;object-fit:contain}
+.bigVan>img:first-child{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain}
 
 footer{padding:.85rem 11rem}
 footer button{direction:rtl;flex-shrink:0}
@@ -521,3 +520,18 @@ footer .moon{width:5rem;height:5rem;box-shadow:none;background:radial-gradient(c
 .mapBoard .boardItems.rows2>span{font-size:1.8rem}
 .mapThumb{inset:0;pointer-events:none;background:inherit;clip-path:polygon(21.5% 67.5%,22.1% 65.7%,22.3% 64.3%,23% 64%,23.6% 65%,23.8% 67%,24% 68.3%,23.3% 69%,22.1% 69.6%)}
 .planEntrance.glow{box-shadow:0 0 1.4rem #ffd353}
+
+footer [data-a=map],footer [data-a=departments]{order:2}
+footer [data-a=plan] img{width:4.8rem;height:5.7rem}
+footer [data-a=plan] .shopText{max-width:13rem}
+footer [data-a=plan],footer [data-a=reset],footer [data-a=noSale]{width:23rem}
+#stage[data-phase=closed]:before{background:linear-gradient(#19234ab8,#25183190);mix-blend-mode:multiply}
+.walker{top:0;left:0;right:0;bottom:0;background:url(../assets/opening.jpg) center/100% 100% no-repeat;transform-origin:27% 94%;pointer-events:none;
+--outline:polygon(17.3% 51%,17.4% 47%,18.4% 44%,19.7% 41.5%,21.4% 39.4%,23.5% 38.2%,25.4% 38.4%,27.4% 39.9%,28.6% 41.9%,30.5% 42.3%,31.6% 44.2%,31.9% 46.4%,31.4% 49.6%,30.4% 52.5%,30.3% 56%,29.9% 58.2%,29.1% 60.7%,30.8% 61.7%,33.4% 58.7%,35.4% 56.1%,37.2% 54.2%,37.5% 54.8%,37.3% 55.6%,36.2% 57.2%,36.7% 58.4%,36.5% 60%,35.8% 60.7%,35.1% 60.5%,31.6% 65.2%,31.1% 66.8%,30.5% 67.5%,31.1% 72%,31.3% 78%,31.1% 82%,31.3% 86.7%,30.9% 87.5%,31.4% 89.3%,33.1% 90.8%,33.6% 92.6%,33.4% 94%,31.9% 94.7%,28% 94.2%,27.1% 93.3%,27% 90.2%,26.8% 86.5%,26.8% 82%,26.4% 82.5%,25.2% 86%,24.6% 88.2%,24.7% 90%,25.1% 93%,25% 95%,24% 95.8%,21.1% 95.7%,20.3% 94.9%,20.5% 92.5%,21.4% 90.3%,21.9% 87.5%,21.6% 85.2%,22.5% 83.7%,23.6% 76%,21.4% 73.2%,20.7% 71.7%,20.8% 68%,21.3% 65.9%,22.3% 64.6%,24.4% 62.9%,22.4% 61.7%,21% 61.3%,19% 61.4%,17.6% 60.5%,16.8% 58.7%,16.7% 56.6%,17.5% 53%);-webkit-clip-path:var(--outline);clip-path:var(--outline)}
+.legacy .walker{background-image:url(../assets/legacy/opening.jpg)}
+#stage[data-phase=arrival] .bigVan:active{scale:1}
+
+#stage[data-phase=evening] .walker,#stage[data-phase=arrival] .walker,#stage[data-phase=closed] .walker{z-index:1}
+#stage[data-phase=arrival] .bigVan{z-index:2}
+#stage[data-phase=arrival] .bigVan{filter:drop-shadow(0 .3rem .23rem #41200759)}
+#stage[data-phase=closed] .daySign.leaving{opacity:0}
