@@ -1,9 +1,9 @@
-const scenery={supplies:'evening.jpg',delivery:'delivery.jpg',opening:'opening.jpg',summary:'sunset.jpg',dispatch:'opening.jpg',evening:'facade.png',closed:'facade.png',arrival:'facade.png',hello:'shop.webp',map:'map.png',fruit:'fruit.png',bread:'bread.png',veg:'veg.png',milk:'3.png',scan:'0.png',total:'0.png',pay:'1.png',quiz:'1.png',give:'1.png',receipt:'1.png',bye:'4.png'}
+const scenery={supplies:'day-map.png',delivery:'facade.png',opening:'opening.jpg',summary:'sunset.jpg',dispatch:'facade.png',evening:'facade.png',closed:'facade.png',arrival:'facade.png',hello:'shop.webp',map:'map.png',fruit:'fruit.png',bread:'bread.png',veg:'veg.png',milk:'3.png',scan:'0.png',total:'0.png',pay:'1.png',quiz:'1.png',give:'1.png',receipt:'1.png',bye:'4.png'}
 for(const room of Object.keys(departments)){
  scenery[planRoom(room)]=room==='milk'?'order-board.jpg':scenery[room]
  scenery[receiveRoom(room)]=scenery[room]
 }
-const nextRooms={supplies:['dispatch'],dispatch:['evening'],evening:['closed'],closed:['arrival','opening'],arrival:['delivery'],opening:['hello'],summary:['supplies'],hello:['map'],map:['veg','milk','fruit','bread','scan'],veg:['map','scan'],milk:['map','scan'],bread:['map','scan'],fruit:['map','scan'],scan:['pay'],pay:['bye'],bye:['hello']}
+const nextRooms={supplies:['dispatch'],dispatch:['evening'],evening:['closed'],closed:['delivery','opening'],arrival:['delivery'],opening:['hello'],summary:['supplies'],hello:['map'],map:['veg','milk','fruit','bread','scan'],veg:['map','scan'],milk:['map','scan'],bread:['map','scan'],fruit:['map','scan'],scan:['pay'],pay:['bye'],bye:['hello']}
 // Older Safari needs PNG artwork and cannot use container query units.
 const legacyLayout=typeof CSS!=='undefined'&&!CSS.supports('width','1cqw')
 function assetPath(file){

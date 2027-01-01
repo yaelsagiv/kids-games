@@ -23,6 +23,29 @@ const receiveRoom=room=>'receive-'+room
 const isPlan=phase=>phase.startsWith('plan-')
 const isReceiving=phase=>phase.startsWith('receive-')
 const pendingItems=state=>types.map((_,id)=>id).filter(id=>state.restock[id]>0)
+// The cart is separate from the shelves until the child brings it inside.
+function deliveryCrates(state){
+ const received=types.map(()=>0)
+ const waiting=pendingItems(state)
+ const crates=[waiting.shift(),waiting.shift()]
+ for(const id of state.cargo||[]){
+  received[id]++
+  const index=crates.indexOf(id)
+  if(index>=0&&received[id]===state.restock[id])crates[index]=waiting.shift()
+ }
+ return {received,crates}
+}
+function takeCargo(state,id){
+ if(state.phase!=='delivery')return 0
+ const {received,crates}=deliveryCrates(state)
+ if(!Number.isInteger(id)||!crates.includes(id))return 0
+ const left=state.restock[id]-received[id]
+ const large=state.restock.reduce((sum,n)=>sum+n,0)>10
+ const units=Math.min(left,large?3:1)
+ if(!state.cargo)state.cargo=[]
+ for(let i=0;i<units;i++)state.cargo.push(id)
+ return units
+}
 function newDay(previous){
  if(!previous)return {...start(),phase:'opening',managed:true}
  // Prepare the first visitor only after the ordered units have reached their shelves.
@@ -100,10 +123,13 @@ function advanceDay(state,action,id){
  if(phase==='evening'&&action==='closeShop')state.phase='closed'
  if(phase==='closed'&&action==='newDay'){
   if(!pendingItems(state).length)return newDay(state)
-  state.phase='arrival'
+  state.phase='delivery'
+  state.cargo=[]
  }
- if(phase==='arrival'&&action==='shipment')state.phase='delivery'
- if(phase==='delivery'&&action==='unload')return receiveNext(state)
+ if(phase==='delivery'&&action==='unload'&&state.cargo&&state.cargo.length===state.restock.reduce((sum,n)=>sum+n,0)){
+  delete state.cargo
+  return receiveNext(state)
+ }
  if(isReceiving(phase)&&action==='received'&&!departments[phase.slice(8)].some(i=>state.restock[i]))return receiveNext(state)
  if(phase!==state.phase)state.hint=false
  return state
@@ -181,7 +207,16 @@ function restore(state){
  if(isPlan(state.phase)&&(!isProduct(state.focus)||state.phase!==planRoom(departmentFor(state.focus))||state.stock[state.focus]===limit))state.phase='supplies'
  if(state.phase==='dispatch'&&!pendingItems(state).length)state.phase='evening'
  if(state.phase==='paused')state.phase='closed'
- if(state.phase==='arrival'&&!pendingItems(state).length)state.phase='opening'
+ if(state.phase==='arrival')state.phase='delivery'
+ if(state.phase==='delivery'){
+  const saved=Array.isArray(state.cargo)?state.cargo:[]
+  state.cargo=[]
+  for(const id of saved){
+   const {received,crates}=deliveryCrates(state)
+   if(!crates.includes(id)||!Number.isInteger(id)||received[id]>=state.restock[id])break
+   state.cargo.push(id)
+  }
+ }
  if(state.phase==='delivery'&&!pendingItems(state).length)state.phase='opening'
  if(isReceiving(state.phase)&&!departments[state.phase.slice(8)].some(id=>state.restock[id]))return receiveNext(state)
  if(!state.order.length&&!state.unavailable.length&&state.phase!=='bye'){
@@ -324,4 +359,4 @@ function change(s,action,n,target){
   }
  }
 }
-if(typeof module!=='undefined')module.exports={allocateOrder,missingItems,adjustRestock,missedValue,departmentFor,planRoom,receiveRoom,receiveUnit,pendingItems,shelfSize,newDay,advanceDay,dayIncome,customersPerDay,start,restore,nextRound,change,ready,count,shoppingProgress,choices,priceOf,totalOf,types,prices,departments,limit}
+if(typeof module!=='undefined')module.exports={deliveryCrates,takeCargo,allocateOrder,missingItems,adjustRestock,missedValue,departmentFor,planRoom,receiveRoom,receiveUnit,pendingItems,shelfSize,newDay,advanceDay,dayIncome,customersPerDay,start,restore,nextRound,change,ready,count,shoppingProgress,choices,priceOf,totalOf,types,prices,departments,limit}
