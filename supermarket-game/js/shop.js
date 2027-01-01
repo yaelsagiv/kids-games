@@ -151,26 +151,59 @@
       var isPlan = (phase) => phase.startsWith("plan-");
       var isReceiving = (phase) => phase.startsWith("receive-");
       var pendingItems = (state) => types.map((_, id) => id).filter((id) => state.restock[id] > 0);
+      var pageSize = 3;
+      var crateCapacity = 3;
       function deliveryCrates(state) {
         const received = types.map(() => 0);
-        const waiting = pendingItems(state);
-        const crates = [waiting.shift(), waiting.shift()];
-        for (const id of state.cargo || []) {
-          received[id]++;
-          const index = crates.indexOf(id);
-          if (index >= 0 && received[id] === state.restock[id]) crates[index] = waiting.shift();
+        let priorCount = 0;
+        while (state.cargoSlots && state.cargoSlots[priorCount] === -1) {
+          received[state.cargo[priorCount]]++;
+          priorCount++;
         }
-        return { received, crates };
+        const items = pendingItems(state);
+        const slots = [null, null];
+        let page = 0;
+        let waiting = [];
+        function fillCrates() {
+          const ids = items.slice(page * pageSize, (page + 1) * pageSize);
+          for (const id of ids) {
+            for (let count2 = state.restock[id] - received[id]; count2 > 0; count2 -= crateCapacity) {
+              waiting.push({ id, count: Math.min(crateCapacity, count2) });
+            }
+          }
+          slots[0] = waiting.shift() || null;
+          slots[1] = waiting.shift() || null;
+        }
+        while ((page + 1) * pageSize < items.length && items.slice(page * pageSize, (page + 1) * pageSize).every((id) => received[id] === state.restock[id])) page++;
+        fillCrates();
+        for (const [index, id] of (state.cargo || []).entries()) {
+          if (index < priorCount) continue;
+          const slot = state.cargoSlots && state.cargoSlots[index];
+          const crate = slots[slot];
+          if (!crate || crate.id !== id) break;
+          received[id]++;
+          if (--crate.count === 0) slots[slot] = waiting.shift() || null;
+          if (!slots[0] && !slots[1] && (page + 1) * pageSize < items.length) {
+            page++;
+            fillCrates();
+          }
+        }
+        return { received, page, slots, crates: slots.map((crate) => crate ? crate.id : void 0) };
       }
-      function takeCargo(state, id) {
-        if (state.phase !== "delivery") return 0;
-        const { received, crates } = deliveryCrates(state);
-        if (!Number.isInteger(id) || !crates.includes(id)) return 0;
-        const left = state.restock[id] - received[id];
+      function takeCargo(state, id, slot, one = false) {
+        if (state.phase !== "delivery" || !Number.isInteger(id)) return 0;
+        const { slots, crates } = deliveryCrates(state);
+        if (slot === void 0) slot = crates.indexOf(id);
+        const crate = slots[slot];
+        if (!crate || crate.id !== id) return 0;
         const large = state.restock.reduce((sum, n) => sum + n, 0) > 10;
-        const units = Math.min(left, large ? 3 : 1);
+        const units = large && !one ? crate.count : 1;
         if (!state.cargo) state.cargo = [];
-        for (let i = 0; i < units; i++) state.cargo.push(id);
+        if (!state.cargoSlots) state.cargoSlots = [];
+        for (let i = 0; i < units; i++) {
+          state.cargo.push(id);
+          state.cargoSlots.push(slot);
+        }
         return units;
       }
       function newDay(previous) {
@@ -249,9 +282,11 @@
           if (!pendingItems(state).length) return newDay(state);
           state.phase = "delivery";
           state.cargo = [];
+          state.cargoSlots = [];
         }
         if (phase === "delivery" && action === "unload" && state.cargo && state.cargo.length === state.restock.reduce((sum, n) => sum + n, 0)) {
           delete state.cargo;
+          delete state.cargoSlots;
           return receiveNext(state);
         }
         if (isReceiving(phase) && action === "received" && !departments[phase.slice(8)].some((i) => state.restock[i])) return receiveNext(state);
@@ -322,11 +357,17 @@
         if (state.phase === "arrival") state.phase = "delivery";
         if (state.phase === "delivery") {
           const saved = Array.isArray(state.cargo) ? state.cargo : [];
+          const slots = state.cargoSlots;
           state.cargo = [];
-          for (const id of saved) {
-            const { received, crates } = deliveryCrates(state);
-            if (!crates.includes(id) || !Number.isInteger(id) || received[id] >= state.restock[id]) break;
-            state.cargo.push(id);
+          state.cargoSlots = [];
+          const counts = types.map(() => 0);
+          for (const [index, id] of saved.entries()) {
+            if (!isProduct(id) || counts[id] >= state.restock[id]) continue;
+            if (!slots || slots[index] === -1) {
+              state.cargo.push(id);
+              state.cargoSlots.push(-1);
+            } else if (!takeCargo(state, id, slots[index], true)) break;
+            counts[id]++;
           }
         }
         if (state.phase === "delivery" && !pendingItems(state).length) state.phase = "opening";
@@ -727,12 +768,34 @@
         const rows = state.scan.map((index) => "<div>" + pic(types[state.order[index]]) + price(priceOf(state, index)) + "</div>");
         const total = totalOf(state);
         const label = state.scan.map((index) => labels[state.order[index]] + ", " + coinWords(priceOf(state, index))).join(". ");
-        const paper = '<span class="paper' + (state.order.length === 3 ? " three" : "") + '"><span class="brand">' + pic("triceratops") + shopText("קבלה") + "</span>" + rows.join("") + '<div><span class="totalLabel">' + shopText("סה") + "״" + shopText("כ") + "</span>" + price(total) + "</div></span>";
+        const paper = '<span class="paper' + (state.order.length === 3 ? " three" : "") + '"><span class="brand">' + visitorPic(visitorIndex(state)) + shopText("קבלה") + "</span>" + rows.join("") + '<div><span class="totalLabel">' + shopText("סה") + "״" + shopText("כ") + "</span>" + price(total) + "</div></span>";
         return btn("deliver", "מסירת קבלה. " + label + ". סך הכל " + total + " מטבעות", paper, "receipt");
       }
       function scanSlot(state, i) {
         const three = state.order.length === 3;
         return loc(three ? 46 + i * 5.3 : 47 + i * 7, 26, three ? 6.3 : 8, 13);
+      }
+      async function advanceBelt(positions) {
+        const belt = $(".belt");
+        if (!canMove(belt)) return;
+        const slides = [];
+        for (const item of stage.querySelectorAll("[data-a=scan]")) {
+          const previous = positions.get(item.dataset.n);
+          if (!previous) continue;
+          const dx = previous.left - item.getBoundingClientRect().left;
+          if (dx > 0) slides.push([item, dx]);
+        }
+        if (!slides.length) return;
+        belt.classList.add("advancing");
+        const options = { duration: 420, easing: "ease-in-out" };
+        try {
+          await Promise.all(slides.map(([item, dx]) => playMotion(item, [
+            { transform: "translateX(" + dx + "px)" },
+            { transform: "none" }
+          ], options)));
+        } finally {
+          belt.classList.remove("advancing");
+        }
       }
       async function scanItem(button, from, i) {
         const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -790,7 +853,7 @@
       }
       function customerBasket(state) {
         const rim = '<div class="customerRim"></div>';
-        if (recordedOrder(state)) return rim;
+        if (!visitorIndex(state) && recordedOrder(state)) return rim;
         const goods = state.order.map((id) => pic(types[id])).join("");
         return '<div class="emptyBasket"></div><div class="customerGoods">' + goods + "</div>" + rim;
       }
@@ -802,10 +865,11 @@
         if (motion) {
           finishMotion(paper.firstElementChild);
           paper.style.overflow = "";
+          const destination = visitorIndex(s) ? "translate(38rem,-9.6rem) rotate(9deg) scale(.25)" : "translate(41.3rem,-9.6rem) rotate(9deg) scale(.25)";
           await playMotion(paper, [
             { transform: "rotate(-4deg)" },
             { transform: "translate(23rem,-13rem) rotate(6deg) scale(.65)", offset: 0.52 },
-            { transform: "translate(41.3rem,-9.6rem) rotate(9deg) scale(.25)" }
+            { transform: destination }
           ], { duration: 800, easing: "ease-in-out", fill: "forwards" });
         }
         paper.remove();
@@ -990,7 +1054,31 @@
           if (speechSource === source) speechSource = null;
         }
       }
+      var visitors = [
+        { name: "triceratops", label: "טריצרטופס" },
+        { name: "stegosaurus", label: "סטגוזאורוס", pitch: 0.94, rate: 0.98, greeting: "שלום! איזה יופי של חנות!", bye: "תודה רבה! נתראה מחר!" },
+        { name: "fox", label: "שועלון", pitch: 1.48, rate: 1.1, greeting: "היי! באתי לקנות משהו טעים!", bye: "איזה כיף! תודה ולהתראות!" }
+      ];
+      var visitorIndex = (state) => state.daySales.length - (state.phase === "bye" ? 1 : 0);
+      var visitor = () => visitors[visitorIndex(s)] || visitors[0];
+      var visitorPic = (index) => visitors[index].name === "triceratops" ? pic("triceratops") : '<img draggable="false" alt="' + visitors[index].label + '" src="assets/' + visitors[index].name + '.png">';
+      function visitorArt(phase) {
+        const index = visitorIndex(s);
+        if (!index) return "";
+        const scenes = { map: "map", scan: "scan", total: "scan", pay: "pay", quiz: "pay", give: "pay", receipt: "pay", bye: "bye" };
+        const scene = scenes[phase];
+        if (!scene) return "";
+        const art = '<img class="visitorBackdrop" src="assets/visitor-' + scene + '.png" alt="">';
+        return art + box("", visitorPic(index), "visitor visitor-" + scene + " " + visitor().name);
+      }
       async function characterSpeech(ids, followUp) {
+        const profile = visitor();
+        if (profile !== visitors[0]) {
+          const text = ids.includes(5) ? profile.bye : ids.includes(2) ? "אוי! יש משהו בסל שלא ביקשתי." : (ids.includes(0) ? profile.greeting + " " : "") + orderText();
+          say(text, false, true, profile);
+          if (followUp) say(followUp, true);
+          return;
+        }
         stopVoice();
         if (muted) return;
         const turn = voiceTurn;
@@ -1018,7 +1106,7 @@
         welcomed = true;
         const requested = s.requested || s.order;
         const id = recordedOrder({ order: requested }) ? 1 : requested.slice().sort().join("");
-        if (!muted && AudioEngine && typeof id === "string") {
+        if (visitor() === visitors[0] && !muted && AudioEngine && typeof id === "string") {
           recording("orders-index.json");
           recording("orders.bin");
         }
@@ -1035,15 +1123,15 @@
         if (bar.classList) bar.classList.remove("ordering");
         if (voice) voice.cancel();
       }
-      function say(t, queue = false, customer = false) {
+      function say(t, queue = false, customer = false, profile = null) {
         if (!queue) stopVoice();
         if (muted) return;
-        if (customer) return speakOnDevice(t, true);
+        if (customer) return speakOnDevice(t, true, profile);
         return speakGuide(t, queue);
       }
-      function speakOnDevice(t, customer) {
+      function speakOnDevice(t, customer, profile) {
         if (!voice) return;
-        const ordering = s.phase === "hello" && t === orderText();
+        const ordering = s.phase === "hello" && (t === orderText() || !!profile);
         if (ordering) bar.classList.add("ordering");
         function finishOrder() {
           bar.classList.remove("ordering");
@@ -1056,11 +1144,16 @@
             pendingVoice = setTimeout(() => speak(attempt + 1), 100);
             return;
           }
-          const u = new SpeechSynthesisUtterance(t);
+          const spoken = t.replace(/סופר/g, "סוּפֶּר");
+          const u = new SpeechSynthesisUtterance(spoken);
           if (v) u.voice = v;
           u.lang = customer ? "he-IL" : guideProfile.language;
           u.rate = customer ? 1.05 : guideProfile.rate;
           if (customer) u.pitch = 1.35;
+          if (profile) {
+            u.pitch = profile.pitch;
+            u.rate = profile.rate;
+          }
           if (ordering) u.onend = u.onerror = finishOrder;
           voice.speak(u);
         }
@@ -1189,20 +1282,20 @@
         return shoppingProgress({ order: s.requested || s.order, basket: [] });
       }
       function nextCustomerButton(action, title) {
-        const icon = title === "סיכום היום" ? pic("coin") : pic("triceratops");
+        const icon = title === "סיכום היום" ? pic("coin") : visitorPic(visitorIndex(s) + 1);
         return dayButton(action, title, icon, "orderReady");
       }
       function customerProgress() {
         const marks = Array.from({ length: customersPerDay }, (_, i) => {
           const served = i < s.daySales.length;
-          return '<span class="portrait' + (served ? " served" : "") + '">' + pic("triceratops") + (served ? "<b>✓</b>" : "") + "</span>";
+          return '<span class="portrait' + (served ? " served" : "") + '">' + visitorPic(i) + (served ? "<b>✓</b>" : "") + "</span>";
         }).join("");
         return box(loc(1.6, 2.4, 18, 10.5), marks, "customerProgress");
       }
       function daySummary() {
         const tickets = s.daySales.map((sale, i) => {
           const products = (s.receipts[i] || []).map((id) => pic(types[id])).join("");
-          const paper = '<span class="brand">' + pic("triceratops") + shopText("קבלה") + '</span><span class="ticketItems">' + products + '</span><span class="ticketTotal">' + pic("coin") + sale + "</span>";
+          const paper = '<span class="brand">' + visitorPic(i) + shopText("קבלה") + '</span><span class="ticketItems">' + products + '</span><span class="ticketTotal">' + pic("coin") + sale + "</span>";
           return box(loc([61.6, 42.3, 23][i], 33.5, 15.4, 36.6), paper, "paper dayTicket ticket" + i);
         }).join("");
         const amount = box(loc(36, 18, 28, 12), shopText("היום") + pic("coin") + "<b>" + (s.summaryDone ? dayIncome(s) : 0) + "</b>", "paper earned");
@@ -1221,11 +1314,12 @@
         const reminder = s.shortages.length ? box(loc(36, 18, 28, 12), pic(types[s.shortages[0]]) + shopText("למחר"), "paper reminder" + (s.summaryDone ? " shown" : "")) : "";
         return tickets + amount + pile + reminder;
       }
-      function orderSlip(received) {
-        const ids = pendingItems(s);
+      function orderSlip(received, page = 0) {
+        const itemsOnOrder = pendingItems(s);
+        const ids = received ? itemsOnOrder.slice(page * pageSize, (page + 1) * pageSize) : itemsOnOrder;
         const items = ids.map((id) => {
-          const count2 = received ? received[id] : s.restock[id];
-          const check = received ? "<i>" + (count2 === s.restock[id] ? "✓" : "") + "</i>" : "";
+          const count2 = s.restock[id];
+          const check = received ? "<i>" + (received[id] === count2 ? "✓" : "") + "</i>" : "";
           return "<span>" + pic(types[id]) + "<b>" + count2 + "</b>" + check + "</span>";
         }).join("");
         const layout = ids.length <= 3 ? "singleColumn" : ids.length === 4 ? "cols2 rows2" : "compact";
@@ -1293,25 +1387,24 @@
         const content = signFaces();
         return s.phase === "closed" ? box(loc(42.8, 42.6, 21.3, 18.5), content, "daySign") : btn("closeShop", "סגירת הסופר", content, "clear daySign flipped", loc(42.8, 42.6, 21.3, 18.5));
       }
-      function crateGoods(id, received) {
-        if (id === void 0) return "";
-        const left = s.restock[id] - received[id];
-        const group = s.restock.reduce((sum, n) => sum + n, 0) > 10;
-        const count2 = group ? 1 : Math.min(3, left);
-        const badge = left > count2 ? "<b>" + left + "</b>" : "";
-        const unit = btn("cargo", "העברת " + labels[id] + " לעגלה", pic(types[id]) + badge, "clear", 'data-kind="' + types[id] + '"', id);
-        return unit.repeat(count2);
+      function crateMarkup(crate, slot) {
+        const cls = "crate" + (slot ? " second" : "");
+        if (!crate) return box("", "", cls);
+        const { id, count: count2 } = crate;
+        const items = pic(types[id]).replace("<img ", '<img data-kind="' + types[id] + '" ').repeat(count2);
+        const goods = '<span class="goods">' + items + "</span>";
+        return btn("cargo", "העברת " + labels[id] + " לעגלה", goods, "clear " + cls, 'data-slot="' + slot + '"', id);
       }
       function deliveryMarkup() {
-        const { received, crates } = deliveryCrates(s);
+        const { received, slots, page } = deliveryCrates(s);
         const total = s.restock.reduce((sum, n) => sum + n, 0);
         const ready2 = s.cargo.length === total;
-        const cargo = crates.map((id, i) => box("", box("", crateGoods(id, received), "goods"), "crate" + (i ? " second" : ""))).join("");
+        const cargo = slots.map(crateMarkup).join("");
         const van = box("", '<img src="assets/day-truck.png" alt="">' + cargo, "van");
         const friend = box("", '<img alt="פילון" src="assets/day-helper.png">', "friend");
-        const board = box("", orderSlip(received), "handoffNote");
-        const products = s.cargo.slice(0, 16).map((id) => pic(types[id]).replace("<img ", '<img data-kind="' + types[id] + '" ')).join("");
-        const goods = box("", products + (s.cargo.length > 16 ? "<b>+" + (s.cargo.length - 16) + "</b>" : ""), "goods" + (total > 6 ? " dense" : ""));
+        const board = box("", orderSlip(received, page), "handoffNote");
+        const products = s.cargo.slice(-6).map((id) => pic(types[id]).replace("<img ", '<img data-kind="' + types[id] + '" ')).join("");
+        const goods = box("", products, "goods");
         const cart = ready2 ? btn("unload", "הכנסת העגלה לסופר", goods, "clear cart ready") : box("", goods, "cart");
         return boyPose(false) + board + cart + (ready2 ? "" : van + friend);
       }
@@ -1382,7 +1475,7 @@
           controls = view.controls;
         } else if (p === "hello") {
           if (runningVersion) html += '<small class="shopVersion" dir="ltr">' + runningVersion + "</small>";
-          html += box(loc(33, 3, 36, 11), woodTitle("הסופר שלי"), "woodTitle") + box(loc(4, 21, 26, 54), pic("seller"), "alive") + box(loc(69, 25, 28, 51), pic("triceratops"), "alive") + box(loc(38, 44, 24, 34), pic("basket"));
+          html += box(loc(33, 3, 36, 11), woodTitle("הסופר שלי"), "woodTitle") + box(loc(4, 21, 26, 54), pic("seller"), "alive") + box(loc(69, 25, 28, 51), visitorPic(visitorIndex(s)), "alive greetingVisitor " + visitor().name) + box(loc(38, 44, 24, 34), pic("basket"));
           html += btn("again", "הזמנה", speechShape + '<span class="orderPics">' + list + "</span>", "clear greeting" + (items.length === 3 ? " many" : ""), loc(34, 16, 35, 27));
           if (s.unavailable.length) {
             const items2 = shoppingProgress(s);
@@ -1417,15 +1510,21 @@
             html += btn("remove", "להחזיר " + labels[i], pic(types[i]), "clear packed" + (j < 3 ? " front" : "") + (extra ? " extra" : ""), loc((map ? 37.6 : 72.1) + [1, 0, 2][j % 3] * 7.4, (map ? 76 : 71.5) - (j >= 3 ? 10 : 0) - (j % 3 ? 1.4 : 0), 8, 15), id);
           });
           if (s.basket.length) html += box("", "", "rim " + (map ? "mapRim" : "shopRim"));
-          controls = hintButton() + btn("checkout", "לקופה", "", "tile checkout" + (ready(s) ? " checkoutReady" : "")) + (map ? "" : btn("map", "לסופר", pic("basket") + shopText("לסופר"), "ivory" + (s.hint && needed >= 0 && !departments[p].includes(needed) ? " glow" : "")));
+          controls = hintButton() + (ready(s) ? btn("checkout", "לקופה", "", "tile checkout checkoutReady") : "") + (map ? "" : btn("map", "לסופר", pic("basket") + shopText("לסופר"), "ivory" + (s.hint && needed >= 0 && !departments[p].includes(needed) ? " glow" : "")));
         } else if (p === "scan" || p === "total") {
           html += box(loc(8, 31, 21, 11), equation(s) || "—", "display equation" + (s.order.length === 3 ? " long" : ""));
           html += box(loc(35, 49, 31, 28), "", "zone scanner");
           if (p === "scan") html += box(loc(67, 51, 33, 19), "", "belt");
+          let beltIndex = 0;
           s.order.forEach((id, i) => {
-            const position = s.order.length === 3 ? loc(71.5 + i * 9.4, 52.5, 9.4, 16.8) : loc(72.2 + i * 13.8, 52.5, 12.8, 16.8);
+            if (s.scan.includes(i)) {
+              html += box(scanSlot(s, i), pic(types[id]));
+              return;
+            }
+            const position = s.order.length === 3 ? loc(71.5 + beltIndex * 9.4, 52.5, 9.4, 16.8) : loc(72.2 + beltIndex * 13.8, 52.5, 12.8, 16.8);
             const name = labels[id] + (s.order.indexOf(id) === s.order.lastIndexOf(id) ? "" : " " + (i + 1));
-            html += s.scan.includes(i) ? box(scanSlot(s, i), pic(types[id])) : btn("scan", name, pic(types[id]), "clear", position, i);
+            html += btn("scan", name, pic(types[id]), "clear", position, i);
+            beltIndex++;
           });
           html += box(loc(8.8, 45.6, 21.2, 32.3), [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => btn("key", n, n, "", "", n)).join("") + btn("erase", "מחיקה", "⌫") + btn("key", "0", "0", "", "", 0) + btn("ok", "אישור", "✓", "green"), "keys " + (p === "scan" ? 'locked" inert="' : ""));
           controls = p === "scan" ? "" : hintButton() + (s.hint ? '<div class="prices">' + s.scan.map((i) => "<div>" + pic(types[s.order[i]]) + "<div>" + pic("coin").repeat(priceOf(s, i)) + "</div></div>").join("<b>+</b>") + "</div>" : "");
@@ -1437,10 +1536,13 @@
             const amount = count(s, z);
             let coins = "", index = 0;
             s.coins.forEach((v, i) => {
-              if (v !== z) return;
+              if (v !== z) {
+                if (z === "mat") coins += '<span aria-hidden="true"></span>';
+                return;
+              }
               coins += z === "mat" && p !== "quiz" ? btn("coin", "מטבע " + (i + 1), pic("coin"), "clear", "", i) : '<span data-coin="' + i + '" ' + (z === "drawer" ? drawerSlot(index++, amount) : "") + ">" + pic("coin") + "</span>";
             });
-            html += "<div " + pos + ' data-zone="' + z + '" class="zone ' + (z === "drawer" ? "rows-" + Math.ceil(amount / 3) + " " : amount > 8 ? "crowded " : "") + (z === goal && s.hint ? "glow" : "") + '">' + coins + "</div>";
+            html += "<div " + pos + ' data-zone="' + z + '" class="zone ' + (z === "drawer" ? "rows-" + Math.ceil(amount / 3) + " " : (z === "mat" ? s.paid : amount) > 8 ? "crowded " : "") + (z === goal && s.hint ? "glow" : "") + '">' + coins + "</div>";
           }
           controls = hintButton() + (p === "quiz" ? choices(s).map((n) => btn("choose", n, n, "choice", "", n)).join("") : "");
           if (p === "receipt") {
@@ -1453,6 +1555,7 @@
           const next = s.daySales.length === customersPerDay ? "סיכום היום" : "לקוח נוסף";
           controls = nextCustomerButton("reset", next);
         }
+        if (!dayScreen(p) && p !== "hello") html = visitorArt(p) + html;
         html += box(p === "summary" ? loc(81, 3, 16, 11) : loc(85, 2, 14, 10), pic("coin") + "<span>" + displayBalance + "</span>", "tag");
         return { html, controls, bg };
       }
@@ -1473,8 +1576,8 @@
         if (panel.querySelector(".walker") || s.phase === "closed") urls.push("assets/day-poses.png");
         if (s.phase === "delivery") urls.push("assets/day-cart.png", "assets/elephant.png");
         if (panel.querySelector(".boardArt,.heldBoard")) urls.push("assets/clipboard.png");
-        if (panel.querySelector(".emptyBasket")) urls.push("assets/basket-" + (s.phase === "bye" ? "bye" : "pay") + ".png");
-        if (view.bg === scenery.pay) urls.push(assetPath("triceratops.webp"));
+        if (panel.querySelector(".emptyBasket")) urls.push(visitorIndex(s) ? assetPath("basket.webp") : "assets/basket-" + (s.phase === "bye" ? "bye" : "pay") + ".png");
+        if (view.bg === scenery.pay && !visitorIndex(s)) urls.push(assetPath("triceratops.webp"));
         view.pictures = await preparePictures(s.phase, urls);
         view.panel = document.adoptNode(panel);
         view.buttons = document.adoptNode(buttons);
@@ -1527,6 +1630,7 @@
         else stage.innerHTML = view.html;
         stage.dataset.bg = view.bg;
         stage.dataset.phase = s.phase;
+        stage.classList.toggle("guest", !dayScreen(s.phase) && visitorIndex(s) > 0);
         stage.classList.toggle("unloading", s.phase === "delivery");
         stage.classList.toggle("counted", s.phase === "summary" && !!s.summaryDone);
         if (s.phase !== "summary") stage.classList.remove("celebrate");
@@ -1750,38 +1854,45 @@
         guideDay();
       }
       async function transferCargo(button, id) {
-        const source = button.querySelector("img");
-        const start2 = source.getBoundingClientRect();
-        const units = takeCargo(s, id);
-        if (!units) return;
+        const slot = Number(button.dataset.slot);
+        const { page: previousPage, slots } = deliveryCrates(s);
+        if (!slots[slot] || slots[slot].id !== id) return;
         busy = true;
-        save();
         try {
           const cart = $(".cart .goods");
-          const updated = fragment(deliveryMarkup());
-          const nextCart = updated.querySelector(".cart .goods");
-          const first = cart.children.length;
-          const added = Array.from(nextCart.querySelectorAll("img")).slice(first);
-          source.style.visibility = "hidden";
-          for (const item of added) cart.appendChild(item);
-          const flights = added.map((item) => {
+          const board = $(".handoffNote");
+          const sources = Array.from(button.querySelectorAll("img"));
+          const starts = sources.map((source) => source.getBoundingClientRect());
+          const counts = [];
+          for (const [index, source] of sources.entries()) {
+            const start2 = starts[index];
+            const item = source.cloneNode(true);
+            source.style.visibility = "hidden";
+            if (cart.children.length === 6) cart.firstElementChild.remove();
+            cart.appendChild(item);
             const target = item.getBoundingClientRect();
             const dx = start2.left + start2.width / 2 - target.left - target.width / 2;
             const dy = start2.bottom - target.bottom;
             const scale = Math.min(start2.width / target.width, start2.height / target.height);
-            return playMotion(item, [{ transform: "translate(" + dx + "px," + dy + "px) scale(" + scale + ")" }, { transform: "none" }], { duration: 480, easing: "ease-in-out" });
-          });
-          await Promise.all(flights);
-          const { received } = deliveryCrates(s);
+            await playMotion(item, [{ transform: "translate(" + dx + "px," + dy + "px) scale(" + scale + ")" }, { transform: "none" }], { duration: 410, easing: "ease-in-out" });
+            takeCargo(s, id, slot, true);
+            save();
+            const count2 = deliveryCrates(s).received[id];
+            beep(480 + count2 * 35);
+            counts.push(number[count2]);
+          }
+          const { received, page } = deliveryCrates(s);
           const completed = received[id] === s.restock[id];
-          const ready2 = !!updated.querySelector(".ready");
-          $(".handoffNote").innerHTML = orderSlip(received);
-          stage.querySelectorAll(".crate").forEach((crate, i) => {
-            crate.innerHTML = ready2 ? "" : updated.querySelectorAll(".crate")[i].innerHTML;
-          });
-          beep(480 + received[id] * 35);
-          const counts = Array.from({ length: units }, (_, i) => number[received[id] - units + i + 1]).join(", ");
-          say(counts + (ready2 ? "! מעולה! כל מה שהזמנת הגיע!" : completed ? "! יופי!" : ""), false, ready2);
+          const ready2 = s.cargo.length === s.restock.reduce((sum, n) => sum + n, 0);
+          board.innerHTML = orderSlip(received, previousPage);
+          if (page !== previousPage) {
+            if (canMove(board)) await sleep(420);
+            await playMotion(board.querySelector(".boardItems"), [{ transform: "skewX(-4deg)" }, { transform: "skewX(-4deg) scaleY(.05)", opacity: 0 }], { duration: 320, easing: "ease-in" });
+            board.innerHTML = orderSlip(received, page);
+            await playMotion(board.querySelector(".boardItems"), [{ opacity: 0 }, { opacity: 1 }], { duration: 180 });
+          }
+          if (ready2) stage.querySelectorAll(".crate").forEach((crate) => crate.remove());
+          say(counts.join(", ") + (ready2 ? "! מעולה! כל מה שהזמנת הגיע!" : completed ? "! יופי!" : ""), false, ready2);
           if (ready2) {
             if (canMove(stage)) await sleep(390);
             await leaveTruck();
@@ -1819,7 +1930,7 @@
             renderControls(sceneMarkup().controls);
             return;
           }
-          if (b && b.dataset.a === "scan" && b.style.visibility !== "hidden" && $(".reading")) {
+          if (b && b.dataset.a === "scan" && b.style.visibility !== "hidden" && ($(".reading") || $(".belt.advancing"))) {
             const line = Number(b.dataset.n);
             if (!queuedScans.includes(line)) queuedScans.push(line);
           }
@@ -1837,7 +1948,7 @@
           return;
         }
         const before = JSON.stringify(s);
-        let flight, coinFlight;
+        let flight, coinFlight, beltPositions;
         let a = b && b.dataset.a, n = Number(b && b.dataset.n), old = s.phase;
         clearTimeout(timer);
         feedback = "";
@@ -1913,6 +2024,7 @@
             stopVoice();
             try {
               await scanItem(b, from, n);
+              beltPositions = new Map(Array.from(stage.querySelectorAll("[data-a=scan]"), (item) => [item.dataset.n, item.getBoundingClientRect()]));
             } finally {
               busy = false;
             }
@@ -1997,6 +2109,14 @@
         if (isReceiving(s.phase)) return receiveDelivery();
         if (coinFlight) fly(coinFlight.from, $('[data-coin="' + coinFlight.index + '"] img'));
         if (s.phase === "receipt" && old !== s.phase) printReceipt();
+        if (beltPositions && s.phase === "scan") {
+          busy = true;
+          try {
+            await advanceBelt(beltPositions);
+          } finally {
+            busy = false;
+          }
+        }
         if (old === "scan" && queuedScans.length) {
           const next = $('[data-a=scan][data-n="' + queuedScans.shift() + '"]');
           if (next) return act(next);

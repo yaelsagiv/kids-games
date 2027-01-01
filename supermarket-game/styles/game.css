@@ -241,8 +241,9 @@ footer .tile.checkoutReady{outline:.25rem solid #fff7af;box-shadow:0 0 1rem .2re
  background-size:130% 100%;
  background-repeat:no-repeat;
  box-shadow:inset 0 0 1.4rem #1f1615;
- animation:roll 4s linear infinite;
+ animation:none;
 }
+.belt.advancing{animation:roll .42s ease-in-out}
 @keyframes roll{to{background-position:-6.73rem 0}}
 @media(prefers-reduced-motion:reduce){.belt{animation:none}}
 [data-a=scan],.reading{filter:drop-shadow(.2rem .65rem .32rem #210f0b99)}
@@ -566,7 +567,7 @@ footer [data-a=plan],footer [data-a=reset],footer [data-a=noSale]{width:23rem}
 #stage .cart .goods img{object-position:center bottom}
 #stage .van .driver{left:18.7%;top:23.5%;width:21%;height:37%}
 #stage.unloading .heldBoard{background:none;clip-path:none;-webkit-clip-path:none}
-#stage .crate .goods button[data-kind=bread]:only-child{width:78%}
+#stage .crate .goods img[data-kind=bread]:only-child{width:78%}
 #stage .cart .goods{left:23%;width:66%;direction:rtl}
 #stage .cart .goods img{flex:none;width:15%;height:auto;transform-origin:50% 100%}
 #stage .cart .goods:not(.dense) img[data-kind=bread]{width:25%}
@@ -600,15 +601,46 @@ footer [data-a=plan],footer [data-a=reset],footer [data-a=noSale]{width:23rem}
 #stage[data-phase=closed] .daySign{z-index:7}
 #stage .van .crate{position:absolute;background:url(../assets/day-cart.png) center 96%/100% auto no-repeat}
 .crate .goods{position:absolute;left:8%;right:8%;bottom:32%;height:113%;display:flex;align-items:flex-end;justify-content:center;gap:.15rem}
-.crate .goods button{width:32%;height:100%;gap:0;position:relative}
-.crate .goods button[data-kind=apple]:nth-last-child(-n+2):first-child,.crate .goods button[data-kind=apple]:nth-last-child(2):first-child+button{width:46%}
+.crate .goods img{width:32%;height:100%;min-width:0}
+.crate .goods img[data-kind=apple]:nth-last-child(-n+2):first-child,.crate .goods img[data-kind=apple]:nth-last-child(2):first-child+img{width:46%}
 .crate .goods img{object-position:bottom center}
-.crate .goods button b{position:absolute;bottom:-1rem;right:0;background:#fff5d8;border-radius:50%;padding:.15rem .45rem;font-size:1.6rem}
 #stage .cart .goods{position:absolute;top:5%;height:49%;display:flex;justify-content:flex-start;align-items:flex-end}
 #stage .cart .goods img{height:auto;flex:none;transform-origin:50% 100%}
-#stage .cart .goods.dense{flex-wrap:wrap;align-content:flex-end}
-#stage .cart .goods.dense img{width:12.5%;height:55%}
-#stage .cart .goods.dense b{position:absolute;left:0;bottom:-1rem;background:#ffeebf;border-radius:1rem;font-size:1.7rem;padding:.2rem}
+#stage .cart .goods img{min-width:0;flex-shrink:1;max-height:100%;object-fit:contain}
+#stage .cart .goods img[data-kind=bread]{width:25%}
+.handoffNote .boardItems{transform-origin:50% 0}
 #stage .cart.ready{animation:cartGlow 1.2s ease-in-out infinite alternate}
 @keyframes cartGlow{to{filter:drop-shadow(0 0 1.1rem #ffef72)}}
 @media(prefers-reduced-motion:reduce){#stage .cart.ready,#stage[data-phase=evening] .daySign.flipped{animation:none}}
+
+/* The guest artwork sits on the existing counter and retains the original hit areas. */
+.visitorBackdrop{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:fill}
+.visitor,.greetingVisitor{pointer-events:none;transform-origin:bottom center}
+.visitor img,.greetingVisitor img{object-fit:contain}
+.greetingVisitor.fox,.greetingVisitor.stegosaurus{top:19%!important;height:62%!important}
+.visitor-map{left:76%;top:54%;width:23%;height:46%}
+.visitor-map:before{content:'';position:absolute;left:15%;bottom:11%;width:70%;height:5%;border-radius:50%;background:#5e2f154d;filter:blur(.4rem)}
+.visitor-scan{left:67%;top:0;width:30%;height:49%}
+.visitor-pay{left:68%;top:4%;width:30%;height:60%}
+.visitor-bye{left:66%;top:12%;width:30%;height:73%}
+.visitor-bye~.emptyBasket,.visitor-bye~.customerGoods~.customerRim{z-index:1}
+.visitor-bye~.customerGoods{z-index:2}
+#stage.guest .visitor-bye~.customerGoods~.customerRim{z-index:4}
+.guest .visitor-bye~.basketReceipt{z-index:2}
+.guest .visitor-bye~.customerGoods img{z-index:3}
+@media(prefers-reduced-motion:no-preference){.visitor{animation:breathe 2.3s ease-in-out infinite alternate}}
+
+.guest .visitor-bye{left:69%;top:11%;width:28%;height:76%}
+.guest .visitor-bye~.emptyBasket,.guest .visitor-bye~.customerGoods~.customerRim,
+.guest .visitor-pay~.emptyBasket,.guest .visitor-pay~.customerGoods~.customerRim{
+ background:url(../assets/basket.webp) center/contain no-repeat;
+ --edge:polygon(0 60%,15% 68%,32% 73%,50% 75%,68% 73%,85% 68%,100% 60%,100% 100%,0 100%);
+}
+.legacy .guest .visitor-bye~.emptyBasket,.legacy .guest .visitor-bye~.customerGoods~.customerRim,
+.legacy .guest .visitor-pay~.emptyBasket,.legacy .guest .visitor-pay~.customerGoods~.customerRim{background-image:url(../assets/legacy/basket.png)}
+.guest .visitor-bye~.emptyBasket,.guest .visitor-bye~.customerGoods~.customerRim{left:54%;top:44%;width:17%;height:32%}
+.guest .visitor-bye~.customerGoods{left:56.5%;top:54.5%;width:12%;height:13%}
+.guest .visitor-bye~.customerGoods~.basketReceipt{left:59.8%;top:51%;height:9%}
+.guest .visitor-pay~.emptyBasket,.guest .visitor-pay~.customerGoods~.customerRim{left:47.9%;top:25.4%;width:20.5%;height:32.2%}
+.guest .visitor-pay~.customerGoods{top:36%;height:18%}
+.guest .visitor-pay~.customerGoods~.basketReceipt{top:34%}

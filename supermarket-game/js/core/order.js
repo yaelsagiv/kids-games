@@ -24,26 +24,60 @@ const isPlan=phase=>phase.startsWith('plan-')
 const isReceiving=phase=>phase.startsWith('receive-')
 const pendingItems=state=>types.map((_,id)=>id).filter(id=>state.restock[id]>0)
 // The cart is separate from the shelves until the child brings it inside.
+const pageSize=3
+const crateCapacity=3
 function deliveryCrates(state){
  const received=types.map(()=>0)
- const waiting=pendingItems(state)
- const crates=[waiting.shift(),waiting.shift()]
- for(const id of state.cargo||[]){
-  received[id]++
-  const index=crates.indexOf(id)
-  if(index>=0&&received[id]===state.restock[id])crates[index]=waiting.shift()
+ let priorCount=0
+ while(state.cargoSlots&&state.cargoSlots[priorCount]===-1){
+  received[state.cargo[priorCount]]++
+  priorCount++
  }
- return {received,crates}
+ const items=pendingItems(state)
+ const slots=[null,null]
+ let page=0
+ let waiting=[]
+ function fillCrates(){
+  const ids=items.slice(page*pageSize,(page+1)*pageSize)
+  for(const id of ids){
+   for(let count=state.restock[id]-received[id];count>0;count-=crateCapacity){
+    waiting.push({id,count:Math.min(crateCapacity,count)})
+   }
+  }
+  slots[0]=waiting.shift()||null
+  slots[1]=waiting.shift()||null
+ }
+ while((page+1)*pageSize<items.length&&items.slice(page*pageSize,(page+1)*pageSize).every(id=>received[id]===state.restock[id]))page++
+ fillCrates()
+ // Replay the actual crate selections so reloading preserves both positions.
+ for(const [index,id] of (state.cargo||[]).entries()){
+  if(index<priorCount)continue
+  const slot=state.cargoSlots&&state.cargoSlots[index]
+  const crate=slots[slot]
+  if(!crate||crate.id!==id)break
+  received[id]++
+  if(--crate.count===0)slots[slot]=waiting.shift()||null
+  if(!slots[0]&&!slots[1]&&(page+1)*pageSize<items.length){
+   page++
+   fillCrates()
+  }
+ }
+ return {received,page,slots,crates:slots.map(crate=>crate?crate.id:undefined)}
 }
-function takeCargo(state,id){
- if(state.phase!=='delivery')return 0
- const {received,crates}=deliveryCrates(state)
- if(!Number.isInteger(id)||!crates.includes(id))return 0
- const left=state.restock[id]-received[id]
+function takeCargo(state,id,slot,one=false){
+ if(state.phase!=='delivery'||!Number.isInteger(id))return 0
+ const {slots,crates}=deliveryCrates(state)
+ if(slot===undefined)slot=crates.indexOf(id)
+ const crate=slots[slot]
+ if(!crate||crate.id!==id)return 0
  const large=state.restock.reduce((sum,n)=>sum+n,0)>10
- const units=Math.min(left,large?3:1)
+ const units=large&&!one?crate.count:1
  if(!state.cargo)state.cargo=[]
- for(let i=0;i<units;i++)state.cargo.push(id)
+ if(!state.cargoSlots)state.cargoSlots=[]
+ for(let i=0;i<units;i++){
+  state.cargo.push(id)
+  state.cargoSlots.push(slot)
+ }
  return units
 }
 function newDay(previous){
@@ -125,9 +159,11 @@ function advanceDay(state,action,id){
   if(!pendingItems(state).length)return newDay(state)
   state.phase='delivery'
   state.cargo=[]
+  state.cargoSlots=[]
  }
  if(phase==='delivery'&&action==='unload'&&state.cargo&&state.cargo.length===state.restock.reduce((sum,n)=>sum+n,0)){
   delete state.cargo
+  delete state.cargoSlots
   return receiveNext(state)
  }
  if(isReceiving(phase)&&action==='received'&&!departments[phase.slice(8)].some(i=>state.restock[i]))return receiveNext(state)
@@ -210,11 +246,18 @@ function restore(state){
  if(state.phase==='arrival')state.phase='delivery'
  if(state.phase==='delivery'){
   const saved=Array.isArray(state.cargo)?state.cargo:[]
+  const slots=state.cargoSlots
   state.cargo=[]
-  for(const id of saved){
-   const {received,crates}=deliveryCrates(state)
-   if(!crates.includes(id)||!Number.isInteger(id)||received[id]>=state.restock[id])break
-   state.cargo.push(id)
+  state.cargoSlots=[]
+  // play24 saved only product IDs. Keep those units as an already unloaded prefix.
+  const counts=types.map(()=>0)
+  for(const [index,id] of saved.entries()){
+   if(!isProduct(id)||counts[id]>=state.restock[id])continue
+   if(!slots||slots[index]===-1){
+    state.cargo.push(id)
+    state.cargoSlots.push(-1)
+   }else if(!takeCargo(state,id,slots[index],true))break
+   counts[id]++
   }
  }
  if(state.phase==='delivery'&&!pendingItems(state).length)state.phase='opening'

@@ -7,7 +7,7 @@ function receipt(state){
  const rows=state.scan.map(index=>'<div>'+pic(types[state.order[index]])+price(priceOf(state,index))+'</div>')
  const total=totalOf(state)
  const label=state.scan.map(index=>labels[state.order[index]]+', '+coinWords(priceOf(state,index))).join('. ')
- const paper='<span class="paper'+(state.order.length===3?' three':'')+'"><span class="brand">'+pic('triceratops')+shopText('קבלה')+'</span>'+
+ const paper='<span class="paper'+(state.order.length===3?' three':'')+'"><span class="brand">'+visitorPic(visitorIndex(state))+shopText('קבלה')+'</span>'+
   rows.join('')+'<div><span class="totalLabel">'+shopText('סה')+'״'+shopText('כ')+'</span>'+price(total)+'</div></span>'
 
  return btn('deliver','מסירת קבלה. '+label+'. סך הכל '+total+' מטבעות',paper,'receipt')
@@ -15,6 +15,25 @@ function receipt(state){
 function scanSlot(state,i){
  const three=state.order.length===3
  return loc(three?46+i*5.3:47+i*7,26,three?6.3:8,13)
+}
+async function advanceBelt(positions){
+ const belt=$('.belt')
+ if(!canMove(belt))return
+ const slides=[]
+ for(const item of stage.querySelectorAll('[data-a=scan]')){
+  const previous=positions.get(item.dataset.n)
+  if(!previous)continue
+  const dx=previous.left-item.getBoundingClientRect().left
+  if(dx>0)slides.push([item,dx])
+ }
+ if(!slides.length)return
+ belt.classList.add('advancing')
+ const options={duration:420,easing:'ease-in-out'}
+ try{
+  await Promise.all(slides.map(([item,dx])=>playMotion(item,[
+   {transform:'translateX('+dx+'px)'},{transform:'none'}
+  ],options)))
+ }finally{belt.classList.remove('advancing')}
 }
 async function scanItem(button,from,i){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -70,7 +89,7 @@ function printReceipt(){
 }
 function customerBasket(state){
  const rim='<div class="customerRim"></div>'
- if(recordedOrder(state))return rim
+ if(!visitorIndex(state)&&recordedOrder(state))return rim
  const goods=state.order.map(id=>pic(types[id])).join('')
  return '<div class="emptyBasket"></div><div class="customerGoods">'+goods+'</div>'+rim
 }
@@ -82,10 +101,11 @@ async function handOver(paper){
  if(motion){
   finishMotion(paper.firstElementChild)
   paper.style.overflow=''
+  const destination=visitorIndex(s)?'translate(38rem,-9.6rem) rotate(9deg) scale(.25)':'translate(41.3rem,-9.6rem) rotate(9deg) scale(.25)'
   await playMotion(paper,[
    {transform:'rotate(-4deg)'},
    {transform:'translate(23rem,-13rem) rotate(6deg) scale(.65)',offset:.52},
-   {transform:'translate(41.3rem,-9.6rem) rotate(9deg) scale(.25)'}
+   {transform:destination}
   ],{duration:800,easing:'ease-in-out',fill:'forwards'})
  }
  paper.remove()

@@ -124,7 +124,32 @@ async function playVoiceClip(data,rate,turn){
   if(speechSource===source)speechSource=null
  }
 }
+const visitors=[
+ {name:'triceratops',label:'טריצרטופס'},
+ {name:'stegosaurus',label:'סטגוזאורוס',pitch:.94,rate:.98,greeting:'שלום! איזה יופי של חנות!',bye:'תודה רבה! נתראה מחר!'},
+ {name:'fox',label:'שועלון',pitch:1.48,rate:1.1,greeting:'היי! באתי לקנות משהו טעים!',bye:'איזה כיף! תודה ולהתראות!'}
+]
+const visitorIndex=state=>state.daySales.length-(state.phase==='bye'?1:0)
+const visitor=()=>visitors[visitorIndex(s)]||visitors[0]
+const visitorPic=index=>visitors[index].name==='triceratops'?pic('triceratops'):
+ '<img draggable="false" alt="'+visitors[index].label+'" src="assets/'+visitors[index].name+'.png">'
+function visitorArt(phase){
+ const index=visitorIndex(s)
+ if(!index)return ''
+ const scenes={map:'map',scan:'scan',total:'scan',pay:'pay',quiz:'pay',give:'pay',receipt:'pay',bye:'bye'}
+ const scene=scenes[phase]
+ if(!scene)return ''
+ const art='<img class="visitorBackdrop" src="assets/visitor-'+scene+'.png" alt="">'
+ return art+box('',visitorPic(index),'visitor visitor-'+scene+' '+visitor().name)
+}
 async function characterSpeech(ids,followUp){
+ const profile=visitor()
+ if(profile!==visitors[0]){
+  const text=ids.includes(5)?profile.bye:ids.includes(2)?'אוי! יש משהו בסל שלא ביקשתי.':(ids.includes(0)?profile.greeting+' ':'')+orderText()
+  say(text,false,true,profile)
+  if(followUp)say(followUp,true)
+  return
+ }
  stopVoice()
  if(muted)return
  const turn=voiceTurn
@@ -153,7 +178,7 @@ function requestOrder(){
  const requested=s.requested||s.order
  const id=recordedOrder({order:requested})?1:requested.slice().sort().join('')
  // Start downloading the requested sentence while the greeting plays.
- if(!muted&&AudioEngine&&typeof id==='string'){
+ if(visitor()===visitors[0]&&!muted&&AudioEngine&&typeof id==='string'){
   recording('orders-index.json')
   recording('orders.bin')
  }
@@ -170,15 +195,15 @@ function stopVoice(){
  if(bar.classList)bar.classList.remove('ordering')
  if(voice)voice.cancel()
 }
-function say(t,queue=false,customer=false){
+function say(t,queue=false,customer=false,profile=null){
  if(!queue)stopVoice()
  if(muted)return
- if(customer)return speakOnDevice(t,true)
+ if(customer)return speakOnDevice(t,true,profile)
  return speakGuide(t,queue)
 }
-function speakOnDevice(t,customer){
+function speakOnDevice(t,customer,profile){
  if(!voice)return
- const ordering=s.phase==='hello'&&t===orderText()
+ const ordering=s.phase==='hello'&&(t===orderText()||!!profile)
  if(ordering)bar.classList.add('ordering')
  function finishOrder(){bar.classList.remove('ordering')}
  function speak(attempt){
@@ -189,11 +214,13 @@ function speakOnDevice(t,customer){
    pendingVoice=setTimeout(()=>speak(attempt+1),100)
    return
   }
-  const u=new SpeechSynthesisUtterance(t)
+  const spoken=t.replace(/סופר/g,'סוּפֶּר')
+  const u=new SpeechSynthesisUtterance(spoken)
   if(v)u.voice=v
   u.lang=customer?'he-IL':guideProfile.language
   u.rate=customer?1.05:guideProfile.rate
   if(customer)u.pitch=1.35
+  if(profile){u.pitch=profile.pitch;u.rate=profile.rate}
   if(ordering)u.onend=u.onerror=finishOrder
   voice.speak(u)
  }
@@ -298,20 +325,20 @@ function requestItems(){
  return shoppingProgress({order:s.requested||s.order,basket:[]})
 }
 function nextCustomerButton(action,title){
- const icon=title==='סיכום היום'?pic('coin'):pic('triceratops')
+ const icon=title==='סיכום היום'?pic('coin'):visitorPic(visitorIndex(s)+1)
  return dayButton(action,title,icon,'orderReady')
 }
 function customerProgress(){
  const marks=Array.from({length:customersPerDay},(_,i)=>{
   const served=i<s.daySales.length
-  return '<span class="portrait'+(served?' served':'')+'">'+pic('triceratops')+(served?'<b>✓</b>':'')+'</span>'
+  return '<span class="portrait'+(served?' served':'')+'">'+visitorPic(i)+(served?'<b>✓</b>':'')+'</span>'
  }).join('')
  return box(loc(1.6,2.4,18,10.5),marks,'customerProgress')
 }
 function daySummary(){
  const tickets=s.daySales.map((sale,i)=>{
   const products=(s.receipts[i]||[]).map(id=>pic(types[id])).join('')
-  const paper='<span class="brand">'+pic('triceratops')+shopText('קבלה')+'</span>'+
+  const paper='<span class="brand">'+visitorPic(i)+shopText('קבלה')+'</span>'+
    '<span class="ticketItems">'+products+'</span><span class="ticketTotal">'+pic('coin')+sale+'</span>'
   return box(loc([61.6,42.3,23][i],33.5,15.4,36.6),paper,'paper dayTicket ticket'+i)
  }).join('')
@@ -331,11 +358,12 @@ function daySummary(){
  const reminder=s.shortages.length?box(loc(36,18,28,12),pic(types[s.shortages[0]])+shopText('למחר'),'paper reminder'+(s.summaryDone?' shown':'')):''
  return tickets+amount+pile+reminder
 }
-function orderSlip(received){
- const ids=pendingItems(s)
+function orderSlip(received,page=0){
+ const itemsOnOrder=pendingItems(s)
+ const ids=received?itemsOnOrder.slice(page*pageSize,(page+1)*pageSize):itemsOnOrder
  const items=ids.map(id=>{
-  const count=received?received[id]:s.restock[id]
-  const check=received?'<i>'+(count===s.restock[id]?'✓':'')+'</i>':''
+  const count=s.restock[id]
+  const check=received?'<i>'+(received[id]===count?'✓':'')+'</i>':''
   return '<span>'+pic(types[id])+'<b>'+count+'</b>'+check+'</span>'
  }).join('')
  const layout=ids.length<=3?'singleColumn':ids.length===4?'cols2 rows2':'compact'
@@ -405,25 +433,24 @@ function closeSign(){
  return s.phase==='closed'?box(loc(42.8,42.6,21.3,18.5),content,'daySign'):
   btn('closeShop','סגירת הסופר',content,'clear daySign flipped',loc(42.8,42.6,21.3,18.5))
 }
-function crateGoods(id,received){
- if(id===undefined)return ''
- const left=s.restock[id]-received[id]
- const group=s.restock.reduce((sum,n)=>sum+n,0)>10
- const count=group?1:Math.min(3,left)
- const badge=left>count?'<b>'+left+'</b>':''
- const unit=btn('cargo','העברת '+labels[id]+' לעגלה',pic(types[id])+badge,'clear','data-kind="'+types[id]+'"',id)
- return unit.repeat(count)
+function crateMarkup(crate,slot){
+ const cls='crate'+(slot?' second':'')
+ if(!crate)return box('','',cls)
+ const {id,count}=crate
+ const items=pic(types[id]).replace('<img ','<img data-kind="'+types[id]+'" ').repeat(count)
+ const goods='<span class="goods">'+items+'</span>'
+ return btn('cargo','העברת '+labels[id]+' לעגלה',goods,'clear '+cls,'data-slot="'+slot+'"',id)
 }
 function deliveryMarkup(){
- const {received,crates}=deliveryCrates(s)
+ const {received,slots,page}=deliveryCrates(s)
  const total=s.restock.reduce((sum,n)=>sum+n,0)
  const ready=s.cargo.length===total
- const cargo=crates.map((id,i)=>box('',box('',crateGoods(id,received),'goods'),'crate'+(i?' second':''))).join('')
+ const cargo=slots.map(crateMarkup).join('')
  const van=box('','<img src="assets/day-truck.png" alt="">'+cargo,'van')
  const friend=box('','<img alt="פילון" src="assets/day-helper.png">','friend')
- const board=box('',orderSlip(received),'handoffNote')
- const products=s.cargo.slice(0,16).map(id=>pic(types[id]).replace('<img ','<img data-kind="'+types[id]+'" ')).join('')
- const goods=box('',products+(s.cargo.length>16?'<b>+'+(s.cargo.length-16)+'</b>':''),'goods'+(total>6?' dense':''))
+ const board=box('',orderSlip(received,page),'handoffNote')
+ const products=s.cargo.slice(-6).map(id=>pic(types[id]).replace('<img ','<img data-kind="'+types[id]+'" ')).join('')
+ const goods=box('',products,'goods')
  const cart=ready?btn('unload','הכנסת העגלה לסופר',goods,'clear cart ready'):box('',goods,'cart')
  return boyPose(false)+board+cart+(ready?'':van+friend)
 }
@@ -494,7 +521,7 @@ function sceneMarkup(displayBalance=s.wallet){
   controls=view.controls
  }else if(p==='hello'){
    if(runningVersion)html+='<small class="shopVersion" dir="ltr">'+runningVersion+'</small>'
-   html+=box(loc(33,3,36,11),woodTitle('הסופר שלי'),'woodTitle')+box(loc(4,21,26,54),pic('seller'),'alive')+box(loc(69,25,28,51),pic('triceratops'),'alive')+box(loc(38,44,24,34),pic('basket'))
+   html+=box(loc(33,3,36,11),woodTitle('הסופר שלי'),'woodTitle')+box(loc(4,21,26,54),pic('seller'),'alive')+box(loc(69,25,28,51),visitorPic(visitorIndex(s)),'alive greetingVisitor '+visitor().name)+box(loc(38,44,24,34),pic('basket'))
    html+=btn('again','הזמנה',speechShape+'<span class="orderPics">'+list+'</span>','clear greeting'+(items.length===3?' many':''),loc(34,16,35,27))
    if(s.unavailable.length){
     const items=shoppingProgress(s)
@@ -532,18 +559,24 @@ function sceneMarkup(displayBalance=s.wallet){
     html+=btn('remove','להחזיר '+labels[i],pic(types[i]),'clear packed'+(j<3?' front':'')+(extra?' extra':''),loc((map?37.6:72.1)+[1,0,2][j%3]*7.4,(map?76:71.5)-(j>=3?10:0)-(j%3?1.4:0),8,15),id)
    })
    if(s.basket.length)html+=box('','','rim '+(map?'mapRim':'shopRim'))
-   controls=hintButton()+btn('checkout','לקופה','','tile checkout'+(ready(s)?' checkoutReady':''))+
+   controls=hintButton()+(ready(s)?btn('checkout','לקופה','','tile checkout checkoutReady'):'')+
     (map?'':btn('map','לסופר',pic('basket')+shopText('לסופר'),'ivory'+(s.hint&&needed>=0&&!departments[p].includes(needed)?' glow':'')))
  }else if(p==='scan'||p==='total'){
   html+=box(loc(8,31,21,11),equation(s)||'—','display equation'+(s.order.length===3?' long':''))
   html+=box(loc(35,49,31,28),'','zone scanner')
   if(p==='scan')html+=box(loc(67,51,33,19),'','belt')
+  let beltIndex=0
   s.order.forEach((id,i)=>{
+   if(s.scan.includes(i)){
+    html+=box(scanSlot(s,i),pic(types[id]))
+    return
+   }
    const position=s.order.length===3
-    ?loc(71.5+i*9.4,52.5,9.4,16.8)
-    :loc(72.2+i*13.8,52.5,12.8,16.8)
+    ?loc(71.5+beltIndex*9.4,52.5,9.4,16.8)
+    :loc(72.2+beltIndex*13.8,52.5,12.8,16.8)
    const name=labels[id]+(s.order.indexOf(id)===s.order.lastIndexOf(id)?'':' '+(i+1))
-   html+=s.scan.includes(i)?box(scanSlot(s,i),pic(types[id])):btn('scan',name,pic(types[id]),'clear',position,i)
+   html+=btn('scan',name,pic(types[id]),'clear',position,i)
+   beltIndex++
   })
   html+=box(loc(8.8,45.6,21.2,32.3),[1,2,3,4,5,6,7,8,9].map(n=>btn('key',n,n,'','',n)).join('')+btn('erase','מחיקה','⌫')+btn('key','0','0','','',0)+btn('ok','אישור','✓','green'),'keys '+(p==='scan'?'locked" inert="':''))
 
@@ -557,11 +590,14 @@ function sceneMarkup(displayBalance=s.wallet){
    const amount=count(s,z)
    let coins='',index=0
    s.coins.forEach((v,i)=>{
-    if(v!==z)return
+    if(v!==z){
+     if(z==='mat')coins+='<span aria-hidden="true"></span>'
+     return
+    }
     coins+=z==='mat'&&p!=='quiz'?btn('coin','מטבע '+(i+1),pic('coin'),'clear','',i):
      '<span data-coin="'+i+'" '+(z==='drawer'?drawerSlot(index++,amount):'')+'>'+pic('coin')+'</span>'
    })
-   html+='<div '+pos+' data-zone="'+z+'" class="zone '+(z==='drawer'?'rows-'+Math.ceil(amount/3)+' ':amount>8?'crowded ':'')+(z===goal&&s.hint?'glow':'')+'">'+coins+'</div>'
+   html+='<div '+pos+' data-zone="'+z+'" class="zone '+(z==='drawer'?'rows-'+Math.ceil(amount/3)+' ':(z==='mat'?s.paid:amount)>8?'crowded ':'')+(z===goal&&s.hint?'glow':'')+'">'+coins+'</div>'
   }
   controls=hintButton()+(p==='quiz'?choices(s).map(n=>btn('choose',n,n,'choice','',n)).join(''):'')
   if(p==='receipt'){
@@ -574,6 +610,7 @@ function sceneMarkup(displayBalance=s.wallet){
   const next=s.daySales.length===customersPerDay?'סיכום היום':'לקוח נוסף'
   controls=nextCustomerButton('reset',next)
  }
+ if(!dayScreen(p)&&p!=='hello')html=visitorArt(p)+html
  html+=box(p==='summary'?loc(81,3,16,11):loc(85,2,14,10),pic('coin')+'<span>'+displayBalance+'</span>','tag')
  return {html,controls,bg}
 }
@@ -595,8 +632,8 @@ async function prepareScene(balance){
  if(panel.querySelector('.walker')||s.phase==='closed')urls.push('assets/day-poses.png')
  if(s.phase==='delivery')urls.push('assets/day-cart.png','assets/elephant.png')
  if(panel.querySelector('.boardArt,.heldBoard'))urls.push('assets/clipboard.png')
- if(panel.querySelector('.emptyBasket'))urls.push('assets/basket-'+(s.phase==='bye'?'bye':'pay')+'.png')
- if(view.bg===scenery.pay)urls.push(assetPath('triceratops.webp'))
+ if(panel.querySelector('.emptyBasket'))urls.push(visitorIndex(s)?assetPath('basket.webp'):'assets/basket-'+(s.phase==='bye'?'bye':'pay')+'.png')
+ if(view.bg===scenery.pay&&!visitorIndex(s))urls.push(assetPath('triceratops.webp'))
  view.pictures=await preparePictures(s.phase,urls)
  // Adopt only after preloading unique URLs. Shelf copies share one decoded resource.
  view.panel=document.adoptNode(panel)
@@ -651,6 +688,7 @@ function render(displayBalance=s.wallet,prepared){
  else stage.innerHTML=view.html
  stage.dataset.bg=view.bg
  stage.dataset.phase=s.phase
+ stage.classList.toggle('guest',!dayScreen(s.phase)&&visitorIndex(s)>0)
  stage.classList.toggle('unloading',s.phase==='delivery')
  stage.classList.toggle('counted',s.phase==='summary'&&!!s.summaryDone)
  if(s.phase!=='summary')stage.classList.remove('celebrate')
@@ -861,38 +899,45 @@ async function arrive(){
  guideDay()
 }
 async function transferCargo(button,id){
- const source=button.querySelector('img')
- const start=source.getBoundingClientRect()
- const units=takeCargo(s,id)
- if(!units)return
+ const slot=Number(button.dataset.slot)
+ const {page:previousPage,slots}=deliveryCrates(s)
+ if(!slots[slot]||slots[slot].id!==id)return
  busy=true
- save()
  try{
   const cart=$('.cart .goods')
-  const updated=fragment(deliveryMarkup())
-  const nextCart=updated.querySelector('.cart .goods')
-  const first=cart.children.length
-  const added=Array.from(nextCart.querySelectorAll('img')).slice(first)
-  source.style.visibility='hidden'
-  for(const item of added)cart.appendChild(item)
-  const flights=added.map(item=>{
+  const board=$('.handoffNote')
+  const sources=Array.from(button.querySelectorAll('img'))
+  const starts=sources.map(source=>source.getBoundingClientRect())
+  const counts=[]
+  for(const [index,source] of sources.entries()){
+   const start=starts[index]
+   const item=source.cloneNode(true)
+   source.style.visibility='hidden'
+   if(cart.children.length===6)cart.firstElementChild.remove()
+   cart.appendChild(item)
    const target=item.getBoundingClientRect()
    const dx=start.left+start.width/2-target.left-target.width/2
    const dy=start.bottom-target.bottom
    const scale=Math.min(start.width/target.width,start.height/target.height)
-   return playMotion(item,[{transform:'translate('+dx+'px,'+dy+'px) scale('+scale+')'},{transform:'none'}],{duration:480,easing:'ease-in-out'})
-  })
-  await Promise.all(flights)
-  const {received}=deliveryCrates(s)
+   await playMotion(item,[{transform:'translate('+dx+'px,'+dy+'px) scale('+scale+')'},{transform:'none'}],{duration:410,easing:'ease-in-out'})
+   takeCargo(s,id,slot,true)
+   save()
+   const count=deliveryCrates(s).received[id]
+   beep(480+count*35)
+   counts.push(number[count])
+  }
+  const {received,page}=deliveryCrates(s)
   const completed=received[id]===s.restock[id]
-  const ready=!!updated.querySelector('.ready')
-  $('.handoffNote').innerHTML=orderSlip(received)
-  stage.querySelectorAll('.crate').forEach((crate,i)=>{
-   crate.innerHTML=ready?'':updated.querySelectorAll('.crate')[i].innerHTML
-  })
-  beep(480+received[id]*35)
-  const counts=Array.from({length:units},(_,i)=>number[received[id]-units+i+1]).join(', ')
-  say(counts+(ready?'! מעולה! כל מה שהזמנת הגיע!':completed?'! יופי!':''),false,ready)
+  const ready=s.cargo.length===s.restock.reduce((sum,n)=>sum+n,0)
+  board.innerHTML=orderSlip(received,previousPage)
+  if(page!==previousPage){
+   if(canMove(board))await sleep(420)
+   await playMotion(board.querySelector('.boardItems'),[{transform:'skewX(-4deg)'},{transform:'skewX(-4deg) scaleY(.05)',opacity:0}],{duration:320,easing:'ease-in'})
+   board.innerHTML=orderSlip(received,page)
+   await playMotion(board.querySelector('.boardItems'),[{opacity:0},{opacity:1}],{duration:180})
+  }
+  if(ready)stage.querySelectorAll('.crate').forEach(crate=>crate.remove())
+  say(counts.join(', ')+(ready?'! מעולה! כל מה שהזמנת הגיע!':completed?'! יופי!':''),false,ready)
   if(ready){
    if(canMove(stage))await sleep(390)
    await leaveTruck()
@@ -923,7 +968,7 @@ const queuedScans=[]
 async function act(b,z,r){
  if(busy){
   if(b&&b.dataset.a==='mute'){muted=!muted;stopVoice();save();renderControls(sceneMarkup().controls);return}
-  if(b&&b.dataset.a==='scan'&&b.style.visibility!=='hidden'&&$('.reading')){
+  if(b&&b.dataset.a==='scan'&&b.style.visibility!=='hidden'&&($('.reading')||$('.belt.advancing'))){
    const line=Number(b.dataset.n)
    if(!queuedScans.includes(line))queuedScans.push(line)
   }
@@ -941,7 +986,7 @@ async function act(b,z,r){
   return
  }
  const before=JSON.stringify(s)
- let flight,coinFlight
+ let flight,coinFlight,beltPositions
  let a=b&&b.dataset.a,n=Number(b&&b.dataset.n),old=s.phase
  clearTimeout(timer);feedback='';banner()
  if(!a||b.isConnected===false)return
@@ -998,7 +1043,10 @@ async function act(b,z,r){
    if(!muted)wakeAudio()
    busy=true
    stopVoice()
-   try{await scanItem(b,from,n)}finally{busy=false}
+   try{
+    await scanItem(b,from,n)
+    beltPositions=new Map(Array.from(stage.querySelectorAll('[data-a=scan]'),item=>[item.dataset.n,item.getBoundingClientRect()]))
+   }finally{busy=false}
   }
   let msg=change(s,a,n,z)
   if(a==='noSale'&&s.phase==='bye')s=advanceDay(s,'reset')
@@ -1079,6 +1127,10 @@ async function act(b,z,r){
  if(isReceiving(s.phase))return receiveDelivery()
  if(coinFlight)fly(coinFlight.from,$('[data-coin="'+coinFlight.index+'"] img'))
  if(s.phase==='receipt'&&old!==s.phase)printReceipt()
+ if(beltPositions&&s.phase==='scan'){
+  busy=true
+  try{await advanceBelt(beltPositions)}finally{busy=false}
+ }
  if(old==='scan'&&queuedScans.length){
   const next=$('[data-a=scan][data-n="'+queuedScans.shift()+'"]')
   if(next)return act(next)
