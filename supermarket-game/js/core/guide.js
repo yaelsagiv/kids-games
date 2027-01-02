@@ -9,28 +9,19 @@ const guideProfile={
  clips:{}
 }
 
-let guideQueue=null
-function speakGuide(text,queued){
+async function speakGuide(text,turn){
  const file=guideProfile.clips[text]
- const turn=voiceTurn
  const current=()=>turn===voiceTurn&&!muted&&!document.hidden
- const fallback=()=>{if(current())speakOnDevice(text,false)}
- if(!file&&(!queued||!guideQueue))return fallback()
- const previous=queued&&guideQueue
- async function play(){
-  if(previous)await previous
+ const fallback=()=>{if(current())return speakOnDevice(text,false)}
+ if(!current())return
+ if(!file||!AudioEngine)return fallback()
+ try{
+  wakeAudio()
+  if(!audio)return fallback()
+  const data=await recording(file)
   if(!current())return
-  if(!file||!AudioEngine)return fallback()
-  try{
-   wakeAudio()
-   if(!audio)return fallback()
-   const data=await recording(file)
-   if(!current())return
-   await playVoiceClip(data.slice(0),1,turn)
-  }catch(error){
-   fallback()
-  }
+  await playVoiceClip(data.slice(0),1,turn)
+ }catch(error){
+  fallback()
  }
- const task=guideQueue=play()
- return task.finally(()=>{if(guideQueue===task)guideQueue=null})
 }

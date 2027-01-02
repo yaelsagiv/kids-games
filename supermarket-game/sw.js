@@ -1,13 +1,13 @@
 const legacy=new URL(self.location.href).searchParams.has('legacy')
-const build='play25'
+const build='play30'
 const version='supermarket-'+build+(legacy?'-legacy':'')
 const files=[
  './',
  'icon-180.png',
  'icon-192.png',
  'manifest.webmanifest',
- 'styles/game.css?v=play25',
- 'js/shop.js?v=play25',
+ 'styles/game.css?v=play30',
+ 'js/shop.js?v=play30',
  'icon-512.png',
  'audio/0.wav',
  'audio/1.wav',
@@ -20,7 +20,7 @@ const files=[
  'assets/delivery-van.png',
  ...['boy','cart','helper','poses','truck','map'].map(name=>'assets/day-'+name+'.png'),
  'assets/elephant.png',
- ...['fox','stegosaurus','visitor-scan','visitor-map','visitor-pay','visitor-bye'].map(name=>'assets/'+name+'.png'),
+ ...['fox','stegosaurus','porcupine','giraffe','turtle','visitor-scan','visitor-map','visitor-pay','visitor-bye'].map(name=>'assets/'+name+'.png'),
  'assets/facade.png',
  'assets/opening.jpg',
  'assets/legacy/opening.jpg',

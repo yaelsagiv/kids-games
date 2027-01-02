@@ -39,7 +39,7 @@ const $=q=>document.querySelector(q),stage=$('#stage'),bar=$('#bar'),out=$('outp
 const demo=typeof location!=='undefined'&&new URL(location.href).searchParams.get('demo')
 const milkDemo=demo==='milk',supplyDemo=demo==='supply'
 const key=supplyDemo?'shop-supply-demo':milkDemo?'shop-stock-milk-demo':'shop-game-2-prototype',voice=window.speechSynthesis
-let s=newDay(),muted=false,drag,timer,audio,busy=false
+let s,muted=false,drag,timer,audio,busy=false
 if(supplyDemo){
  s=start()
  s.phase='summary'
@@ -52,6 +52,7 @@ if(supplyDemo){
  s.stock[8]=9
 }
 if(milkDemo){
+ s=newDay()
  s.phase='delivery'
  s.restock[5]=9
  s.stock[5]=1
@@ -61,7 +62,11 @@ const pic=x=>'<img draggable="false" alt="" src="'+assetPath(x+(x==='coin'?'.png
 const loc=(x,y,w,h)=>'style="left:'+x+'%;top:'+y+'%;width:'+w+'%;height:'+h+'%"'
 const btn=(a,label,content,cls='',pos='',n=-1)=>'<button aria-label="'+label+'" data-a="'+a+'" data-n="'+n+'" class="'+cls+'" '+pos+'>'+content+'</button>'
 const box=(pos,c,cls='')=>'<div '+pos+' class="'+cls+'">'+c+'</div>'
-s=restore(s)
+if(s)s=restore(s)
+else{
+ s=newDay()
+ save()
+}
 const orderWords=[
  ['מלפפון אחד','שני מלפפונים','שלושה מלפפונים'],
  ['יוגורט אחד','שני יוגורטים','שלושה יוגורטים'],
@@ -74,21 +79,33 @@ const orderWords=[
  ['ביצה אחת','שתי ביצים','שלוש ביצים']
 ]
 const number=['אפס','אחד','שניים','שלושה','ארבעה','חמישה','שישה','שבעה','שמונה','תשעה','עשרה']
-const coinWords=n=>n===1?'מטבע אחד':n===2?'שני מטבעות':number[n]+' מטבעות'
+const feminine=['אפס','אחת','שתיים','שלוש','ארבע','חמש','שש','שבע','שמונה','תשע','עשר']
+const counted=(id,n)=>([3,4,6,7,8].includes(id)?feminine:number)[n]
+const coinWords=n=>{
+ if(n===1)return 'מטבע אחד'
+ if(n===2)return 'שני מטבעות'
+ if(n===11)return 'אחד עשר מטבעות'
+ if(n===12)return 'שנים עשר מטבעות'
+ if(n<20&&n>12)return number[n-10]+' עשר מטבעות'
+ if(n===30)return 'שלושים מטבעות'
+ if(n>=20)return 'עשרים'+(n===20?'':' ו'+number[n-20])+' מטבעות'
+ return number[n]+' מטבעות'
+}
 function orderText(){
- const list=requestItems().map(item=>orderWords[item.id][item.want-1])
- return 'אפשר בבקשה '+(list.length===1?list[0]:list.slice(0,-1).join(', ')+' ו'+list[list.length-1])+'?'
+ const list=requestItems().map(item=>orderWords[item.id][item.want-1].replace(/ (אחד|אחת)$/,''))
+ const items=list.length===1?list[0]:list.slice(0,-1).join(', ')+' ו'+list[list.length-1]
+ return visitor().request(items)
 }
-const lines={get hello(){return orderText()},map:'בחרו מחלקה',veg:'ירקות',milk:'מוצרי חלב',bread:'לחם וביצים',fruit:'פירות',scan:'העבירו את המוצרים בסורק',total:'כמה עולה הכל ביחד?',get pay(){return 'הלקוח שילם '+s.paid+' מטבעות. שימו '+totalOf(s)+' מטבעות בקופה.'},quiz:'כמה עודף נשאר?',give:'החזירו את העודף ללקוח',receipt:'לחצו על הקבלה כדי למסור אותה ללקוח',bye:'תודה רבה! להתראות!'}
-function changeExplanation(state){
- const left=state.paid-count(state,'drawer')
- const result=left===0?'אפס. אין עודף.':coinWords(left)+'.'
- return coinWords(state.paid)+' פחות '+number[count(state,'drawer')]+', שָׁוֶה '+result
+const lines={get hello(){return orderText()},veg:'ירקות',milk:'מוצרי חלב',bread:'לחם וביצים',fruit:'פירות',
+ scan:'סרוק את המוצרים',total:'כמה הכול עולה?',get pay(){return 'שים '+coinWords(totalOf(s))+' בקופה.'},
+ quiz:'כמה עודף מגיע לי?',give:'החזר את העודף.',receipt:'תן את הקבלה.'}
+function changeExplanation(){
+ return number[s.paid]+' פחות '+number[totalOf(s)]+' שָׁוֶה '+number[s.paid-totalOf(s)]+'.'
 }
-let pendingVoice
+let pendingVoice,finishSpeech
 let speechSource,voiceTurn=0,welcomed=false
 const recordings=new Map()
-const characterRates={0:1.21,1:1.21*.94,2:1.21*.99,5:1.21}
+const characterRates={0:1.25,1:1.2,2:1.23,5:1.25}
 function recording(name){
  if(!recordings.has(name)){
   const data=fetch('audio/'+name).then(response=>{
@@ -125,55 +142,72 @@ async function playVoiceClip(data,rate,turn){
  }
 }
 const visitors=[
- {name:'triceratops',label:'טריצרטופס'},
- {name:'stegosaurus',label:'סטגוזאורוס',pitch:.94,rate:.98,greeting:'שלום! איזה יופי של חנות!',bye:'תודה רבה! נתראה מחר!'},
- {name:'fox',label:'שועלון',pitch:1.48,rate:1.1,greeting:'היי! באתי לקנות משהו טעים!',bye:'איזה כיף! תודה ולהתראות!'}
-]
-const visitorIndex=state=>state.daySales.length-(state.phase==='bye'?1:0)
+ {label:'טריצרטופס',greeting:'איזה כיף נועם!',bye:'תודה נועם! ביי!',request:items=>'אפשר '+items+'?'},
+ {label:'סטגוזאורוס',pitch:.94,rate:1.1,greeting:'שלום נועם.',bye:'תודה רבה! יום נעים.',request:items=>'אשמח לקבל '+items+'.'},
+ {label:'שועלון',pitch:1.48,rate:1.1,greeting:'היי נועם!',bye:'תודה נועם! ביי!',request:items=>'אני מחפש '+items+'.'},
+ {label:'דורבן',pitch:1.22,rate:1.16,greeting:'שלום נועם.',bye:'תודה נועם! איזה כיף!',request:items=>'אפשר בבקשה '+items+'?'},
+ {label:'ג׳ירפה',pitch:1.15,rate:1.14,greeting:'שלום נועם!',bye:'תודה! נתראה בקרוב.',request:items=>'אני צריכה '+items+', בבקשה.'},
+ {label:'צב',pitch:.86,rate:1.1,greeting:'היי נועם.',bye:'תודה! אני יוצא לדרך.',request:items=>'אפשר '+items+', בבקשה?'}
+].map((profile,index)=>({...profile,name:customerNames[index]}))
+const visitorSlot=state=>state.daySales.length-(state.phase==='bye'?1:0)
+const visitorIndex=state=>state.customers[visitorSlot(state)]
 const visitor=()=>visitors[visitorIndex(s)]||visitors[0]
 const visitorPic=index=>visitors[index].name==='triceratops'?pic('triceratops'):
  '<img draggable="false" alt="'+visitors[index].label+'" src="assets/'+visitors[index].name+'.png">'
+const visitorScenes={map:'map',scan:'scan',total:'scan',pay:'pay',quiz:'pay',give:'pay',receipt:'pay',bye:'bye'}
 function visitorArt(phase){
  const index=visitorIndex(s)
  if(!index)return ''
- const scenes={map:'map',scan:'scan',total:'scan',pay:'pay',quiz:'pay',give:'pay',receipt:'pay',bye:'bye'}
- const scene=scenes[phase]
+ const scene=visitorScenes[phase]
  if(!scene)return ''
  const art='<img class="visitorBackdrop" src="assets/visitor-'+scene+'.png" alt="">'
  return art+box('',visitorPic(index),'visitor visitor-'+scene+' '+visitor().name)
 }
-async function characterSpeech(ids,followUp){
+// Each step belongs to one turn. A new action cancels playback and pending downloads.
+const customerLine=(text,id)=>({text,id,profile:visitor()})
+function characterSpeech(ids,followUp){
  const profile=visitor()
- if(profile!==visitors[0]){
-  const text=ids.includes(5)?profile.bye:ids.includes(2)?'אוי! יש משהו בסל שלא ביקשתי.':(ids.includes(0)?profile.greeting+' ':'')+orderText()
-  say(text,false,true,profile)
-  if(followUp)say(followUp,true)
-  return
- }
+ const steps=ids.map(id=>customerLine(id===0?profile.greeting:id===5?profile.bye:
+  id===2?(profile===visitors[0]?'רגע, מה זה?':'רגע, יש פה משהו נוסף.'):orderText(),id))
+ if(followUp)steps.push(customerLine(followUp))
+ return speakSteps(steps,s.phase==='hello')
+}
+async function speakSteps(steps,ordering=false){
  stopVoice()
- if(muted)return
+ if(muted||document.hidden)return
  const turn=voiceTurn
- const ordering=s.phase==='hello'&&(ids.includes(1)||typeof ids[ids.length-1]==='string')
  if(ordering)bar.classList.add('ordering')
  try{
-  wakeAudio()
-  if(!audio)throw Error('Audio unavailable')
-  for(const id of ids){
-   const data=await characterClip(id)
+  for(const step of steps){
    if(turn!==voiceTurn||document.hidden)return
-   const rate=typeof id==='string'?characterRates[1]:characterRates[id]
-   await playVoiceClip(data,rate,turn)
-   if(turn!==voiceTurn)return
+   if(s.phase==='pay'&&stage.dataset){
+    stage.dataset.speaking=typeof step==='string'?'price':'payment'
+   }
+   if(typeof step==='string')await speakGuide(step,turn)
+   else await speakCustomer(step,turn)
   }
- }catch(error){
-  if(turn===voiceTurn&&!followUp)say(ids.includes(5)?lines.bye:orderText(),false,true)
+ }finally{
+  if(turn===voiceTurn&&stage.dataset)delete stage.dataset.speaking
+  if(ordering&&turn===voiceTurn)bar.classList.remove('ordering')
  }
- if(turn!==voiceTurn)return
- if(ordering)bar.classList.remove('ordering')
- if(followUp)say(followUp)
+}
+async function speakCustomer({text,id,profile},turn){
+ if(profile===visitors[0]&&id!==undefined&&AudioEngine){
+  try{
+   wakeAudio()
+   if(audio){
+    const data=await characterClip(id)
+    if(turn!==voiceTurn||document.hidden)return
+    return await playVoiceClip(data,characterRates[id]||characterRates[1],turn)
+   }
+  }catch(error){
+   if(turn!==voiceTurn||document.hidden)return
+  }
+ }
+ return speakOnDevice(text,true,profile)
 }
 function requestOrder(){
- const first=!welcomed
+ const first=!welcomed&&s.phase==='hello'
  welcomed=true
  const requested=s.requested||s.order
  const id=recordedOrder({order:requested})?1:requested.slice().sort().join('')
@@ -186,7 +220,8 @@ function requestOrder(){
 }
 function stopVoice(){
  voiceTurn++
- guideQueue=null
+ if(stage.dataset)delete stage.dataset.speaking
+ if(finishSpeech)finishSpeech()
  if(speechSource){
   speechSource.stop()
   speechSource=null
@@ -195,39 +230,93 @@ function stopVoice(){
  if(bar.classList)bar.classList.remove('ordering')
  if(voice)voice.cancel()
 }
-function say(t,queue=false,customer=false,profile=null){
- if(!queue)stopVoice()
- if(muted)return
- if(customer)return speakOnDevice(t,true,profile)
- return speakGuide(t,queue)
+function say(t,customer=false){
+ return speakSteps([customer?{text:t}:t])
+}
+// Keep the fox on the familiar voice. A device may expose several Hebrew voices.
+function customerVoice(voices,profile){
+ if(!profile||!voices.length)return
+ const preferred=voices.find(v=>v.name===profile.voiceName)
+ if(preferred)return preferred
+ const female=voices.find(v=>/carmit|karmit|hila|female|כרמית|הילה/i.test(v.name+' '+v.voiceURI))
+ if(profile.name==='giraffe')return female||voices.find(v=>v!==voices[0])
+ const primary=voices.find(v=>v.localService)||voices[0]
+ if(profile.name==='fox')return primary
+ const alternatives=voices.filter(v=>v!==primary&&v!==female)
+ const index=['stegosaurus','porcupine','turtle','triceratops'].indexOf(profile.name)
+ return alternatives[index]
 }
 function speakOnDevice(t,customer,profile){
  if(!voice)return
- const ordering=s.phase==='hello'&&(t===orderText()||!!profile)
- if(ordering)bar.classList.add('ordering')
- function finishOrder(){bar.classList.remove('ordering')}
- function speak(attempt){
-  const voices=voice.getVoices()
-  const preferred=!customer&&guideProfile.preferredVoice
-  const v=voices.find(v=>preferred&&v.name===preferred)||voices.find(v=>v.localService&&/^(he|iw)/i.test(v.lang))||voices.find(v=>/^(he|iw)/i.test(v.lang))
-  if(!v&&attempt<20){
-   pendingVoice=setTimeout(()=>speak(attempt+1),100)
-   return
+ const turn=voiceTurn
+ return new Promise(resolve=>{
+  const finish=()=>{
+   if(finishSpeech===finish)finishSpeech=null
+   resolve()
   }
-  const spoken=t.replace(/סופר/g,'סוּפֶּר')
-  const u=new SpeechSynthesisUtterance(spoken)
-  if(v)u.voice=v
-  u.lang=customer?'he-IL':guideProfile.language
-  u.rate=customer?1.05:guideProfile.rate
-  if(customer)u.pitch=1.35
-  if(profile){u.pitch=profile.pitch;u.rate=profile.rate}
-  if(ordering)u.onend=u.onerror=finishOrder
-  voice.speak(u)
- }
- speak(0)
+  finishSpeech=finish
+  function speak(attempt){
+   if(turn!==voiceTurn||document.hidden)return finish()
+   const voices=voice.getVoices()
+   const preferred=!customer&&guideProfile.preferredVoice
+   const hebrew=voices.filter(v=>/^(he|iw)/i.test(v.lang))
+   const defaultVoice=hebrew.find(v=>v.localService)||hebrew[0]
+   const selected=customer?customerVoice(hebrew,profile):null
+   const v=voices.find(v=>preferred&&v.name===preferred)||selected||defaultVoice
+   if(!v&&attempt<20){
+    pendingVoice=setTimeout(()=>speak(attempt+1),100)
+    return
+   }
+   const spoken=t.replace(/סופר/g,'סוּפֶּר')
+    .replace(/(ו?)בננ(ה|ות)/g,(_,prefix,end)=>(prefix?'וּ':'')+'בָּנָנ'+(end==='ה'?'ָה':'וֹת'))
+   const u=new SpeechSynthesisUtterance(spoken)
+   if(v)u.voice=v
+   u.lang=customer?'he-IL':guideProfile.language
+   u.rate=customer?1.14:guideProfile.rate
+   if(customer)u.pitch=1.35
+   if(profile&&profile.pitch){
+    u.pitch=profile.name==='giraffe'&&!selected?1.32:profile.pitch
+    u.rate=profile.rate
+   }
+   u.onend=u.onerror=finish
+   voice.speak(u)
+  }
+  speak(0)
+ })
 }
-function speakChange(){
- say(changeExplanation(s)+' '+lines[s.phase])
+async function celebrateTotal(){
+ busy=true
+ const text='נכון! הכול עולה '+coinWords(totalOf(s))+'.'
+ const display=$('.equation')
+ if(display&&display.classList)display.classList.add('solved')
+ out.textContent=text
+ try{
+  // Keep the answer visible until the guide finishes. Silent play gets a short visual cue.
+  if(muted||(!voice&&!guideProfile.clips[text]))await sleep(750)
+  else {
+   const speech=say(text)
+   const turn=voiceTurn
+   const timeout=setTimeout(()=>{if(turn===voiceTurn)stopVoice()},8000)
+   try{await speech}finally{clearTimeout(timeout)}
+  }
+ }finally{
+  if(display&&display.classList)display.classList.remove('solved')
+  busy=false
+ }
+}
+function payPrompt(){
+ const steps=[]
+ if(!count(s,'drawer'))steps.push(customerLine('הנה '+coinWords(s.paid)+'!','paid'+s.paid))
+ const missing=totalOf(s)-count(s,'drawer')
+ steps.push(missing===totalOf(s)?lines.pay:'עוד '+coinWords(missing)+' לקופה.')
+ return speakSteps(steps)
+}
+function repeatCheckout(){
+ if(s.phase==='pay')return payPrompt()
+ if(s.phase==='quiz')return speakSteps([number[s.paid]+' פחות '+number[totalOf(s)]+'.',customerLine(lines.quiz,'change')])
+ if(s.phase==='total')return speakSteps([s.scan.map(i=>number[priceOf(s,i)]).join(' ועוד ')+'.',lines.total])
+ if(s.phase==='give'||s.phase==='receipt')return speakSteps([changeExplanation(),lines[s.phase]])
+ if(s.phase==='scan')return say(lines.scan)
 }
 const AudioEngine=window.AudioContext||window.webkitAudioContext
 function wakeAudio(){
@@ -304,41 +393,41 @@ const missingIn=room=>departments[room].filter(id=>s.stock[id]<limit)
 const stockLeft=id=>limit-s.stock[id]-s.restock[id]
 const allOrdered=()=>s.stock.every((_,id)=>stockLeft(id)===0)
 function shelfPrompt(){
- const id=s.focus,have=s.stock[id]
- if(!stockLeft(id))return 'נהדר! מחר המדף יהיה מלא!'
- const quantity=have===0?'המדף ריק':have<=3?'יש '+orderWords[id][have-1]:'יש '+have+' '+stockNames[id]
- return quantity+'. געו במקום ריק כדי להזמין.'
+ const id=s.focus
+ if(allOrdered())return 'ההזמנה מוכנה!'
+ if(!stockLeft(id))return 'הזמנו הכול למדף הזה.'
+ return s.stock[id]===0?'המדף ריק. מה נזמין?':'מה חסר כאן?'
 }
-const shortagePrompt=()=>s.shortages.length?'הלקוח שלנו רצה גם '+labels[s.shortages[0]]+'. בואו נדאג למלא את המדף למחר!':''
-const celebration=()=>['כל הכבוד!','איזה יופי!','יום נהדר בסופר!'][Math.floor(s.served/customersPerDay)%3]+' היום הרווחנו '+(dayIncome(s)<=10?coinWords(dayIncome(s)):dayIncome(s)+' מטבעות')+'!'
+const shortagePrompt=()=>s.shortages.length?'הלקוח רצה גם '+labels[s.shortages[0]]+'.':''
+const celebration=()=>dayIncome(s)?'הרווחת היום '+coinWords(dayIncome(s))+'!':'סיימנו להיום.'
 function dayPrompt(){
  if(isPlan(s.phase))return shelfPrompt()
- if(s.phase==='supplies')return allOrdered()?'המדפים יהיו מלאים! אפשר להמשיך.':'בחרו מחלקה שיש בה מקום ריק.'
- return {opening:'געו בשלט כדי לפתוח את הסופר.',summary:celebration(),dispatch:(allOrdered()?'':'נשארו מקומות ריקים. אפשר להמשיך. ')+'געו בלוח כדי למסור אותו לפילון.',
-  evening:'הפכו את השלט כדי לסגור את הסופר.',closed:'לילה טוב! לחצו על השמש ליום חדש.',arrival:'המשלוח הגיע! געו במשאית.',delivery:s.cargo&&s.cargo.length===s.restock.reduce((sum,n)=>sum+n,0)?'געו בעגלה כדי להכניס אותה לסופר.':'געו במוצרים והעבירו אותם לעגלה.'}[s.phase]
+ if(s.phase==='supplies')return allOrdered()?'ההזמנה מוכנה!':'מה חסר לנו במדפים?'
+ return {opening:'בוקר טוב! בוא נפתח את הסופר.',summary:celebration(),dispatch:'תן את ההזמנה לפילון.',
+  evening:'בוא נסגור את הסופר.',closed:'לילה טוב!',arrival:'המשלוח הגיע!',delivery:s.cargo&&s.cargo.length===s.restock.reduce((sum,n)=>sum+n,0)?'בוא נכניס את העגלה.':'גע במוצר כדי להעביר אותו לעגלה.'}[s.phase]
 }
 function shortageMessage(){
  if(!s.unavailable.length)return ''
- return s.order.length?'ניקח את מה שיש בסופר.':'ניפגש בפעם הבאה!'
+ return s.order.length?'ניקח את מה שיש.':'נתראה בפעם הבאה!'
 }
 function requestItems(){
  return shoppingProgress({order:s.requested||s.order,basket:[]})
 }
 function nextCustomerButton(action,title){
- const icon=title==='סיכום היום'?pic('coin'):visitorPic(visitorIndex(s)+1)
+ const icon=title==='סיכום היום'?pic('coin'):visitorPic(s.customers[visitorSlot(s)+1])
  return dayButton(action,title,icon,'orderReady')
 }
 function customerProgress(){
  const marks=Array.from({length:customersPerDay},(_,i)=>{
   const served=i<s.daySales.length
-  return '<span class="portrait'+(served?' served':'')+'">'+visitorPic(i)+(served?'<b>✓</b>':'')+'</span>'
+  return '<span class="portrait'+(served?' served':'')+'">'+visitorPic(s.customers[i])+(served?'<b>✓</b>':'')+'</span>'
  }).join('')
  return box(loc(1.6,2.4,18,10.5),marks,'customerProgress')
 }
 function daySummary(){
  const tickets=s.daySales.map((sale,i)=>{
   const products=(s.receipts[i]||[]).map(id=>pic(types[id])).join('')
-  const paper='<span class="brand">'+visitorPic(i)+shopText('קבלה')+'</span>'+
+  const paper='<span class="brand">'+visitorPic(s.customers[i])+shopText('קבלה')+'</span>'+
    '<span class="ticketItems">'+products+'</span><span class="ticketTotal">'+pic('coin')+sale+'</span>'
   return box(loc([61.6,42.3,23][i],33.5,15.4,36.6),paper,'paper dayTicket ticket'+i)
  }).join('')
@@ -358,13 +447,12 @@ function daySummary(){
  const reminder=s.shortages.length?box(loc(36,18,28,12),pic(types[s.shortages[0]])+shopText('למחר'),'paper reminder'+(s.summaryDone?' shown':'')):''
  return tickets+amount+pile+reminder
 }
-function orderSlip(received,page=0){
+function orderSlip(page){
  const itemsOnOrder=pendingItems(s)
- const ids=received?itemsOnOrder.slice(page*pageSize,(page+1)*pageSize):itemsOnOrder
+ const ids=page===undefined?itemsOnOrder:itemsOnOrder.slice(page*pageSize,(page+1)*pageSize)
  const items=ids.map(id=>{
   const count=s.restock[id]
-  const check=received?'<i>'+(received[id]===count?'✓':'')+'</i>':''
-  return '<span>'+pic(types[id])+'<b>'+count+'</b>'+check+'</span>'
+  return '<span>'+pic(types[id])+'<b>'+count+'</b></span>'
  }).join('')
  const layout=ids.length<=3?'singleColumn':ids.length===4?'cols2 rows2':'compact'
  return '<span class="heldBoard"><span class="boardItems '+layout+'">'+items+'</span></span>'
@@ -437,10 +525,19 @@ function crateMarkup(crate,slot){
  const cls='crate'+(slot?' second':'')
  if(!crate)return box('','',cls)
  const {id,count}=crate
- const items=pic(types[id]).replace('<img ','<img data-kind="'+types[id]+'" ').repeat(count)
- const goods='<span class="goods">'+items+'</span>'
- return btn('cargo','העברת '+labels[id]+' לעגלה',goods,'clear '+cls,'data-slot="'+slot+'"',id)
+ const product=pic(types[id]).replace('<img ','<img data-kind="'+types[id]+'" ')
+ const items=Array.from({length:count},()=>btn('cargo','העברת '+labels[id]+' לעגלה',product,'clear piece','data-slot="'+slot+'"',id)).join('')
+ return box('','<span class="goods">'+items+'</span>',cls)
 }
+function progressStrip(received,page){
+ const ids=pendingItems(s).slice(page*pageSize,(page+1)*pageSize)
+ const groups=ids.map(id=>{
+  const checks=Array.from({length:s.restock[id]},(_,i)=>'<i>'+(i<received[id]?'✓':'')+'</i>').join('')
+  return '<span>'+pic(types[id])+'<b>'+checks+'</b></span>'
+ }).join('')
+ return box('',groups,'unloadProgress')
+}
+
 function deliveryMarkup(){
  const {received,slots,page}=deliveryCrates(s)
  const total=s.restock.reduce((sum,n)=>sum+n,0)
@@ -448,11 +545,11 @@ function deliveryMarkup(){
  const cargo=slots.map(crateMarkup).join('')
  const van=box('','<img src="assets/day-truck.png" alt="">'+cargo,'van')
  const friend=box('','<img alt="פילון" src="assets/day-helper.png">','friend')
- const board=box('',orderSlip(received,page),'handoffNote')
+ const board=box('',orderSlip(page),'handoffNote')
  const products=s.cargo.slice(-6).map(id=>pic(types[id]).replace('<img ','<img data-kind="'+types[id]+'" ')).join('')
  const goods=box('',products,'goods')
  const cart=ready?btn('unload','הכנסת העגלה לסופר',goods,'clear cart ready'):box('',goods,'cart')
- return boyPose(false)+board+cart+(ready?'':van+friend)
+ return boyPose(false)+board+progressStrip(received,page)+cart+(ready?'':van+friend)
 }
 function dayScene(){
  const phase=s.phase
@@ -508,6 +605,16 @@ async function openDoors(){
  await playMotion(stage,[{transform:'scale(1)'},{transform:'scale(1.18)',opacity:'.2'}],{duration:620,easing:'ease-in'})
  stage.style.transformOrigin=''
 }
+// The character is part of the painted scene. Move just the head, anchored at the neck.
+function paintedCharacters(phase){
+ const scene=visitorScenes[phase]
+ const room=phase==='milk'||phase.endsWith('-milk')?'milk':scene||'shelf'
+ const guest=scene&&visitorIndex(s)
+ const backdrop=guest?'style="background-image:url(assets/visitor-'+scene+'.png)"':''
+ const eyes=name=>phase==='map'?'<div class="mapBlink '+name+'Blink"><i></i><i></i></div>':''
+ const portrait=(name,source)=>'<div aria-hidden="true" class="paintedHead '+name+'Motion '+room+'Head" '+source+'>'+eyes(name)+'</div>'
+ return portrait('noam',backdrop)+(scene&&!guest?portrait('dino',''):'')
+}
 function sceneMarkup(displayBalance=s.wallet){
  let p=s.phase,html='',controls='',bg=scenery[p]
  const items=shoppingProgress(s)
@@ -536,7 +643,6 @@ function sceneMarkup(displayBalance=s.wallet){
    const needed=missing?missing.id:-1
    const map=p==='map', fridge=p==='milk'
    if(map){
-
     Object.keys(departments).forEach((id,i)=>html+=btn(id,lines[id],'','clear entrance'+(s.hint&&departments[id].includes(needed)?' glow':''),loc([9,31,52,72][i],14,20,48)))
    }else{
     html+=departmentSign(p,lines[p])
@@ -584,7 +690,9 @@ function sceneMarkup(displayBalance=s.wallet){
  }else if(['pay','quiz','give','receipt'].includes(p)){
   html+=customerBasket(s)
   const goal=p==='pay'?'drawer':p==='give'?'tray':'mat'
-  html+=box(loc(9,47,20,16),p==='pay'?count(s,'drawer')+' / '+totalOf(s):s.paid+' − '+totalOf(s)+' = '+(p==='quiz'?'?':s.paid-totalOf(s)),'display')
+  const result=p==='pay'||p==='quiz'?'?':s.paid-totalOf(s)
+  const amounts='<span><span class="paidValue">'+s.paid+'</span> − <span class="priceValue">'+totalOf(s)+'</span> = '+result+'</span>'
+  html+=btn('repeatCheckout','השמעה חוזרת',amounts,'display',loc(9,47,20,16))
 
   for(const [z,pos] of [['drawer',loc(7,67,29,23)],['mat',loc(36,57,28,34)],['tray',loc(69,62,26,24)]]){
    const amount=count(s,z)
@@ -610,7 +718,7 @@ function sceneMarkup(displayBalance=s.wallet){
   const next=s.daySales.length===customersPerDay?'סיכום היום':'לקוח נוסף'
   controls=nextCustomerButton('reset',next)
  }
- if(!dayScreen(p)&&p!=='hello')html=visitorArt(p)+html
+ if(visitorScenes[p]||departments[p]||isPlan(p)||isReceiving(p))html=visitorArt(p)+paintedCharacters(p)+html
  html+=box(p==='summary'?loc(81,3,16,11):loc(85,2,14,10),pic('coin')+'<span>'+displayBalance+'</span>','tag')
  return {html,controls,bg}
 }
@@ -696,7 +804,7 @@ function render(displayBalance=s.wallet,prepared){
  banner()
 }
 function save(){
- try{localStorage.setItem(key,JSON.stringify(s));localStorage.setItem(key+'-mute',muted?'1':'0')}catch(error){note('השמירה אינה זמינה')}
+ try{localStorage.setItem(key,JSON.stringify(s));localStorage.setItem(key+'-mute',muted?'1':'0')}catch(error){note('המשחק לא נשמר.')}
 }
 function fly(from,coin){
  if(!from||!canMove(coin))return
@@ -704,7 +812,7 @@ function fly(from,coin){
  const dx=from.left+from.width/2-dest.left-dest.width/2
  const dy=from.top+from.height/2-dest.top-dest.height/2
  const scale=Math.min(from.width,from.height)/Math.min(dest.width,dest.height)
- playMotion(coin,[
+ return playMotion(coin,[
   {transform:'translate('+dx+'px,'+dy+'px) scale('+scale+')'},
   {transform:'translate('+dx/2+'px,'+(dy/2-stage.clientHeight*.12)+'px) scale('+((scale+1)/2)+')'},
   {transform:'none'}
@@ -740,11 +848,12 @@ async function summarizeDay(){
    beep(600+index*130)
   }
   stage.classList.add('celebrate')
-  say(celebration())
+  const celebrationSpeech=say(celebration())
   if(!reduced)await sleep(1200)
   if(s.shortages.length){
    $('.reminder').classList.add('shown')
-   say(shortagePrompt(),true)
+   const turn=voiceTurn
+   celebrationSpeech.then(()=>{if(turn===voiceTurn)say(shortagePrompt())})
   }
   s.summaryDone=true
   stage.classList.add('counted')
@@ -789,11 +898,11 @@ async function receiveDelivery(){
     console.warn('Cannot prepare delivery',error)
     s=saved
     s.phase=previous
-    note('נסו שוב')
+    note('בוא ננסה שוב.')
     return
    }
   }
-  say('המשלוח הגיע! אפשר לפתוח את הסופר.')
+  say('אפשר לפתוח את הסופר!')
   warmRooms(s.phase)
  }finally{busy=false}
 }
@@ -805,7 +914,7 @@ async function dayTransition(action){
   board.classList.add('released')
   await playMotion(board,[{transform:'none'},{transform:'translate(6rem,-2rem) scale(.88)'},{transform:'translate(7.45rem,11rem) scale(.65)'}],{duration:690,fill:'forwards'})
   beep(610)
-  say('תודה! אביא לכם את ההזמנה בבוקר!',false,true)
+  say('תודה! מחר אביא הכול.',true)
   await leaveTruck(board)
  }
  if(action==='closeShop'){
@@ -896,7 +1005,7 @@ async function arrive(){
   for(const node of van.querySelectorAll('.cabInside,.cabDoor,.cargoCover'))node.remove()
  }
 
- guideDay()
+ speakSteps(['המשלוח הגיע!',dayPrompt()])
 }
 async function transferCargo(button,id){
  const slot=Number(button.dataset.slot)
@@ -906,44 +1015,42 @@ async function transferCargo(button,id){
  try{
   const cart=$('.cart .goods')
   const board=$('.handoffNote')
-  const sources=Array.from(button.querySelectorAll('img'))
-  const starts=sources.map(source=>source.getBoundingClientRect())
-  const counts=[]
-  for(const [index,source] of sources.entries()){
-   const start=starts[index]
-   const item=source.cloneNode(true)
-   source.style.visibility='hidden'
-   if(cart.children.length===6)cart.firstElementChild.remove()
-   cart.appendChild(item)
-   const target=item.getBoundingClientRect()
-   const dx=start.left+start.width/2-target.left-target.width/2
-   const dy=start.bottom-target.bottom
-   const scale=Math.min(start.width/target.width,start.height/target.height)
-   await playMotion(item,[{transform:'translate('+dx+'px,'+dy+'px) scale('+scale+')'},{transform:'none'}],{duration:410,easing:'ease-in-out'})
-   takeCargo(s,id,slot,true)
-   save()
-   const count=deliveryCrates(s).received[id]
-   beep(480+count*35)
-   counts.push(number[count])
-  }
+  const source=button.querySelector('img')
+  const start=source.getBoundingClientRect()
+  stopVoice()
+  const item=source.cloneNode(true)
+  source.style.visibility='hidden'
+  if(cart.children.length===6)cart.firstElementChild.remove()
+  cart.appendChild(item)
+  const target=item.getBoundingClientRect()
+  const dx=start.left+start.width/2-target.left-target.width/2
+  const dy=start.bottom-target.bottom
+  const scale=Math.min(start.width/target.width,start.height/target.height)
+  await playMotion(item,[{transform:'translate('+dx+'px,'+dy+'px) scale('+scale+')'},{transform:'none'}],{duration:410,easing:'ease-in-out'})
+  takeCargo(s,id,slot)
+  save()
   const {received,page}=deliveryCrates(s)
-  const completed=received[id]===s.restock[id]
+  const count=received[id]
   const ready=s.cargo.length===s.restock.reduce((sum,n)=>sum+n,0)
-  board.innerHTML=orderSlip(received,previousPage)
+  beep(480+count*35)
+  const steps=[counted(id,count)]
+  if(ready)steps.push({text:'הכול הגיע!'},'בוא נכניס את העגלה.')
+  else if(count===s.restock[id])steps.push('יופי!')
+  speakSteps(steps)
+  $('.unloadProgress').outerHTML=progressStrip(received,previousPage)
   if(page!==previousPage){
-   if(canMove(board))await sleep(420)
-   await playMotion(board.querySelector('.boardItems'),[{transform:'skewX(-4deg)'},{transform:'skewX(-4deg) scaleY(.05)',opacity:0}],{duration:320,easing:'ease-in'})
-   board.innerHTML=orderSlip(received,page)
+   const paper=board.querySelector('.boardItems')
+   await playMotion(paper,[{transform:'skewX(-4deg)'},{transform:'skewX(-4deg) scaleY(.05)',opacity:0}],{duration:320,easing:'ease-in'})
+   board.innerHTML=orderSlip(page)
+   $('.unloadProgress').outerHTML=progressStrip(received,page)
    await playMotion(board.querySelector('.boardItems'),[{opacity:0},{opacity:1}],{duration:180})
   }
   if(ready)stage.querySelectorAll('.crate').forEach(crate=>crate.remove())
-  say(counts.join(', ')+(ready?'! מעולה! כל מה שהזמנת הגיע!':completed?'! יופי!':''),false,ready)
   if(ready){
    if(canMove(stage))await sleep(390)
    await leaveTruck()
   }
   render()
-  if(ready)say('געו בעגלה כדי להכניס אותה לסופר.',true)
  }finally{busy=false}
 }
 function guideDay(){
@@ -960,8 +1067,9 @@ function orderSlot(n){
  save()
  render()
  beep(step===1?570+s.restock[id]*38:340)
- if(!stockLeft(id))say(number[s.restock[id]]+'! נהדר, המדף יהיה מלא!')
- else say(number[s.restock[id]])
+ const amount=s.restock[id]
+ const quantity=amount===0?'אפס':amount<=3?orderWords[id][amount-1]:counted(id,amount)+' '+stockNames[id]
+ speakSteps(stockLeft(id)?[quantity]:[quantity,allOrdered()?'ההזמנה מוכנה!':'המדף יהיה מלא!'])
 }
 
 const queuedScans=[]
@@ -993,35 +1101,35 @@ async function act(b,z,r){
 
  if(a==='mute'){muted=!muted;stopVoice();
   if(old==='receipt'){
-   if(!muted)say(lines.receipt)
+   if(!muted)repeatCheckout()
    save()
    renderControls('')
    return
   }
   if(!muted){
    if(dayScreen(old))guideDay()
-   else if(old==='give')speakChange()
    else if(old==='hello'||old==='map'||departments[old])requestOrder()
    else if(old==='bye')characterSpeech([5])
-   else if(lines[old])say(lines[old])
+   else repeatCheckout()
   }
  }
- else if(a==='order'&&ready(s)){say('כל המוצרים בסל. אפשר לגשת לקופה!');return}
+ else if(a==='order'&&ready(s)){say('מעולה! לקופה.');return}
  else if(a==='again'||a==='order'){
   if(old!=='hello')flash(orderText(),3500)
   requestOrder()
   return
  }
- else if(a==='wrong'){note('נחפש את המוצרים שברשימה');return}
- else if(a==='extra'){note('לחצו על המוצר המיותר בסל');return}
+ else if(a==='wrong'){note('בוא נסתכל ברשימה.');return}
+ else if(a==='extra'){note('גע במוצר המיותר.');return}
  else if(a==='cargo')return transferCargo(b,n)
  else if(a==='reserve')return orderSlot(n)
  else if(a==='repeatGuide')return guideDay()
+ else if(a==='repeatCheckout')return repeatCheckout()
  else if(a==='hint'&&(old==='supplies'||isPlan(old))){
   s.hint=true
   save()
   render()
-  say(isPlan(old)?'ספרו את המקומות הריקים במדף.':dayPrompt())
+  say(isPlan(old)?'ספור את המקומות הריקים.':dayPrompt())
   return
  }
  else if(['reset','newDay','open','plan','selectProduct','departments','reviewOrder','editOrder','send','closeShop','shipment','unload'].includes(a)){
@@ -1035,7 +1143,8 @@ async function act(b,z,r){
   if(a==='coin'&&!z)z=old==='pay'?'drawer':'tray'
   const el=a==='coin'?$('[data-a=coin][data-n="'+n+'"] img'):b&&b.querySelector('img')
   const from=r||el&&el.getBoundingClientRect(),src=el&&el.src
-  if(a==='add'||a==='remove'){stopVoice();s.hint=false;s.help=false}
+  if(a==='add'||a==='remove'||a==='map'||departments[a]||a==='checkout')stopVoice()
+  if(a==='add'||a==='remove'){s.hint=false;s.help=false}
   if(a==='add'&&s.basket.length>=6){if(r)settle(b,r,true);flash('הסל מלא',1400);return}
   if(a==='add'||a==='remove')flight={src,from}
   if(a==='scan'){
@@ -1048,27 +1157,33 @@ async function act(b,z,r){
     beltPositions=new Map(Array.from(stage.querySelectorAll('[data-a=scan]'),item=>[item.dataset.n,item.getBoundingClientRect()]))
    }finally{busy=false}
   }
+  if(old==='total'&&a==='ok'&&correctTotal(s))await celebrateTotal()
   let msg=change(s,a,n,z)
   if(a==='noSale'&&s.phase==='bye')s=advanceDay(s,'reset')
 
 
   if(a==='hint'){
    const missing=shoppingProgress(s).find(item=>item.have<item.want)
-   msg={pay:'העבירו מטבע אחד בכל פעם למגירה',quiz:'ספרו את המטבעות שבאמצע',give:'העבירו את מה שנשאר למגש',total:'ספרו את המטבעות למטה'}[old]
+   msg={pay:'מטבע אחד בכל פעם.',quiz:'ספור מה נשאר.',give:'שים את העודף במגש.',total:'ספור את המטבעות.'}[old]
    if(!msg){
-    if(s.basket.some((_,i)=>extraItem(s,i)))msg='נחזיר את המוצרים המיותרים למדף'
-    else if(!missing)msg='אפשר לגשת לקופה'
+    if(s.basket.some((_,i)=>extraItem(s,i)))msg='בוא נחזיר את זה.'
+    else if(!missing)msg='לקופה!'
     else{
      const dept=Object.keys(departments).find(key=>departments[key].includes(missing.id))
-     msg='נחפש '+missing.name+' במחלקת '+lines[dept]
+     msg='נחפש '+missing.name+' ב'+lines[dept]+'.'
     }
    }
   }
-  if(msg&&a==='checkout'){
+  if(msg&&a==='checkout'&&s.basket.some((_,i)=>extraItem(s,i))){
    flash(msg,4500)
-   characterSpeech([2],msg)
+   characterSpeech([2])
   }else if(msg)note(msg)
-  if(a==='coin'&&!msg)coinFlight={from,index:n}
+  if(a==='add'&&ready(s))say('מעולה! לקופה.')
+  if(a==='coin'&&!msg){
+   stopVoice()
+   coinFlight={from,index:n}
+  }
+  if(a==='key'||a==='erase')stopVoice()
  }
  const travelling=scenery[old]!==scenery[s.phase]||old!==s.phase&&dayScreen(s.phase)
  const animateCredit=old==='receipt'&&s.phase==='bye'&&canMove(stage)
@@ -1086,7 +1201,7 @@ async function act(b,z,r){
    console.warn('Cannot prepare scene',error)
    s=JSON.parse(before)
    busy=false
-   note('לא הצלחנו לפתוח את התמונה. נסו שוב')
+   note('בוא ננסה שוב.')
    return
   }finally{
    clearTimeout(waiting)
@@ -1103,8 +1218,7 @@ async function act(b,z,r){
  save();if(!flight&&!dayScreen(s.phase)&&a!=='open'&&a!=='scan'&&s.phase!=='receipt'&&old!=='receipt')beep(650)
  if(s.phase!==old||a==='noSale'||a==='selectProduct'){
   if(s.phase==='map'){
-   if(old==='hello'&&!welcomed)requestOrder()
-   else if(old!=='hello')stopVoice()
+   stopVoice()
   }
   else if(s.phase==='hello'){
    welcomed=false
@@ -1112,20 +1226,26 @@ async function act(b,z,r){
   }
   else if(dayScreen(s.phase)){
    if(s.phase==='opening'){welcomed=false;applyUpdate(true)}
-   if(s.phase!=='summary'&&s.phase!=='delivery'&&!isReceiving(s.phase))guideDay()
+   if(s.phase!=='summary'&&s.phase!=='delivery'&&!isReceiving(s.phase)&&a!=='send')guideDay()
   }
   else if(s.phase==='bye')characterSpeech([5])
-  else if(old==='quiz')speakChange()
-  else if(old==='give'&&s.phase==='receipt')say(lines.receipt,true)
-  else if(s.phase==='pay')say('נכון, '+coinWords(totalOf(s))+'! הלקוח שילם '+coinWords(s.paid)+'. שימו '+coinWords(totalOf(s))+' בקופה.')
-  else say(lines[s.phase])
+  else if(s.phase==='pay')payPrompt()
+  else if(s.phase==='give')speakSteps([changeExplanation(),lines.give])
+  else if(s.phase==='receipt')speakSteps(old==='quiz'?[changeExplanation(),'אין עודף.',lines.receipt]:[lines.receipt])
+  else if(s.phase==='total'||s.phase==='scan')say(lines[s.phase])
  }
  render(balance,prepared)
  if(a==='newDay'&&s.phase==='delivery')await arrive()
  if(travelling)warmRooms(s.phase)
  if(s.phase==='summary'&&!s.summaryDone)return summarizeDay()
  if(isReceiving(s.phase))return receiveDelivery()
- if(coinFlight)fly(coinFlight.from,$('[data-coin="'+coinFlight.index+'"] img'))
+ if(coinFlight){
+  const turn=voiceTurn
+  const flight=fly(coinFlight.from,$('[data-coin="'+coinFlight.index+'"] img'))
+  if(s.phase==='quiz')Promise.resolve(flight).then(()=>{
+   if(turn===voiceTurn&&s.phase==='quiz')speakSteps([customerLine(lines.quiz,'change')])
+  })
+ }
  if(s.phase==='receipt'&&old!==s.phase)printReceipt()
  if(beltPositions&&s.phase==='scan'){
   busy=true
@@ -1233,6 +1353,7 @@ if(typeof document.addEventListener==='function'&&!window.PointerEvent){
   const button=touch.target.closest('button')
   if(button&&button.isConnected)button.click()
   else if(!busy&&touch.target.closest('.dayPrompt,.earned,.reminder,.dayTicket'))guideDay()
+  else if(!busy&&touch.target.closest('.display,output'))repeatCheckout()
  },{passive:false})
  document.addEventListener('touchcancel',cancel)
 }
@@ -1242,6 +1363,7 @@ document.onclick=e=>{
  if(e.detail&&e.target.closest("button")===suppress&&suppress){suppress=null;return}
  const b=e.target.closest('button')
  if(!b&&!busy&&e.target.closest('.dayPrompt,.earned,.reminder,.dayTicket'))return guideDay()
+ if(!b&&!busy&&e.target.closest('.display,output'))return repeatCheckout()
  act(b,b?null:zoneAt(e.target))
 }
 document.onvisibilitychange=()=>{queuedScans.length=0;cancel();stopVoice()}

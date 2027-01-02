@@ -11,11 +11,25 @@ const recordedOrder=state=>signature(state.order)==='0,1'
 const pick=items=>items[Math.floor(Math.random()*items.length)]
 
 function start(paid=7,order=[0,1]){
- return {paid,order,phase:'hello',basket:[],scan:[],answer:'',coins:Array(paid).fill('mat'),
+ return {paid,order,customers:[0,1,2],phase:'hello',basket:[],scan:[],answer:'',coins:Array(paid).fill('mat'),
   wallet:60,stock:types.map(()=>10),served:0,daySales:[],receipts:[],shortages:[],dayMissed:0,unavailable:[],managed:false,restock:types.map(()=>0),reserved:types.map(()=>[]),soldToday:types.map(()=>0),hint:false,slots:true,history:[]}
 }
 // The lifetime counter is independent of the three sales in a working day.
 const customersPerDay=3
+const customerNames=['triceratops','stegosaurus','fox','porcupine','giraffe','turtle']
+function drawCustomers(){
+ const pool=customerNames.map((_,index)=>index)
+ const selected=[]
+ while(selected.length<customersPerDay){
+  const index=Math.floor(Math.random()*pool.length)
+  selected.push(pool.splice(index,1)[0])
+ }
+ return selected
+}
+function validCustomers(ids){
+ return Array.isArray(ids)&&ids.length===customersPerDay&&new Set(ids).size===customersPerDay&&
+  ids.every(id=>Number.isInteger(id)&&id>=0&&id<customerNames.length)
+}
 const shelfSize=5
 const departmentFor=id=>Object.keys(departments).find(room=>departments[room].includes(id))
 const planRoom=room=>'plan-'+room
@@ -64,24 +78,20 @@ function deliveryCrates(state){
  }
  return {received,page,slots,crates:slots.map(crate=>crate?crate.id:undefined)}
 }
-function takeCargo(state,id,slot,one=false){
+function takeCargo(state,id,slot){
  if(state.phase!=='delivery'||!Number.isInteger(id))return 0
  const {slots,crates}=deliveryCrates(state)
  if(slot===undefined)slot=crates.indexOf(id)
  const crate=slots[slot]
  if(!crate||crate.id!==id)return 0
- const large=state.restock.reduce((sum,n)=>sum+n,0)>10
- const units=large&&!one?crate.count:1
  if(!state.cargo)state.cargo=[]
  if(!state.cargoSlots)state.cargoSlots=[]
- for(let i=0;i<units;i++){
-  state.cargo.push(id)
-  state.cargoSlots.push(slot)
- }
- return units
+ state.cargo.push(id)
+ state.cargoSlots.push(slot)
+ return 1
 }
 function newDay(previous){
- if(!previous)return {...start(),phase:'opening',managed:true}
+ if(!previous)previous={...start(0,[]),customers:drawCustomers()}
  // Prepare the first visitor only after the ordered units have reached their shelves.
  const day=nextRound({...previous,managed:true})
  day.phase='opening'
@@ -198,6 +208,8 @@ function restore(state){
   state.daySales.every(value=>Number.isInteger(value)&&value>=0&&value<=limit)
  if(!validSales)state.daySales=state.phase==='bye'?[totalOf(state)]:[]
 
+ // Preserve the original lineup for a day already underway in play25.
+ if(!validCustomers(state.customers))state.customers=[0,1,2]
  state.history=Array.isArray(state.history)?state.history:[]
  const stock=state.stock||[]
  state.stock=types.map((_,i)=>Number.isInteger(stock[i])?Math.min(limit,Math.max(0,stock[i])):10)
@@ -256,7 +268,7 @@ function restore(state){
    if(!slots||slots[index]===-1){
     state.cargo.push(id)
     state.cargoSlots.push(-1)
-   }else if(!takeCargo(state,id,slots[index],true))break
+   }else if(!takeCargo(state,id,slots[index]))break
    counts[id]++
   }
  }
@@ -275,7 +287,8 @@ function restore(state){
 }
 function nextRound(previous){
  const stock=previous.stock.slice()
- const history=[signature(previous.requested||previous.order),...previous.history].slice(0,6)
+ const last=previous.requested||previous.order
+ const history=last.length?[signature(last),...previous.history].slice(0,6):[]
  // Generate multisets once per round. Two and three units fit the existing scanner and receipt.
  function available(){
   const orders=[]
@@ -295,10 +308,8 @@ function nextRound(previous){
  if(!orders.length){stock.fill(10);orders=available()}
  const fresh=orders.filter(items=>!history.includes(signature(items)))
  if(fresh.length)orders=fresh
- const size=previous.served%3===2?3:2
- const same=previous.served%4===1
- const preferred=orders.filter(items=>items.length===size&&(new Set(items).size===1)===same)
- const order=pick(preferred.length?preferred:orders)
+ // Draw from every eligible combination, including the first order.
+ const order=pick(orders)
  const round=Object.assign(start(0,order),{stock,history,wallet:previous.wallet,served:previous.served,managed:previous.managed})
  if(round.managed)allocateOrder(round,order)
  const total=totalOf(round)
@@ -306,6 +317,7 @@ function nextRound(previous){
  for(let paid=total;paid<=limit;paid++)if(paid!==previous.paid||total===limit)payments.push(paid)
  const paid=!total||previous.served%5===3?total:pick(payments)
  const continuing=previous.daySales.length<customersPerDay
+ round.customers=continuing&&validCustomers(previous.customers)?previous.customers.slice():drawCustomers()
  round.paid=paid
  round.coins=Array(paid).fill('mat')
  if(continuing){
@@ -336,6 +348,7 @@ function choices(s){
  const first=Math.max(0,Math.min(answer-1,limit-2))
  return [first,first+1,first+2]
 }
+const correctTotal=s=>s.answer===String(totalOf(s))
 function change(s,action,n,target){
  const p=s.phase,shopping=p==='map'||!!departments[p]
  const total=totalOf(s)
@@ -353,8 +366,8 @@ function change(s,action,n,target){
   if(ready(s))s.phase='scan'
   else{
    s.review=true;s.help=true;s.hint=false
-   if(s.basket.some((_,i)=>extraItem(s,i)))return 'אוי, יש בסל מוצר שהלקוח לא ביקש. בואו נבדוק את הסל.'
-   return 'משהו חסר בסל. בואו נבדוק את הרשימה.'
+   if(s.basket.some((_,i)=>extraItem(s,i)))return 'בוא נבדוק את הסל.'
+   return 'בוא נבדוק את הרשימה.'
   }
  }
  if(action==='scan'&&p==='scan'&&Number.isInteger(n)&&n>=0&&n<s.order.length&&!s.scan.includes(n)){
@@ -366,23 +379,22 @@ function change(s,action,n,target){
   if(action==='key'&&Number.isInteger(n)&&n>=0&&n<=9)s.answer=s.answer==='1'&&n===0?'10':String(n)
   if(action==='erase')s.answer=''
   if(action==='ok'){
-   if(s.answer!==String(total)){
+   if(!correctTotal(s)){
     s.answer='';s.help=true
-    const words=['אפס','אחד','שתיים','שלוש']
-    return 'נסו שוב. כמה זה '+s.scan.map(i=>words[priceOf(s,i)]).join(' ועוד ')+'?'
+    return 'בוא נספור יחד!'
    }
    s.phase='pay'
   }
  }
  if((p==='pay'||p==='give')&&action==='coin'&&s.coins[n]==='mat'){
   const goal=p==='pay'?'drawer':'tray'
-  if(target!==goal){s.help=true;return goal==='drawer'?'קודם נשים מטבעות בקופה':'את העודף מחזירים ללקוח'}
+  if(target!==goal){s.help=true;return goal==='drawer'?'קודם לקופה.':'העודף למגש.'}
   s.coins[n]=goal
   if(p==='pay'&&count(s,'drawer')===total)s.phase='quiz'
   if(p==='give'&&!count(s,'mat'))s.phase='receipt'
  }
  if(p==='quiz'&&action==='choose'){
-  if(n!==count(s,'mat')){s.help=true;return 'נספור שוב את המטבעות שנשארו'}
+  if(n!==count(s,'mat')){s.help=true;return 'בוא נספור שוב.'}
   s.phase=n===0?'receipt':'give'
  }
  if(p==='receipt'&&action==='deliver')s.phase='bye'
@@ -402,4 +414,4 @@ function change(s,action,n,target){
   }
  }
 }
-if(typeof module!=='undefined')module.exports={deliveryCrates,takeCargo,allocateOrder,missingItems,adjustRestock,missedValue,departmentFor,planRoom,receiveRoom,receiveUnit,pendingItems,shelfSize,newDay,advanceDay,dayIncome,customersPerDay,start,restore,nextRound,change,ready,count,shoppingProgress,choices,priceOf,totalOf,types,prices,departments,limit}
+if(typeof module!=='undefined')module.exports={customerNames,drawCustomers,deliveryCrates,takeCargo,allocateOrder,missingItems,adjustRestock,missedValue,departmentFor,planRoom,receiveRoom,receiveUnit,pendingItems,shelfSize,newDay,advanceDay,dayIncome,customersPerDay,start,restore,nextRound,change,ready,count,shoppingProgress,choices,priceOf,totalOf,types,prices,departments,limit}
