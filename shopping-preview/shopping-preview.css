@@ -1,0 +1,58 @@
+#stage[data-phase=shopping] .shopTap{min-height:0;z-index:3;pointer-events:auto}
+#stage[data-phase=shopping] .shopTap:active{scale:1}
+.shopTap:hover,.shopTap:focus-visible{background:radial-gradient(ellipse,#fff3a13a 0%,transparent 70%)}
+#stage .shopBalance{gap:1.2rem;font-size:3.4rem;box-shadow:0 .2rem .4rem #4a2308aa;border:.34rem solid #fff2ce}
+.shopBalance img,.shopJar img{height:4.6rem;width:4.6rem}
+.shopJar{background:linear-gradient(#ffedbf,#ffda91);border:.3rem solid #ad682e;border-radius:2.2rem;display:flex;align-items:center;justify-content:center;color:#54200b;font:bold 3.1rem Arial;gap:1rem;direction:ltr}
+.shopTick,.shopGoal{position:absolute;right:0;top:0;display:grid;place-items:center;box-shadow:0 .25rem .3rem #512b1940}
+.shopTick{border-radius:50%;background:linear-gradient(#82b63d,#509822);color:#fff;font:bold 3.5rem Arial;width:5.6rem;height:5.6rem;border:.23rem solid #fff3ca}
+.shopGoal{font:bold 2.4rem Arial;direction:ltr;background:#fff0ce;color:#603119;padding:.4rem 1rem;border-radius:1rem;border:.2rem solid #b36a28}
+
+.shopIcon{flex:none;width:5.2rem;height:5.2rem;display:grid;place-items:center}
+.shopIcon.cart,.shopIcon.jarIcon{background-image:url('./shopping-art/13-choice.png');background-repeat:no-repeat;filter:drop-shadow(0 .18rem .09rem #83420e70)}
+.shopIcon.cart{background-size:1600% auto;background-position:56.4% 73%;clip-path:polygon(33% 0,52% 4%,78% 17%,100% 79%,96% 88%,28% 100%,8% 41%,10% 28%)}
+.shopIcon.jarIcon{background-size:750% auto;background-position:49.7% 78%;clip-path:polygon(27% 0,73% 0,81% 12%,75% 20%,90% 34%,94% 92%,80% 100%,15% 100%,6% 92%,7% 39%,22% 19%,18% 12%)}
+.returnIcon:before{content:'↩';font:bold 4.9rem/1 Arial;color:#793308;text-shadow:0 .15rem .08rem #fffbda}
+footer .shopAction{white-space:nowrap;direction:rtl}
+footer .shopAction[data-a=cancelItem],footer .shopAction[data-a=buyItem],footer .shopAction[data-a=saveGoal]{width:15.5rem}
+footer .shopAction[data-a=cancelItem] .shopText,footer .shopAction[data-a=buyItem] .shopText,footer .shopAction[data-a=saveGoal] .shopText{max-width:8.1rem;height:2.85rem}
+.shopMath{direction:ltr;display:flex;align-items:center;justify-content:center;gap:1rem;width:25.6rem;height:7.2rem;border-radius:2rem;border:.24rem solid #ffdb9a;background:linear-gradient(#51230e,#793712);box-shadow:inset 0 .4rem .6rem #260d06a6,0 .18rem .2rem #3819088a;font:bold 2.66rem/1 Arial;color:#fff2c8;white-space:nowrap}
+.shopMath img{width:3.8rem;height:3.8rem}
+#stage[data-phase=shopping] .shopTap.selected{background:radial-gradient(ellipse at center,#ffec7586,transparent 70%)}
+#stage[data-phase=shopping] .shopTap[aria-label="חזרה"]{z-index:8}
+#stage[data-phase=shopping] .shopBalance{pointer-events:none}
+.placed,.placed>div{position:absolute;inset:0;pointer-events:none}
+.placed{transform-origin:0 0;z-index:2;filter:drop-shadow(0 .28rem .15rem #421c1366)}
+.placed>div{background-size:100% 100%;background-repeat:no-repeat}
+
+footer .shopAction[data-a=cancelItem],footer .shopAction[data-a=buyItem],footer .shopAction[data-a=saveGoal]{padding:.4rem .75rem}
+#stage[data-bg="16-departments"] .shopBalance{left:80.6%!important;top:3.3%!important;width:17.2%!important;height:14.2%!important;border-radius:2.2rem}
+#stage[data-bg="15-fruit"] .shopBalance{left:83.2%!important;width:15.7%!important}
+#stage[data-phase=shopping] .shopTap.selected{background:radial-gradient(ellipse at center,#ffeb7230,transparent 70%);filter:drop-shadow(0 0 .6rem #ffce47)}
+#stage[data-phase=shopping] .shopTick{right:-.7rem;top:-.8rem;width:4.4rem;height:4.4rem;font-size:3rem}
+#stage[data-phase=shopping] .shopTap.selected:after{content:'';position:absolute;bottom:2%;left:19%;width:62%;height:28%;border-radius:1.1rem;box-shadow:0 0 .7rem .24rem #ffed85;pointer-events:none}
+#stage[data-bg="16-departments"] .shopTap.selected:after{bottom:22%;height:14%}
+
+.shopMath.compact{font-size:2.32rem;gap:.6rem}
+
+/* Movements use the original artwork and stay inside each face. */
+.shopFace{position:absolute;pointer-events:none;z-index:1;overflow:hidden}
+.shopFace:before{content:'';position:absolute;inset:0;background:inherit;mask-image:radial-gradient(ellipse,#000 38%,transparent 70%);-webkit-mask-image:radial-gradient(ellipse,#000 38%,transparent 70%)}
+@media(prefers-reduced-motion:no-preference){
+ .shopFace:before{animation:smallNod 3.6s ease-in-out infinite alternate}
+ .shopFace.friend:before{animation-delay:-1s;animation-duration:2.65s}
+ @keyframes smallNod{from{transform:none}to{transform:translateY(-1.5%) rotate(-.7deg)}}
+ #stage[data-bg=bed] .nightLamp{animation:lampShine 1.8s ease-in-out infinite alternate}
+ @keyframes lampShine{to{filter:drop-shadow(0 0 .8rem #ffed8f);background:radial-gradient(ellipse,#fff39366,transparent 68%)}}
+ #stage[data-bg=shelf] .fruitTarget{animation:lampShine 1.4s ease-in-out infinite alternate}
+ #stage[data-bg=sleep]:after{content:'';position:absolute;left:20%;top:57%;width:16%;height:15%;background:inherit;background-size:625% 666.67%;background-position:23.81% 67.06%;mask-image:radial-gradient(ellipse,#000 32%,transparent 70%);animation:smallNod 3.8s ease-in-out infinite alternate;pointer-events:none}
+}
+.shopIcon.toyIcon{background:url('./shopping-art/19-room.png') 50% 78%/945% auto no-repeat;clip-path:polygon(16% 26%,26% 13%,42% 9%,54% 2%,67% 12%,77% 14%,91% 32%,93% 51%,84% 65%,93% 86%,87% 96%,23% 97%,6% 77%,9% 63%,20% 62%,17% 49%)}
+.shopIcon.prevIcon:before,.shopIcon.nextIcon:before{content:'➜';font:bold 4.1rem/1 Arial;color:#823615}
+.shopIcon.prevIcon{transform:rotate(180deg)}
+#stage[data-bg=sleep] .placed{filter:brightness(.66) saturate(.8) drop-shadow(0 .25rem .18rem #15103b77)}
+#stage[data-bg=shelf] .placed{z-index:3}
+#stage[data-bg=shelf] .fruitTarget{z-index:4}
+#stage[data-bg=shelf]~footer .shopAction{width:17rem;padding:.4rem .6rem}
+#stage[data-bg=shelf]~footer .shopAction .shopText{max-width:9rem}
+#stage[data-bg=sleep]~footer .sunrise{font:5rem/1 Arial;color:#f79a10;background:none;box-shadow:none;width:6rem;height:5.5rem}

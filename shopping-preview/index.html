@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="הסופר שלי">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#321c12">
+<title>הסופר שלי · סקיצת קניות</title>
+<link rel="apple-touch-icon" href="../supermarket-game/icon-180.png" sizes="180x180">
+<link rel="icon" href="../supermarket-game/icon-192.png" sizes="192x192">
+<script>
+var legacyArtwork=!CSS.supports('width','1cqw')
+if(legacyArtwork){
+ document.documentElement.classList.add('legacy')
+ // Older iOS handles double taps before a DOM dblclick is dispatched.
+ var viewport=document.querySelector('meta[name=viewport]')
+ viewport.content+=',minimum-scale=1,maximum-scale=1,user-scalable=no'
+}
+</script>
+<link rel="stylesheet" href="../supermarket-game/styles/game.css?v=play30">
+<link rel="stylesheet" href="shopping-preview.css?v=1"></head>
+<body>
+<button id="startup" type="button" onclick="location.replace(location.pathname+'?retry='+Date.now())">טוענים את הסופר…</button>
+<script>
+var startupButton=document.getElementById('startup')
+window.addEventListener('error',function(event){
+ if(!startupButton.hidden&&event.message){
+  startupButton.textContent='נסו שוב · קוד '+(event.lineno||0)
+ }
+})
+setTimeout(function(){
+ if(!startupButton.hidden&&startupButton.textContent==='טוענים את הסופר…'){
+  startupButton.textContent='נסו שוב · טעינה'
+ }
+},20000)
+</script>
+<div id="turn" role="status" hidden>
+ <svg aria-hidden="true" viewBox="0 0 160 160" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+  <rect x="47" y="32" width="64" height="108" rx="12" fill="#fff4d6"/>
+  <path d="M72 43h14M74 128h12M29 94A62 62 0 0 1 122 21l12 12M131 13l3 20-20-1"/>
+ </svg>
+ <strong>סובבו את המכשיר לרוחב</strong>
+</div>
+<main><section id="stage"></section><footer id="bar"></footer><output aria-live="polite"></output></main>
+<script>sessionStorage.setItem("shopping-preview-1", JSON.stringify({"paid":7,"order":[0,1],"customers":[0,1,2],"phase":"evening","basket":[],"scan":[],"answer":"","coins":["mat","mat","mat","mat","mat","mat","mat"],"wallet":69,"stock":[9,9,10,9,9,9,10,10,9],"served":3,"daySales":[3,2,4],"receipts":[[0,1],[3,4],[5,8]],"shortages":[],"dayMissed":0,"unavailable":[],"managed":true,"restock":[0,0,0,0,0,0,0,0,0],"reserved":[[],[],[],[],[],[],[],[],[]],"soldToday":[0,0,0,0,0,0,0,0,0],"hint":false,"slots":true,"history":[],"summaryDone":true}))</script><script src="shopping-preview.js?v=1"></script>
+</body>
+</html>
